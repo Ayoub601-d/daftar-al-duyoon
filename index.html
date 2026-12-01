@@ -14,7 +14,6 @@ h1{font-size:22px;margin:8px 0 14px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:10px}
 input{width:100%;padding:12px;margin:6px 0;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:16px;font-family:inherit}
 button{padding:12px 16px;border:0;border-radius:10px;background:var(--pr);color:#fff;font-size:16px;font-family:inherit;cursor:pointer}
-button:disabled{opacity:.5}
 button.g{background:transparent;color:var(--pr);border:1px solid var(--pr)}
 button.w{background:#25d366;color:#fff}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -26,12 +25,23 @@ button.w{background:#25d366;color:#fff}
 .tot{display:flex;gap:8px;text-align:center;margin:10px 0}
 .tot div{flex:1}
 .tot b{display:block;font-size:18px}
+.big b{display:block;font-size:28px;margin:6px 0}
 .hide{display:none}
 .item{cursor:pointer}
 </style>
 </head>
 <body>
 <div class="wrap">
+
+<div id="lock" class="hide">
+  <h1>🔒 دفتر الديون</h1>
+  <div class="card">
+    <p class="mu">التطبيق مقفول</p>
+    <button style="width:100%" onclick="unlockBio()">🔓 فتح بالبصمة / الوجه</button>
+    <p id="lmsg" class="left"></p>
+    <button class="g" style="width:100%" onclick="useKey()">الدخول بكلمة السر بدل البصمة</button>
+  </div>
+</div>
 
 <div id="login" class="hide">
   <h1>📒 دفتر الديون</h1>
@@ -44,11 +54,23 @@ button.w{background:#25d366;color:#fff}
 </div>
 
 <div id="home" class="hide">
-  <div class="row"><h1>📒 دفتر الديون</h1><button class="g" onclick="load()">تحديث</button></div>
-  <div class="card"><div class="mu">مجموع الديون المتبقية</div><b id="all" class="left" style="font-size:24px"></b></div>
-  <input id="q" placeholder="🔍 ابحث عن زبون" oninput="draw()">
+  <div class="row">
+    <h1>📒 دفتر الديون</h1>
+    <div style="display:flex;gap:6px">
+      <button class="g" onclick="sync(true)">تحديث</button>
+      <button class="g" onclick="lockNow()">🔒</button>
+    </div>
+  </div>
+  <div class="card big">
+    <div class="mu">إجمالي الديون المتبقية على كل الزبائن (يتحدث تلقائياً)</div>
+    <b id="all" class="left"></b>
+    <div id="cnt" class="mu"></div>
+  </div>
+  <input id="q" placeholder="🔍 ابحث بالاسم أو الرقم" oninput="draw()">
+  <button class="g" style="width:100%;margin:6px 0" id="tg" onclick="toggleList()">👥 قائمة الزبائن</button>
   <div id="list"></div>
   <button style="width:100%;margin-top:8px" onclick="show('add')">➕ زبون جديد</button>
+  <button id="bioBtn" class="g hide" style="width:100%;margin-top:8px" onclick="enableBio()">🔐 تفعيل القفل بالبصمة / الوجه</button>
 </div>
 
 <div id="add" class="hide">
@@ -56,9 +78,10 @@ button.w{background:#25d366;color:#fff}
   <div class="card">
     <input id="an" placeholder="الاسم">
     <input id="ap" type="tel" placeholder="رقم الهاتف (مثال 07701234567)">
+    <input id="al" type="number" inputmode="numeric" placeholder="الحد الائتماني (اختياري، 0 = بدون حد)">
     <input id="ano" placeholder="ملاحظات (اختياري)">
     <div class="btns">
-      <button id="abtn" onclick="addC()">حفظ</button>
+      <button onclick="addC()">حفظ</button>
       <button class="g" onclick="show('home')">رجوع</button>
     </div>
   </div>
@@ -72,73 +95,80 @@ button.w{background:#25d366;color:#fff}
 const API='https://script.google.com/macros/s/AKfycbx_vNVuzuYs3DNfIuddlgA06-RvheKptYAbrvdMQaHYRmI1icI4vY-vL5vFPCvuBKsO/exec';
 let KEY='';
 try{KEY=localStorage.getItem('k')||'';}catch(e){}
-let customers=[],cur=null;
+let customers=[],cur=null,hist=[],listOpen=false,pending=0,hiddenAt=0;
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n||0).toLocaleString('en-US');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasBio=()=>{try{return !!localStorage.getItem('bio');}catch(e){return false;}};
 
-function show(v){['login','home','add','cust'].forEach(x=>$(x).classList.toggle('hide',x!==v));}
+function show(v){['lock','login','home','add','cust'].forEach(x=>$(x).classList.toggle('hide',x!==v));}
 
 async function get(p){
   const r=await fetch(API+'?key='+encodeURIComponent(KEY)+(p||''));
   return r.json();
 }
-async function post(o){
-  o.key=KEY;
-  await fetch(API,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)});
-  await new Promise(r=>setTimeout(r,1500));
-  return {ok:true};
+
+function send(o){
+  o.key=KEY;pending++;
+  fetch(API,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)})
+    .then(()=>true).catch(()=>false)
+    .then(ok=>{pending--;if(!ok)alert('ما انحفظ، تأكد من الانترنت');sync();});
+}
+
+function badKey(){
+  try{localStorage.removeItem('k');localStorage.removeItem('bio');}catch(e){}
+  KEY='';show('login');$('lerr').textContent='كلمة السر غلط';
 }
 
 function enter(){
   KEY=$('k').value.trim();
   if(!KEY)return;
   try{localStorage.setItem('k',KEY);}catch(e){}
-  show('home');
-  load();
+  $('k').value='';$('lerr').textContent='';
+  show('home');load();bioOffer();
 }
 
-async function load(){
-  $('list').innerHTML='<p class="mu">جاري التحميل...</p>';
+function load(){$('all').textContent='...';return sync(true);}
+
+async function sync(manual){
+  if(pending>0)return;
   try{
     const d=await get();
-    if(d.error){
-      try{localStorage.removeItem('k');}catch(e){}
-      KEY='';show('login');$('lerr').textContent='كلمة السر غلط';return;
-    }
+    if(d.error){badKey();return;}
     customers=d.customers||[];
     draw();
+    if(!$('cust').classList.contains('hide')&&cur&&$('fm')&&$('fm').innerHTML==='')openC(cur.id,true);
   }catch(e){
-    $('list').innerHTML='<p class="left">تعذر الاتصال، تأكد من الانترنت</p>';
+    if(manual)$('cnt').textContent='تعذر الاتصال، تأكد من الانترنت';
   }
 }
 
+function toggleList(){listOpen=!listOpen;draw();}
+
 function draw(){
   const q=$('q').value.trim();
-  const rows=customers.filter(c=>String(c.name).includes(q));
   let sum=0;customers.forEach(c=>sum+=Number(c.left)||0);
   $('all').textContent=fmt(sum)+' د.ع';
+  $('cnt').textContent='عدد الزبائن: '+customers.length;
+  $('tg').textContent=listOpen?'🙈 إخفاء القائمة':'👥 قائمة الزبائن ('+customers.length+')';
+  if(!listOpen&&q===''){$('list').innerHTML='';return;}
+  const rows=customers.filter(c=>String(c.name).includes(q)||String(c.phone).includes(q));
   $('list').innerHTML=rows.length?rows.map(c=>{
-    const l=Number(c.left)||0;
+    const l=Number(c.left)||0,lim=Number(c.limit)||0,over=lim>0&&l>lim;
     return `<div class="card item" onclick="openC('${esc(c.id)}')">
-      <div class="row"><b>${esc(c.name)}</b><span class="${l>0?'left':'ok'}">${fmt(l)} د.ع</span></div>
+      <div class="row"><b>${esc(c.name)} ${over?'⚠️':''}</b><span class="${l>0?'left':'ok'}">${fmt(l)} د.ع</span></div>
       <div class="mu">${esc(c.phone)}</div></div>`;
-  }).join(''):'<p class="mu">ماكو زبائن بعد</p>';
+  }).join(''):'<p class="mu">ماكو نتائج</p>';
 }
 
-async function addC(){
+function addC(){
   const name=$('an').value.trim();
   if(!name)return alert('اكتب اسم الزبون');
-  $('abtn').disabled=true;
-  $('abtn').textContent='جاري الحفظ...';
-  try{
-    await post({action:'addCustomer',name:name,phone:$('ap').value.trim(),notes:$('ano').value.trim()});
-    $('an').value='';$('ap').value='';$('ano').value='';
-    show('home');
-    await load();
-  }catch(e){alert('تعذر الاتصال');}
-  $('abtn').disabled=false;
-  $('abtn').textContent='حفظ';
+  const phone=$('ap').value.trim(),notes=$('ano').value.trim(),limit=Number($('al').value)||0;
+  customers.push({id:'tmp'+Date.now(),name:name,phone:phone,notes:notes,debt:0,paid:0,left:0,limit:limit});
+  $('an').value='';$('ap').value='';$('ano').value='';$('al').value='';
+  show('home');draw();
+  send({action:'addCustomer',name:name,phone:phone,notes:notes,limit:limit});
 }
 
 function intl(p){
@@ -149,64 +179,83 @@ function intl(p){
   return '964'+p;
 }
 
-async function openC(id){
-  cur=customers.find(c=>String(c.id)===String(id));
-  if(!cur)return;
-  show('cust');
-  $('cust').innerHTML='<p class="mu">جاري التحميل...</p>';
+async function openC(id,quiet){
+  const c=customers.find(x=>String(x.id)===String(id));
+  if(!c)return;
+  if(String(c.id).startsWith('tmp'))return alert('لحظة، لسه دا ينحفظ الزبون');
+  cur=c;
+  if(!quiet){show('cust');$('cust').innerHTML='<p class="mu">جاري التحميل...</p>';}
   let d={debts:[],payments:[]};
-  try{d=await get('&id='+encodeURIComponent(id));}catch(e){}
-  const h=[].concat(
+  try{d=await get('&id='+encodeURIComponent(id));}catch(e){if(quiet)return;}
+  hist=[].concat(
     (d.debts||[]).map(x=>({t:'دين',a:x.amount,n:x.note,d:x.date})),
     (d.payments||[]).map(x=>({t:'تسديد',a:x.amount,n:'',d:x.date}))
   ).sort((x,y)=>new Date(y.d)-new Date(x.d));
-  const l=Number(cur.left)||0;
+  renderC();
+}
+
+function renderC(){
+  const c=cur,l=Number(c.left)||0,lim=Number(c.limit)||0,over=lim>0&&l>lim;
   $('cust').innerHTML=`
-    <div class="row"><h1>${esc(cur.name)}</h1><button class="g" onclick="show('home')">رجوع</button></div>
+    <div class="row"><h1>${esc(c.name)}</h1><button class="g" onclick="back()">رجوع</button></div>
     <div class="card">
-      <div class="mu">${esc(cur.phone)} ${cur.notes?'• '+esc(cur.notes):''}</div>
+      <div class="mu">${esc(c.phone)} ${c.notes?'• '+esc(c.notes):''}</div>
       <div class="tot">
-        <div><span class="mu">الدين</span><b>${fmt(cur.debt)}</b></div>
-        <div><span class="mu">المسدد</span><b class="ok">${fmt(cur.paid)}</b></div>
+        <div><span class="mu">الدين</span><b>${fmt(c.debt)}</b></div>
+        <div><span class="mu">المسدد</span><b class="ok">${fmt(c.paid)}</b></div>
         <div><span class="mu">المتبقي</span><b class="left">${fmt(l)}</b></div>
       </div>
+      <div class="${over?'left':'mu'}">${lim>0?'الحد الائتماني: '+fmt(lim)+' • المتاح: '+fmt(Math.max(lim-l,0))+(over?' ⚠️ تجاوز الحد':''):'الحد الائتماني: بدون حد'}</div>
       <div class="btns">
         <button onclick="setForm('debt')">➕ دين جديد</button>
         <button onclick="setForm('pay')">💵 تسديد</button>
       </div>
-      <div class="btns"><button class="w" onclick="remind()">📲 تذكير واتساب</button></div>
+      <div class="btns">
+        <button class="g" onclick="setForm('limit')">✏️ تعديل الحد</button>
+        <button class="w" onclick="remind()">📲 تذكير واتساب</button>
+      </div>
       <div id="fm"></div>
     </div>
     <h3>السجل</h3>
-    ${h.length?h.map(x=>`<div class="card"><div class="row">
+    ${hist.length?hist.map(x=>`<div class="card"><div class="row">
       <span>${x.t==='دين'?'🔴 دين':'🟢 تسديد'}</span><b>${fmt(x.a)} د.ع</b></div>
       <div class="mu">${x.d?new Date(x.d).toLocaleDateString('en-GB'):''} ${esc(x.n)}</div></div>`).join(''):'<p class="mu">ماكو حركات</p>'}`;
 }
 
+function back(){cur=null;show('home');draw();}
+
 function setForm(t){
-  $('fm').innerHTML=`<input id="fa" type="number" inputmode="numeric" placeholder="المبلغ">
+  $('fm').innerHTML=`<input id="fa" type="number" inputmode="numeric" placeholder="${t==='limit'?'الحد الائتماني الجديد (0 = بدون حد)':'المبلغ'}">
     ${t==='debt'?'<input id="fn" placeholder="تفاصيل (اختياري)">':''}
-    <div class="btns"><button id="fs" onclick="saveF('${t}')">حفظ</button></div>`;
+    <div class="btns"><button onclick="saveF('${t}')">حفظ</button></div>`;
   $('fa').focus();
 }
 
-async function saveF(t){
-  const amount=Number($('fa').value);
-  if(!(amount>0))return alert('اكتب مبلغ صحيح');
-  $('fs').disabled=true;
-  $('fs').textContent='جاري الحفظ...';
-  try{
-    const o=t==='debt'
-      ?{action:'addDebt',customerId:cur.id,amount:amount,note:$('fn').value.trim()}
-      :{action:'addPayment',customerId:cur.id,amount:amount};
-    await post(o);
-    const id=cur.id;
-    await load();
-    await openC(id);
+function saveF(t){
+  const raw=$('fa').value,amount=Number(raw);
+  if(t==='limit'){
+    if(raw===''||!(amount>=0))return alert('اكتب رقم صحيح');
+    cur.limit=amount;
+    renderC();
+    send({action:'setLimit',customerId:cur.id,limit:amount});
     return;
-  }catch(e){alert('تعذر الاتصال');}
-  $('fs').disabled=false;
-  $('fs').textContent='حفظ';
+  }
+  if(!(amount>0))return alert('اكتب مبلغ صحيح');
+  const lim=Number(cur.limit)||0,l=Number(cur.left)||0;
+  if(t==='debt'&&lim>0&&l+amount>lim&&!confirm('هذا الدين يتجاوز الحد الائتماني ('+fmt(lim)+'). تكمل؟'))return;
+  if(t==='pay'&&amount>l&&!confirm('المبلغ أكبر من المتبقي ('+fmt(l)+'). تكمل؟'))return;
+  const now=new Date().toISOString();
+  if(t==='debt'){
+    const note=$('fn').value.trim();
+    cur.debt=(Number(cur.debt)||0)+amount;cur.left=l+amount;
+    hist.unshift({t:'دين',a:amount,n:note,d:now});
+    send({action:'addDebt',customerId:cur.id,amount:amount,note:note});
+  }else{
+    cur.paid=(Number(cur.paid)||0)+amount;cur.left=l-amount;
+    hist.unshift({t:'تسديد',a:amount,n:'',d:now});
+    send({action:'addPayment',customerId:cur.id,amount:amount});
+  }
+  renderC();
 }
 
 function remind(){
@@ -215,7 +264,59 @@ function remind(){
   window.open('https://wa.me/'+intl(cur.phone)+'?text='+encodeURIComponent(msg),'_blank');
 }
 
-if(KEY){show('home');load();}else{show('login');}
+/* القفل بالبصمة / الوجه */
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+
+async function bioAvail(){
+  try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());}
+  catch(e){return false;}
+}
+function bioOffer(){
+  bioAvail().then(a=>{if(a&&!hasBio())$('bioBtn').classList.remove('hide');});
+}
+async function enableBio(){
+  try{
+    const cred=await navigator.credentials.create({publicKey:{
+      challenge:crypto.getRandomValues(new Uint8Array(32)),
+      rp:{name:'دفتر الديون'},
+      user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'owner',displayName:'صاحب المحل'},
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},
+      timeout:60000}});
+    localStorage.setItem('bio',b64(cred.rawId));
+    $('bioBtn').classList.add('hide');
+    alert('تم تفعيل القفل بالبصمة / الوجه');
+  }catch(e){alert('ما تفعّل القفل. تأكد إن البصمة أو قفل الشاشة مفعّل بالجهاز');}
+}
+async function unlockBio(){
+  try{
+    await navigator.credentials.get({publicKey:{
+      challenge:crypto.getRandomValues(new Uint8Array(32)),
+      allowCredentials:[{type:'public-key',id:unb64(localStorage.getItem('bio'))}],
+      userVerification:'required',timeout:60000}});
+    $('lmsg').textContent='';
+    show('home');load();
+  }catch(e){$('lmsg').textContent='ما انفتح، جرب مرة ثانية';}
+}
+function lockNow(){
+  if(!hasBio())return alert('فعّل القفل بالبصمة أولاً من الزر بالأسفل');
+  customers=[];cur=null;hist=[];
+  $('list').innerHTML='';$('cust').innerHTML='';$('all').textContent='';$('cnt').textContent='';$('q').value='';
+  show('lock');
+}
+function useKey(){
+  try{localStorage.removeItem('bio');localStorage.removeItem('k');}catch(e){}
+  KEY='';show('login');
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){hiddenAt=Date.now();}
+  else if(hiddenAt&&Date.now()-hiddenAt>60000&&hasBio()&&KEY){lockNow();}
+});
+
+if(KEY&&hasBio()){show('lock');}
+else if(KEY){show('home');load();bioOffer();}
+else{show('login');}
 </script>
 </body>
 </html>
