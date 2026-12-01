@@ -85,8 +85,9 @@ async function get(p){
 }
 async function post(o){
   o.key=KEY;
-  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)});
-  return r.json();
+  await fetch(API,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)});
+  await new Promise(r=>setTimeout(r,1500));
+  return {ok:true};
 }
 
 function enter(){
@@ -129,12 +130,15 @@ async function addC(){
   const name=$('an').value.trim();
   if(!name)return alert('اكتب اسم الزبون');
   $('abtn').disabled=true;
+  $('abtn').textContent='جاري الحفظ...';
   try{
-    const r=await post({action:'addCustomer',name:name,phone:$('ap').value.trim(),notes:$('ano').value.trim()});
-    if(r.ok){$('an').value='';$('ap').value='';$('ano').value='';show('home');await load();}
-    else alert('صار خطأ، جرب مرة ثانية');
+    await post({action:'addCustomer',name:name,phone:$('ap').value.trim(),notes:$('ano').value.trim()});
+    $('an').value='';$('ap').value='';$('ano').value='';
+    show('home');
+    await load();
   }catch(e){alert('تعذر الاتصال');}
   $('abtn').disabled=false;
+  $('abtn').textContent='حفظ';
 }
 
 function intl(p){
@@ -190,15 +194,19 @@ async function saveF(t){
   const amount=Number($('fa').value);
   if(!(amount>0))return alert('اكتب مبلغ صحيح');
   $('fs').disabled=true;
+  $('fs').textContent='جاري الحفظ...';
   try{
     const o=t==='debt'
       ?{action:'addDebt',customerId:cur.id,amount:amount,note:$('fn').value.trim()}
       :{action:'addPayment',customerId:cur.id,amount:amount};
-    const r=await post(o);
-    if(r.ok){const id=cur.id;await load();await openC(id);return;}
-    alert('صار خطأ، جرب مرة ثانية');
+    await post(o);
+    const id=cur.id;
+    await load();
+    await openC(id);
+    return;
   }catch(e){alert('تعذر الاتصال');}
   $('fs').disabled=false;
+  $('fs').textContent='حفظ';
 }
 
 function remind(){
