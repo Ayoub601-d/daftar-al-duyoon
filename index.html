@@ -4,9 +4,210 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>دفتر الديون</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--tx:#1b2430;--mu:#6b7785;--pr:#0f766e;--rd:#c0392b;--bd:#e3e8ee}
+@media (prefers-color-scheme:dark){:root{--bg:#10151a;--card:#1a2129;--tx:#e8edf2;--mu:#93a0ad;--pr:#2dd4bf;--rd:#f08a7e;--bd:#2a343e}}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--tx)}
+.wrap{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:8px 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:10px}
+input{width:100%;padding:12px;margin:6px 0;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:16px;font-family:inherit}
+button{padding:12px 16px;border:0;border-radius:10px;background:var(--pr);color:#fff;font-size:16px;font-family:inherit;cursor:pointer}
+button:disabled{opacity:.5}
+button.g{background:transparent;color:var(--pr);border:1px solid var(--pr)}
+button.w{background:#25d366;color:#fff}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mu{color:var(--mu);font-size:14px}
+.left{color:var(--rd);font-weight:bold}
+.ok{color:var(--pr);font-weight:bold}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.btns button{flex:1}
+.tot{display:flex;gap:8px;text-align:center;margin:10px 0}
+.tot div{flex:1}
+.tot b{display:block;font-size:18px}
+.hide{display:none}
+.item{cursor:pointer}
+</style>
 </head>
-<body style="font-family:sans-serif;text-align:center;padding:40px">
-<h1>📒 دفتر الديون</h1>
-<p>التطبيق اشتغل من GitHub ✅</p>
+<body>
+<div class="wrap">
+
+<div id="login" class="hide">
+  <h1>📒 دفتر الديون</h1>
+  <div class="card">
+    <p>اكتب كلمة السر</p>
+    <input id="k" type="password" placeholder="كلمة السر" autocomplete="off">
+    <p id="lerr" class="left"></p>
+    <button onclick="enter()">دخول</button>
+  </div>
+</div>
+
+<div id="home" class="hide">
+  <div class="row"><h1>📒 دفتر الديون</h1><button class="g" onclick="load()">تحديث</button></div>
+  <div class="card"><div class="mu">مجموع الديون المتبقية</div><b id="all" class="left" style="font-size:24px"></b></div>
+  <input id="q" placeholder="🔍 ابحث عن زبون" oninput="draw()">
+  <div id="list"></div>
+  <button style="width:100%;margin-top:8px" onclick="show('add')">➕ زبون جديد</button>
+</div>
+
+<div id="add" class="hide">
+  <h1>زبون جديد</h1>
+  <div class="card">
+    <input id="an" placeholder="الاسم">
+    <input id="ap" type="tel" placeholder="رقم الهاتف (مثال 07701234567)">
+    <input id="ano" placeholder="ملاحظات (اختياري)">
+    <div class="btns">
+      <button id="abtn" onclick="addC()">حفظ</button>
+      <button class="g" onclick="show('home')">رجوع</button>
+    </div>
+  </div>
+</div>
+
+<div id="cust" class="hide"></div>
+
+</div>
+
+<script>
+const API='https://script.google.com/macros/s/AKfycbx_vNVuzuYs3DNfIuddlgA06-RvheKptYAbrvdMQaHYRmI1icI4vY-vL5vFPCvuBKsO/exec';
+let KEY='';
+try{KEY=localStorage.getItem('k')||'';}catch(e){}
+let customers=[],cur=null;
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n||0).toLocaleString('en-US');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function show(v){['login','home','add','cust'].forEach(x=>$(x).classList.toggle('hide',x!==v));}
+
+async function get(p){
+  const r=await fetch(API+'?key='+encodeURIComponent(KEY)+(p||''));
+  return r.json();
+}
+async function post(o){
+  o.key=KEY;
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)});
+  return r.json();
+}
+
+function enter(){
+  KEY=$('k').value.trim();
+  if(!KEY)return;
+  try{localStorage.setItem('k',KEY);}catch(e){}
+  show('home');
+  load();
+}
+
+async function load(){
+  $('list').innerHTML='<p class="mu">جاري التحميل...</p>';
+  try{
+    const d=await get();
+    if(d.error){
+      try{localStorage.removeItem('k');}catch(e){}
+      KEY='';show('login');$('lerr').textContent='كلمة السر غلط';return;
+    }
+    customers=d.customers||[];
+    draw();
+  }catch(e){
+    $('list').innerHTML='<p class="left">تعذر الاتصال، تأكد من الانترنت</p>';
+  }
+}
+
+function draw(){
+  const q=$('q').value.trim();
+  const rows=customers.filter(c=>String(c.name).includes(q));
+  let sum=0;customers.forEach(c=>sum+=Number(c.left)||0);
+  $('all').textContent=fmt(sum)+' د.ع';
+  $('list').innerHTML=rows.length?rows.map(c=>{
+    const l=Number(c.left)||0;
+    return `<div class="card item" onclick="openC('${esc(c.id)}')">
+      <div class="row"><b>${esc(c.name)}</b><span class="${l>0?'left':'ok'}">${fmt(l)} د.ع</span></div>
+      <div class="mu">${esc(c.phone)}</div></div>`;
+  }).join(''):'<p class="mu">ماكو زبائن بعد</p>';
+}
+
+async function addC(){
+  const name=$('an').value.trim();
+  if(!name)return alert('اكتب اسم الزبون');
+  $('abtn').disabled=true;
+  try{
+    const r=await post({action:'addCustomer',name:name,phone:$('ap').value.trim(),notes:$('ano').value.trim()});
+    if(r.ok){$('an').value='';$('ap').value='';$('ano').value='';show('home');await load();}
+    else alert('صار خطأ، جرب مرة ثانية');
+  }catch(e){alert('تعذر الاتصال');}
+  $('abtn').disabled=false;
+}
+
+function intl(p){
+  p=String(p||'').replace(/\D/g,'');
+  if(p.startsWith('00'))p=p.slice(2);
+  if(p.startsWith('964'))return p;
+  if(p.startsWith('0'))return '964'+p.slice(1);
+  return '964'+p;
+}
+
+async function openC(id){
+  cur=customers.find(c=>String(c.id)===String(id));
+  if(!cur)return;
+  show('cust');
+  $('cust').innerHTML='<p class="mu">جاري التحميل...</p>';
+  let d={debts:[],payments:[]};
+  try{d=await get('&id='+encodeURIComponent(id));}catch(e){}
+  const h=[].concat(
+    (d.debts||[]).map(x=>({t:'دين',a:x.amount,n:x.note,d:x.date})),
+    (d.payments||[]).map(x=>({t:'تسديد',a:x.amount,n:'',d:x.date}))
+  ).sort((x,y)=>new Date(y.d)-new Date(x.d));
+  const l=Number(cur.left)||0;
+  $('cust').innerHTML=`
+    <div class="row"><h1>${esc(cur.name)}</h1><button class="g" onclick="show('home')">رجوع</button></div>
+    <div class="card">
+      <div class="mu">${esc(cur.phone)} ${cur.notes?'• '+esc(cur.notes):''}</div>
+      <div class="tot">
+        <div><span class="mu">الدين</span><b>${fmt(cur.debt)}</b></div>
+        <div><span class="mu">المسدد</span><b class="ok">${fmt(cur.paid)}</b></div>
+        <div><span class="mu">المتبقي</span><b class="left">${fmt(l)}</b></div>
+      </div>
+      <div class="btns">
+        <button onclick="setForm('debt')">➕ دين جديد</button>
+        <button onclick="setForm('pay')">💵 تسديد</button>
+      </div>
+      <div class="btns"><button class="w" onclick="remind()">📲 تذكير واتساب</button></div>
+      <div id="fm"></div>
+    </div>
+    <h3>السجل</h3>
+    ${h.length?h.map(x=>`<div class="card"><div class="row">
+      <span>${x.t==='دين'?'🔴 دين':'🟢 تسديد'}</span><b>${fmt(x.a)} د.ع</b></div>
+      <div class="mu">${x.d?new Date(x.d).toLocaleDateString('en-GB'):''} ${esc(x.n)}</div></div>`).join(''):'<p class="mu">ماكو حركات</p>'}`;
+}
+
+function setForm(t){
+  $('fm').innerHTML=`<input id="fa" type="number" inputmode="numeric" placeholder="المبلغ">
+    ${t==='debt'?'<input id="fn" placeholder="تفاصيل (اختياري)">':''}
+    <div class="btns"><button id="fs" onclick="saveF('${t}')">حفظ</button></div>`;
+  $('fa').focus();
+}
+
+async function saveF(t){
+  const amount=Number($('fa').value);
+  if(!(amount>0))return alert('اكتب مبلغ صحيح');
+  $('fs').disabled=true;
+  try{
+    const o=t==='debt'
+      ?{action:'addDebt',customerId:cur.id,amount:amount,note:$('fn').value.trim()}
+      :{action:'addPayment',customerId:cur.id,amount:amount};
+    const r=await post(o);
+    if(r.ok){const id=cur.id;await load();await openC(id);return;}
+    alert('صار خطأ، جرب مرة ثانية');
+  }catch(e){alert('تعذر الاتصال');}
+  $('fs').disabled=false;
+}
+
+function remind(){
+  const l=Number(cur.left)||0;
+  const msg='السلام عليكم '+cur.name+'، تذكير بأن المتبقي عليكم '+fmt(l)+' دينار. شكراً لكم.';
+  window.open('https://wa.me/'+intl(cur.phone)+'?text='+encodeURIComponent(msg),'_blank');
+}
+
+if(KEY){show('home');load();}else{show('login');}
+</script>
 </body>
 </html>
