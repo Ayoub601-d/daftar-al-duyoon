@@ -35,6 +35,8 @@ button.d{background:#c0392b;color:#fff}
 <body>
 <div class="wrap">
 
+<div id="st" class="mu" style="text-align:center;min-height:18px"></div>
+
 <div id="lock" class="hide">
   <h1>🔒 دفتر الديون</h1>
   <div class="card">
@@ -96,15 +98,19 @@ button.d{background:#c0392b;color:#fff}
 
 <script>
 const API='https://script.google.com/macros/s/AKfycbx_vNVuzuYs3DNfIuddlgA06-RvheKptYAbrvdMQaHYRmI1icI4vY-vL5vFPCvuBKsO/exec';
+const AUTO_MS=10000;
 let KEY='';
 try{KEY=localStorage.getItem('k')||'';}catch(e){}
-let customers=[],debts=[],payments=[],cur=null,listOpen=false,pending=0,hiddenAt=0;
+let customers=[],debts=[],payments=[],cur=null,listOpen=false,pending=0,hiddenAt=0,syncing=false,lastUpd='';
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n||0).toLocaleString('en-US');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hasBio=()=>{try{return !!localStorage.getItem('bio');}catch(e){return false;}};
+const inApp=()=>!$('home').classList.contains('hide')||!$('cust').classList.contains('hide');
 
 function show(v){['lock','login','home','add','cust'].forEach(x=>$(x).classList.toggle('hide',x!==v));}
+
+function status(){$('st').textContent=pending>0?'⏳ جاري الحفظ...':(lastUpd?'آخر تحديث: '+lastUpd:'');}
 
 async function get(p){
   const r=await fetch(API+'?key='+encodeURIComponent(KEY)+(p||''));
@@ -112,10 +118,18 @@ async function get(p){
 }
 
 function send(o){
-  o.key=KEY;pending++;
+  o.key=KEY;pending++;status();
+  let done=false;
+  const finish=ok=>{
+    if(done)return;
+    done=true;pending--;
+    if(!ok)alert('ما انحفظ، تأكد من الانترنت');
+    status();
+    setTimeout(()=>sync(false),2000);
+  };
+  setTimeout(()=>finish(true),8000);
   fetch(API,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)})
-    .then(()=>true).catch(()=>false)
-    .then(ok=>{pending--;if(!ok)alert('ما انحفظ، تأكد من الانترنت');sync();});
+    .then(()=>true).catch(()=>false).then(finish);
 }
 
 function badKey(){
@@ -134,14 +148,22 @@ function enter(){
 function load(){$('all').textContent='...';return sync(true);}
 
 async function sync(manual){
-  if(pending>0)return;
+  if(syncing)return;
+  if(pending>0&&!manual)return;
+  syncing=true;
   if(manual)$('cnt').textContent='جاري التحديث...';
   try{
     const d=await get('&all=1');
     if(d.error){badKey();return;}
-    customers=d.customers||[];
+    const fresh=d.customers||[];
+    const keep=customers.filter(c=>String(c.id).startsWith('tmp')
+      &&Date.now()-Number(String(c.id).slice(3))<60000
+      &&!fresh.some(f=>String(f.name)===String(c.name)&&String(f.phone)===String(c.phone)));
+    customers=fresh.concat(keep);
     debts=d.debts||debts;
     payments=d.payments||payments;
+    lastUpd=new Date().toLocaleTimeString('en-GB');
+    status();
     draw();
     if(!$('cust').classList.contains('hide')&&cur&&$('fm')&&$('fm').innerHTML===''){
       const c=customers.find(x=>String(x.id)===String(cur.id));
@@ -149,7 +171,7 @@ async function sync(manual){
     }
   }catch(e){
     if(manual)$('cnt').textContent='تعذر الاتصال، تأكد من الانترنت';
-  }
+  }finally{syncing=false;}
 }
 
 function waOn(){try{return localStorage.getItem('wa')!=='0';}catch(e){return true;}}
@@ -204,7 +226,7 @@ function histOf(id){
 function openC(id){
   const c=customers.find(x=>String(x.id)===String(id));
   if(!c)return;
-  if(String(c.id).startsWith('tmp'))return alert('لحظة، لسه دا ينحفظ الزبون');
+  if(String(c.id).startsWith('tmp'))return alert('لحظة، لسه دا ينحفظ الزبون وراح يتحدث لوحده');
   cur=c;show('cust');renderC();
 }
 
@@ -360,18 +382,25 @@ async function unlockBio(){
 }
 function lockNow(){
   if(!hasBio())return alert('فعّل القفل بالبصمة أولاً من الزر بالأسفل');
-  customers=[];debts=[];payments=[];cur=null;
-  $('list').innerHTML='';$('cust').innerHTML='';$('all').textContent='';$('cnt').textContent='';$('q').value='';
+  customers=[];debts=[];payments=[];cur=null;lastUpd='';
+  $('list').innerHTML='';$('cust').innerHTML='';$('all').textContent='';$('cnt').textContent='';$('q').value='';$('st').textContent='';
   show('lock');
 }
 function useKey(){
   try{localStorage.removeItem('bio');localStorage.removeItem('k');}catch(e){}
   KEY='';show('login');
 }
+
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){hiddenAt=Date.now();}
   else if(hiddenAt&&Date.now()-hiddenAt>60000&&hasBio()&&KEY){lockNow();}
+  else if(KEY&&inApp()){sync(false);}
 });
+
+setInterval(()=>{
+  if(document.hidden||!KEY||!inApp())return;
+  sync(false);
+},AUTO_MS);
 
 if(KEY&&hasBio()){show('lock');}
 else if(KEY){show('home');load();bioOffer();}
