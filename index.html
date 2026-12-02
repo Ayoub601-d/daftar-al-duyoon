@@ -5,27 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>دفتر الديون</title>
 <style>
-:root{--bg:#f4f6f8;--card:#fff;--tx:#1b2430;--mu:#6b7785;--pr:#0f766e;--rd:#c0392b;--bd:#e3e8ee}
-@media (prefers-color-scheme:dark){:root{--bg:#10151a;--card:#1a2129;--tx:#e8edf2;--mu:#93a0ad;--pr:#2dd4bf;--rd:#f08a7e;--bd:#2a343e}}
+:root{--bg:#0d1117;--card:#161b22;--tx:#f0f6fc;--mu:#8b949e;--pr:#16a34a;--rd:#ef4444;--bd:#30363d;--bl:#2563eb;--au:#d97706}
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--tx);position:relative}
-.wrap{max-width:640px;margin:0 auto;padding:16px;position:relative;z-index:1}
+body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--tx);position:relative;min-height:100vh}
+.wrap{max-width:600px;margin:0 auto;padding:16px;position:relative;z-index:1}
 h1{font-size:22px;margin:8px 0 14px}
 h3{font-size:17px;margin:12px 0 8px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:10px}
 input,select{width:100%;padding:12px;margin:6px 0;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:text}
-button{padding:12px 16px;border:0;border-radius:10px;background:var(--pr);color:#fff;font-size:16px;font-family:inherit;cursor:pointer}
+button{padding:12px 16px;border:0;border-radius:10px;background:var(--pr);color:#fff;font-size:16px;font-family:inherit;cursor:pointer;font-weight:bold}
 button:disabled{opacity:.5}
-button.g{background:transparent;color:var(--pr);border:1px solid var(--pr)}
+button.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+button.bl{background:var(--bl);color:#fff}
+button.au{background:var(--au);color:#fff}
 button.sm{padding:7px 11px;font-size:13px;border-radius:8px}
 button.fb{background:#1877f2;color:#fff}
 button.w{background:#25d366;color:#fff}
-button.d{background:#c0392b;color:#fff}
+button.d{background:var(--rd);color:#fff}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .mu{color:var(--mu);font-size:14px}
 .left{color:var(--rd);font-weight:bold}
-.ok{color:var(--pr);font-weight:bold}
-.warn{color:#d97706;font-weight:bold}
+.ok{color:#22c55e;font-weight:bold}
+.warn{color:#f59e0b;font-weight:bold}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .btns button{flex:1}
 .tot{display:flex;gap:8px;text-align:center;margin:10px 0}
@@ -36,11 +37,12 @@ button.d{background:#c0392b;color:#fff}
 .item{cursor:pointer}
 .tabs{display:flex;gap:8px;margin-bottom:12px}
 .tabs button{flex:1}
-.wm{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.035;font-size:18px;display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;overflow:hidden}
+.wm{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.03;font-size:18px;display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;overflow:hidden}
 .pay-box{border:1px solid var(--bd);border-radius:12px;padding:12px;margin-top:10px;background:var(--bg)}
 .qr-wrap{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-around;margin-top:12px;text-align:center}
 .qr-card{border:1px solid var(--bd);border-radius:12px;padding:10px;background:var(--card);width:155px}
 .qr-card img{width:128px;height:128px;border-radius:8px;background:#fff;padding:4px}
+.id-badge{background:#092c18;border:1px solid #22c55e;border-radius:12px;padding:12px;margin:10px 0;text-align:center}
 </style>
 </head>
 <body oncontextmenu="return false;" ondragstart="return false;">
@@ -54,12 +56,9 @@ button.d{background:#c0392b;color:#fff}
 <div id="gate">
   <h1>🔒 دفتر الديون</h1>
   <div class="card">
-    <p class="mu">الواجهة مقفلة لحماية بيانات الزبائن وحساباتهم</p>
-
-    <div id="bioBox" class="hide" style="margin-bottom:10px">
-      <button style="width:100%" onclick="unlockBio()">🔓 فتح سريع بالبصمة / الوجه</button>
+    <div id="bioBox" class="hide" style="margin-bottom:12px">
+      <button class="bl" style="width:100%" onclick="unlockBio()">🔓 دخول سريع بالبصمة / Face ID</button>
       <p id="bmsg" class="left"></p>
-      <hr style="border:0;border-top:1px solid var(--bd);margin:12px 0">
     </div>
 
     <div class="tabs">
@@ -67,45 +66,81 @@ button.d{background:#c0392b;color:#fff}
       <button id="tabReg" class="g" onclick="setAuthTab('reg')">تسجيل حساب جديد</button>
     </div>
 
-    <!-- تسجيل دخول عبر حساب مرجعي (إيميل / فيسبوك / رقم هاتف) -->
+    <!-- 1. تسجيل دخول بسيط ومباشر -->
     <div id="authLogin">
-      <p class="mu">اختر طريقة الحساب المرجعي للدخول المحمي:</p>
-      <select id="lProvider" onchange="updateLoginHint()">
-        <option value="email">البريد الإلكتروني</option>
-        <option value="facebook">حساب فيسبوك (مرجع دخول فقط)</option>
-        <option value="phone">رقم الهاتف</option>
-      </select>
-      <input id="lRef" placeholder="أدخل البريد الإلكتروني" autocomplete="off">
-      <input id="lSid" placeholder="رمز المحل (مثال: shop_1)" autocomplete="off">
-      <select id="lRole">
-        <option value="owner">صاحب المحل</option>
-        <option value="worker">عامل موثوق</option>
-      </select>
-      <input id="lKey" type="password" placeholder="كلمة السر" autocomplete="off">
+      <input id="lEmail" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
+      <input id="lKey" type="password" placeholder="كلمة السر" autocomplete="current-password">
       <p id="lerr" class="left"></p>
+      <button style="width:100%" onclick="loginUser()">دخول</button>
       <div class="btns">
-        <button onclick="loginUser()">دخول إلى الحساب</button>
-        <button class="fb" onclick="quickFbAuth()">متابعة عبر فيسبوك</button>
+        <button class="g" onclick="setAuthTab('rec')">🔑 نسيت كلمة السر أو الحساب؟</button>
       </div>
     </div>
 
-    <!-- تسجيل حساب جديد: حساب مرجعي + إدخال بيانات المحل يدوياً -->
+    <!-- 2. تسجيل حساب جديد + توجيه للمنصة + رمز تحقق مؤقت + ID تلقائي -->
     <div id="authReg" class="hide">
-      <p class="mu">1. الحساب المرجعي الرسمي (للحماية واسترجاع الحساب):</p>
-      <select id="rProvider" onchange="updateRegHint()">
-        <option value="email">البريد الإلكتروني</option>
-        <option value="facebook">حساب فيسبوك (مرجع دخول فقط - لا يُستخدم كاسم للمحل)</option>
-        <option value="phone">رقم الهاتف</option>
-      </select>
-      <input id="rRef" placeholder="أدخل البريد الإلكتروني المرجعي" autocomplete="off">
+      <div id="regStep1">
+        <p class="mu">اختر المنصة للتسجيل ومنح السماح:</p>
+        <div class="btns" style="margin-bottom:8px">
+          <button type="button" class="g" onclick="openPlatformAuth('email')">📧 عبر الإيميل</button>
+          <button type="button" class="fb" onclick="openPlatformAuth('facebook')">📘 عبر فيسبوك</button>
+        </div>
+        <div id="platStatus" class="mu" style="margin-bottom:6px"></div>
 
-      <p class="mu" style="margin-top:8px">2. بيانات المحل (يدخلها صاحب المحل بيده بالكامل):</p>
-      <input id="rShopName" placeholder="اسم المحل بيدك (مثال: بقالة الوفاء)" autocomplete="off">
-      <input id="rSid" placeholder="رمز المحل بالإنجليزي (مثال: shop_wafa)" autocomplete="off">
-      <input id="rKey" type="password" placeholder="أنشئ كلمة سر قوية" autocomplete="off">
-      <p class="mu">🎁 يشمل شهر أول مجاني (30 يوماً) • اسم المحل يُعتمد فقط مما تكتبه أنت يدوياً</p>
-      <p id="rerr" class="left"></p>
-      <button style="width:100%" onclick="registerShop()">إنشاء الحساب وبدء الشهر المجاني</button>
+        <input id="rShopName" placeholder="اسم المحل بيدك (مثال: بقالة الوفاء)" autocomplete="off">
+        <input id="rEmail" type="email" placeholder="البريد الإلكتروني لاستلام رمز التحقق" autocomplete="email">
+        <input id="rPhone" type="tel" placeholder="رقم الواتساب (اختياري)" autocomplete="tel">
+        <input id="rKey" type="password" placeholder="أنشئ كلمة سر قوية" autocomplete="new-password">
+        <p class="mu">🎁 شهر أول مجاني (30 يوماً) • يتم توليد رقم محل تلقائي (SH-XXXX) وإرسال رمز تحقق مؤقت</p>
+        <p id="rerr" class="left"></p>
+        <button id="sendOtpBtn" style="width:100%" onclick="sendRegOtp()">إرسال رمز التحقق المؤقت</button>
+      </div>
+
+      <div id="regStep2" class="hide">
+        <p class="ok">📩 تم إرسال رمز التحقق المؤقت (6 أرقام)</p>
+        <div id="regWaBox" class="pay-box hide"></div>
+        <input id="rOtp" inputmode="numeric" placeholder="أدخل الرمز المؤقت المرسل إليك" autocomplete="one-time-code">
+        <p id="rerr2" class="left"></p>
+        <div class="btns">
+          <button onclick="completeRegistration()">تأكيد وإنشاء الحساب</button>
+          <button class="g" onclick="backToRegStep1()">تعديل البيانات</button>
+        </div>
+      </div>
+
+      <div id="regDoneBox" class="hide">
+        <div class="id-badge">
+          <div class="mu">رقم المحل التلقائي الخاص بك (مرجع الاسترداد):</div>
+          <div id="newShopIdVal" style="font-size:26px;font-weight:bold;color:#4ade80;margin:6px 0"></div>
+          <button id="copyNewIdBtn" class="sm g">نسخ رقم المحل</button>
+        </div>
+        <p class="mu">احتفظ بهذا الرقم أو راجعه في بريدك الإلكتروني لاسترداد الحساب عند الحاجة.</p>
+        <button style="width:100%" onclick="finishRegIntoApp()">الدخول إلى دفتر الديون الآن</button>
+      </div>
+    </div>
+
+    <!-- 3. استرداد الحساب وكلمة السر عبر الإيميل أو رقم المحل التلقائي -->
+    <div id="authRec" class="hide">
+      <p class="mu">أدخل البريد الإلكتروني المسجل أو رقم المحل التلقائي (مثال: SH-1024):</p>
+      <div id="recStep1">
+        <input id="recQuery" placeholder="البريد الإلكتروني أو رقم المحل (SH-XXXX)" autocomplete="off">
+        <p id="recErr1" class="left"></p>
+        <div class="btns">
+          <button class="au" onclick="sendRecoveryOtp()">إرسال رمز الاسترداد</button>
+          <button class="g" onclick="setAuthTab('login')">رجوع للدخول</button>
+        </div>
+      </div>
+
+      <div id="recStep2" class="hide">
+        <div id="recInfo" class="mu"></div>
+        <div id="recWaBox" class="pay-box hide"></div>
+        <input id="recOtp" inputmode="numeric" placeholder="أدخل رمز التحقق المؤقت" autocomplete="one-time-code">
+        <input id="recNewKey" type="password" placeholder="أدخل كلمة السر الجديدة" autocomplete="new-password">
+        <p id="recErr2" class="left"></p>
+        <div class="btns">
+          <button onclick="confirmResetPassword()">حفظ كلمة السر والدخول</button>
+          <button class="g" onclick="setAuthTab('login')">إلغاء</button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -132,8 +167,8 @@ button.d{background:#c0392b;color:#fff}
   <button style="width:100%;margin-top:8px" onclick="show('add')">➕ زبون جديد</button>
   <button class="g" style="width:100%;margin-top:8px" onclick="show('payInfo')">💳 الاشتراك وطرق الدفع</button>
   <button id="waBtn" class="g" style="width:100%;margin-top:8px" onclick="toggleWa()"></button>
-  <button id="bioBtn" class="g hide" style="width:100%;margin-top:8px" onclick="enableBio()">🔐 تفعيل القفل بالبصمة / الوجه</button>
-  <button class="g" style="width:100%;margin-top:8px" onclick="lockApp('تبديل الحساب / المحل')">🏪 تسجيل خروج / تبديل المحل</button>
+  <button id="bioBtn" class="g hide" style="width:100%;margin-top:8px" onclick="enableBio()">🔐 تفعيل القفل بالبصمة / Face ID</button>
+  <button class="g" style="width:100%;margin-top:8px" onclick="lockApp('تسجيل خروج')">🏪 تسجيل خروج</button>
 </div>
 
 <div id="add" class="hide">
@@ -168,28 +203,16 @@ const AUTO_MS=600000;
 const IDLE_LOCK_MS=180000;
 const AWAY_LOCK_MS=30000;
 
-const PAYMENT_ACCOUNTS = {
-  zaincash: {
-    title: 'محفظة زين كاش',
-    holderName: 'ايوب الخفاجي',
-    number: '+9647700040083'
-  },
-  mastercard: {
-    title: 'بطاقة الماستر كارد',
-    holderName: 'AYOOB M. SALMAN',
-    number: '5556960152185908'
-  },
-  superkey: {
-    title: 'حساب السوبر كي',
-    holderName: 'AYOOB M. SALMAN',
-    number: '7118455562'
-  }
+const PAYMENT_ACCOUNTS={
+  zaincash:{title:'محفظة زين كاش',holderName:'ايوب الخفاجي',number:'+9647700040083'},
+  mastercard:{title:'بطاقة الماستر كارد',holderName:'AYOOB M. SALMAN',number:'5556960152185908'},
+  superkey:{title:'حساب السوبر كي',holderName:'AYOOB M. SALMAN',number:'7118455562'}
 };
 
-let KEY='', SHOP_ID='shop_1', ROLE='owner', SHOP_NAME='', AUTH_PROVIDER='email', AUTH_REF='';
+let KEY='',SHOP_ID='',ROLE='owner',SHOP_NAME='',AUTH_PROVIDER='email',AUTH_REF='';
 try{
   KEY=localStorage.getItem('k')||'';
-  SHOP_ID=localStorage.getItem('sid')||'shop_1';
+  SHOP_ID=localStorage.getItem('sid')||'';
   ROLE=localStorage.getItem('role')||'owner';
   SHOP_NAME=localStorage.getItem('sname')||'';
   AUTH_PROVIDER=localStorage.getItem('aprov')||'email';
@@ -197,22 +220,15 @@ try{
 }catch(e){}
 
 let customers=[],debts=[],payments=[],shopInfo={status:'trial'},cur=null,listOpen=false,pending=0,hiddenAt=0,lastActive=Date.now(),syncing=false,lastUpd='',isLocked=true;
+let pendingReg=null,pendingRecShopId='';
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n||0).toLocaleString('en-US');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hasBio=()=>{try{return !!localStorage.getItem('bio');}catch(e){return false;}};
-const hasAccount=()=>!!(KEY&&SHOP_ID&&AUTH_REF);
+const hasAccount=()=>!!(KEY&&AUTH_REF);
 const inApp=()=>!isLocked&&(!$('home').classList.contains('hide')||!$('cust').classList.contains('hide')||!$('add').classList.contains('hide')||!$('payInfo').classList.contains('hide'));
 const isOwner=()=>ROLE==='owner';
 const isExpired=()=>shopInfo&&shopInfo.status==='expired';
-
-function hintFor(prov){
-  if(prov==='facebook')return 'معرّف أو بريد حساب فيسبوك المرجعي (لن يُستخدم كاسم للمحل)';
-  if(prov==='phone')return 'رقم الهاتف المرجعي (مثال: 07701234567)';
-  return 'البريد الإلكتروني المرجعي (مثال: owner@example.com)';
-}
-function updateLoginHint(){ $('lRef').placeholder=hintFor($('lProvider').value); }
-function updateRegHint(){ $('rRef').placeholder=hintFor($('rProvider').value); }
 
 function drawWatermark(){
   const txt=esc((SHOP_NAME||SHOP_ID||'دفتر الديون')+' • سري');
@@ -241,22 +257,21 @@ function renderSub(){
   b.classList.remove('hide');
   const st=shopInfo.status||'trial';
   const expTxt=shopInfo.expiresAt?' • ينتهي: '+new Date(shopInfo.expiresAt).toLocaleDateString('en-GB'):'';
-  b.innerHTML=`${statusLabel(st)} • المحل: <b>${esc(SHOP_NAME||SHOP_ID)}</b>${expTxt}`+
+  const idTxt=SHOP_ID?` • رقم المحل: <b>${esc(SHOP_ID)}</b>`:'';
+  b.innerHTML=`${statusLabel(st)} • <b>${esc(SHOP_NAME||SHOP_ID)}</b>${idTxt}${expTxt}`+
     (st==='expired'?` <button class="sm" style="margin-right:6px" onclick="show('payInfo')">تجديد الاشتراك</button>`:'');
 }
 
-function copyText(val, label){
+function copyText(val,label){
   if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(val).then(()=>alert('تم نسخ '+label+': '+val)).catch(()=>fallbackCopy(val,label));
   }else{
     fallbackCopy(val,label);
   }
 }
-function fallbackCopy(val, label){
+function fallbackCopy(val,label){
   const ta=document.createElement('textarea');
-  ta.value=val;
-  document.body.appendChild(ta);
-  ta.select();
+  ta.value=val;document.body.appendChild(ta);ta.select();
   try{document.execCommand('copy');alert('تم نسخ '+label+': '+val);}catch(e){alert(label+': '+val);}
   document.body.removeChild(ta);
 }
@@ -267,22 +282,20 @@ function qrUrl(text){
 
 function renderPayInfo(){
   const st=shopInfo.status||'trial';
-  const z=PAYMENT_ACCOUNTS.zaincash;
-  const m=PAYMENT_ACCOUNTS.mastercard;
-  const s=PAYMENT_ACCOUNTS.superkey;
-  const zQrData=`ZainCash | Name: ${z.holderName} | Phone: ${z.number} | Shop: ${SHOP_ID}`;
-  const sQrData=`SuperKey | Name: ${s.holderName} | Account: ${s.number} | Shop: ${SHOP_ID}`;
+  const z=PAYMENT_ACCOUNTS.zaincash,m=PAYMENT_ACCOUNTS.mastercard,s=PAYMENT_ACCOUNTS.superkey;
+  const zQr=`ZainCash | Name: ${z.holderName} | Phone: ${z.number} | Shop: ${SHOP_ID}`;
+  const sQr=`SuperKey | Name: ${s.holderName} | Account: ${s.number} | Shop: ${SHOP_ID}`;
 
   $('payContent').innerHTML=`
     <div class="card">
       <div class="row">
         <div>
           <b>المحل: ${esc(SHOP_NAME||SHOP_ID)}</b>
-          <div class="mu">رمز المحل: ${esc(SHOP_ID)}</div>
+          <div class="mu">رقم المحل التلقائي: <b>${esc(SHOP_ID)}</b></div>
         </div>
         <div>${statusLabel(st)}</div>
       </div>
-      <p class="mu" style="margin-top:8px">بعد انتهاء الفترة التجريبية المجانية (30 يوماً)، يتم تجديد الاشتراك شهرياً لكل محل عبر التحويل إلى الحسابات الشخصية أدناه ثم إرسال تأكيد الدفع ليتم تفعيل حساب المحل.</p>
+      <p class="mu" style="margin-top:8px">بعد انتهاء الشهر المجاني (30 يوماً)، يتم تجديد الاشتراك شهرياً عبر التحويل إلى الحسابات الشخصية أدناه ثم إرسال طلب التفعيل.</p>
 
       <div class="pay-box">
         <div class="row">
@@ -320,11 +333,11 @@ function renderPayInfo(){
       <h3>مسح الباركود السريع (QR)</h3>
       <div class="qr-wrap">
         <div class="qr-card">
-          <img src="${qrUrl(zQrData)}" alt="باركود زين كاش">
+          <img src="${qrUrl(zQr)}" alt="باركود زين كاش">
           <div class="mu" style="margin-top:6px"><b>زين كاش</b><br><span dir="ltr">${esc(z.number)}</span></div>
         </div>
         <div class="qr-card">
-          <img src="${qrUrl(sQrData)}" alt="باركود السوبر كي">
+          <img src="${qrUrl(sQr)}" alt="باركود السوبر كي">
           <div class="mu" style="margin-top:6px"><b>سوبر كي</b><br><span dir="ltr">${esc(s.number)}</span></div>
         </div>
       </div>
@@ -338,20 +351,193 @@ function renderPayInfo(){
 
 function requestRenewal(){
   shopInfo.status='pending_review';
-  renderSub();
-  renderPayInfo();
+  renderSub();renderPayInfo();
   send({action:'requestRenewal',shopName:SHOP_NAME||SHOP_ID});
   alert('تم تسجيل طلب التجديد بحالة (قيد مراجعة الدفع). سيتم تفعيل المحل فور تأكيد وصول التحويل.');
 }
 
 function setAuthTab(mode){
-  const isL=mode==='login';
-  $('tabLogin').classList.toggle('g',!isL);
-  $('tabReg').classList.toggle('g',isL);
-  $('authLogin').classList.toggle('hide',!isL);
-  $('authReg').classList.toggle('hide',isL);
-  $('lerr').textContent='';$('rerr').textContent='';
-  updateLoginHint();updateRegHint();
+  $('tabLogin').classList.toggle('g',mode!=='login');
+  $('tabReg').classList.toggle('g',mode!=='reg');
+  $('authLogin').classList.toggle('hide',mode!=='login');
+  $('authReg').classList.toggle('hide',mode!=='reg');
+  $('authRec').classList.toggle('hide',mode!=='rec');
+  $('lerr').textContent='';$('rerr').textContent='';$('rerr2').textContent='';
+  $('recErr1').textContent='';$('recErr2').textContent='';
+}
+
+function openPlatformAuth(prov){
+  AUTH_PROVIDER=prov;
+  if(prov==='facebook'){
+    $('platStatus').innerHTML='<span class="ok">📘 تم فتح فيسبوك لمنح السماح — بعد التأكيد أكمل بيانات المحل هنا</span>';
+    window.open('https://www.facebook.com/login','_blank');
+  }else{
+    $('platStatus').innerHTML='<span class="ok">📧 تم فتح بريد Google — أكمل بيانات المحل هنا لاستلام رمز التحقق</span>';
+    window.open('https://mail.google.com','_blank');
+  }
+}
+
+function backToRegStep1(){
+  $('regStep2').classList.add('hide');
+  $('regStep1').classList.remove('hide');
+  $('rerr2').textContent='';
+}
+
+async function postJson(payload){
+  const r=await fetch(API,{
+    method:'POST',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify(payload)
+  });
+  return r.json();
+}
+
+function intl(p){
+  p=String(p||'').replace(/\D/g,'');
+  if(p.startsWith('00'))p=p.slice(2);
+  if(p.startsWith('964'))return p;
+  if(p.startsWith('0'))return '964'+p.slice(1);
+  return '964'+p;
+}
+
+async function sendRegOtp(){
+  const sname=($('rShopName').value||'').trim();
+  const email=($('rEmail').value||'').trim().toLowerCase();
+  const phone=($('rPhone').value||'').trim();
+  const key=($('rKey').value||'').trim();
+  if(!sname||(!email&&!phone)||!key){
+    $('rerr').textContent='يرجى إدخال اسم المحل، البريد الإلكتروني (أو رقم الواتساب)، وكلمة السر';
+    return;
+  }
+  const btn=$('sendOtpBtn');btn.disabled=true;btn.textContent='جاري الإرسال...';$('rerr').textContent='';
+  try{
+    const d=await postJson({action:'sendRegOtp',email:email,phone:phone,authProvider:AUTH_PROVIDER});
+    if(d.error==='email_exists'){
+      $('rerr').textContent='هذا البريد الإلكتروني مسجل مسبقاً، استخدم تسجيل الدخول أو الاسترداد';
+    }else if(d.ok){
+      pendingReg={shopName:sname,email:email,phone:phone,key:key,authProvider:AUTH_PROVIDER};
+      $('regStep1').classList.add('hide');
+      $('regStep2').classList.remove('hide');
+      if(d.waFallbackCode&&phone){
+        const waMsg='رمز التحقق المؤقت لتطبيق دفتر الديون: '+d.waFallbackCode;
+        $('regWaBox').classList.remove('hide');
+        $('regWaBox').innerHTML=`<div class="mu">إرسال الرمز عبر الواتساب:</div><a class="ok" target="_blank" href="https://wa.me/${intl(phone)}?text=${encodeURIComponent(waMsg)}">📲 اضغط هنا لفتح واتساب وإرسال الرمز</a>`;
+      }else{
+        $('regWaBox').classList.add('hide');
+      }
+    }else{
+      $('rerr').textContent='تعذر إرسال الرمز، تأكد من الاتصال بالإنترنت';
+    }
+  }catch(e){
+    $('rerr').textContent='حدث خطأ أثناء الاتصال بالسيرفر';
+  }finally{
+    btn.disabled=false;btn.textContent='إرسال رمز التحقق المؤقت';
+  }
+}
+
+async function completeRegistration(){
+  if(!pendingReg)return backToRegStep1();
+  const otp=($('rOtp').value||'').trim();
+  if(!otp){$('rerr2').textContent='أدخل الرمز المؤقت المرسل إليك';return;}
+  try{
+    const d=await postJson({...pendingReg,otp:otp,action:'registerShop'});
+    if(d.error==='bad_otp'){
+      $('rerr2').textContent='رمز التحقق غير صحيح أو منتهي الصلاحية';
+      return;
+    }
+    if(d.error==='email_exists'){
+      $('rerr2').textContent='البريد مسجل مسبقاً';
+      return;
+    }
+    if(d.ok&&d.shop){
+      SHOP_ID=d.shop.shopId;
+      SHOP_NAME=d.shop.shopName;
+      AUTH_REF=d.shop.authRef;
+      KEY=pendingReg.key;
+      ROLE='owner';
+      shopInfo=d.shop;
+      try{
+        localStorage.setItem('sid',SHOP_ID);
+        localStorage.setItem('sname',SHOP_NAME);
+        localStorage.setItem('aref',AUTH_REF);
+        localStorage.setItem('aprov',AUTH_PROVIDER);
+        localStorage.setItem('k',KEY);
+        localStorage.setItem('role',ROLE);
+      }catch(e){}
+      $('regStep2').classList.add('hide');
+      $('regDoneBox').classList.remove('hide');
+      $('newShopIdVal').textContent=SHOP_ID;
+      $('copyNewIdBtn').onclick=()=>copyText(SHOP_ID,'رقم المحل التلقائي');
+      pendingReg=null;
+    }else{
+      $('rerr2').textContent='تعذر إتمام التسجيل، حاول مرة أخرى';
+    }
+  }catch(e){
+    $('rerr2').textContent='تعذر الاتصال بالسيرفر';
+  }
+}
+
+function finishRegIntoApp(){
+  $('regDoneBox').classList.add('hide');
+  $('regStep1').classList.remove('hide');
+  $('rOtp').value='';$('rKey').value='';
+  isLocked=false;lastActive=Date.now();
+  show('home');load();bioOffer();
+}
+
+async function sendRecoveryOtp(){
+  const q=($('recQuery').value||'').trim();
+  if(!q){$('recErr1').textContent='أدخل البريد الإلكتروني أو رقم المحل (SH-XXXX)';return;}
+  $('recErr1').textContent='جاري البحث وإرسال الرمز...';
+  try{
+    const d=await postJson({action:'sendRecoveryOtp',query:q});
+    if(d.error==='not_found'){
+      $('recErr1').textContent='لم يتم العثور على حساب بهذا البريد أو رقم المحل';
+      return;
+    }
+    if(d.ok){
+      pendingRecShopId=d.shopId;
+      $('recStep1').classList.add('hide');
+      $('recStep2').classList.remove('hide');
+      $('recInfo').innerHTML=`المحل: <b>${esc(d.shopName)}</b> (${esc(d.shopId)})`+(d.maskedEmail?` • تم إرسال الرمز إلى: <b>${esc(d.maskedEmail)}</b>`:'');
+      if(d.waFallbackCode&&d.phone){
+        const waMsg='رمز استرداد الحساب لتطبيق دفتر الديون: '+d.waFallbackCode;
+        $('recWaBox').classList.remove('hide');
+        $('recWaBox').innerHTML=`<a class="ok" target="_blank" href="https://wa.me/${intl(d.phone)}?text=${encodeURIComponent(waMsg)}">📲 فتح واتساب لاستلام رمز الاسترداد</a>`;
+      }else{
+        $('recWaBox').classList.add('hide');
+      }
+    }
+  }catch(e){
+    $('recErr1').textContent='تعذر الاتصال بالسيرفر';
+  }
+}
+
+async function confirmResetPassword(){
+  const q=($('recQuery').value||'').trim();
+  const otp=($('recOtp').value||'').trim();
+  const newKey=($('recNewKey').value||'').trim();
+  if(!otp||!newKey){$('recErr2').textContent='أدخل الرمز المؤقت وكلمة السر الجديدة';return;}
+  try{
+    const d=await postJson({action:'resetPassword',query:q,otp:otp,newKey:newKey});
+    if(d.error==='bad_otp'){
+      $('recErr2').textContent='رمز التحقق غير صحيح أو منتهي';
+      return;
+    }
+    if(d.ok){
+      SHOP_ID=d.shopId;SHOP_NAME=d.shopName;AUTH_REF=d.authRef;KEY=newKey;ROLE='owner';
+      try{
+        localStorage.setItem('sid',SHOP_ID);localStorage.setItem('sname',SHOP_NAME);
+        localStorage.setItem('aref',AUTH_REF);localStorage.setItem('k',KEY);localStorage.setItem('role',ROLE);
+      }catch(e){}
+      $('recOtp').value='';$('recNewKey').value='';
+      $('recStep2').classList.add('hide');$('recStep1').classList.remove('hide');
+      isLocked=false;lastActive=Date.now();
+      show('home');load();bioOffer();
+    }
+  }catch(e){
+    $('recErr2').textContent='تعذر الاتصال بالسيرفر';
+  }
 }
 
 function clearSensitiveMemory(){
@@ -364,39 +550,20 @@ function lockApp(reason){
   clearSensitiveMemory();
   show('gate');
   $('bioBox').classList.toggle('hide',!(hasAccount()&&hasBio()));
-  if(hasAccount()){
-    setAuthTab('login');
-    $('lProvider').value=AUTH_PROVIDER||'email';
-    updateLoginHint();
-    $('lRef').value=AUTH_REF;
-    $('lSid').value=SHOP_ID;
-    $('lRole').value=ROLE;
-    if(reason)$('lerr').textContent='🔒 تم قفل التطبيق ('+reason+')';
-  }else{
-    setAuthTab('reg');
-    if(reason)$('rerr').textContent=reason;
-  }
-}
-
-function quickFbAuth(){
-  $('lProvider').value='facebook';
-  updateLoginHint();
-  if(!($('lRef').value||'').trim()){
-    $('lerr').textContent='اكتب بريد أو معرّف حساب فيسبوك المرجعي ثم أدخل رمز المحل وكلمة السر';
-    $('lRef').focus();
-    return;
-  }
-  loginUser();
+  setAuthTab('login');
+  if(AUTH_REF)$('lEmail').value=AUTH_REF;
+  if(reason)$('lerr').textContent='🔒 '+reason;
 }
 
 async function get(p){
-  const r=await fetch(API+'?key='+encodeURIComponent(KEY)+'&shopId='+encodeURIComponent(SHOP_ID)+(p||''));
+  const idParam=SHOP_ID||AUTH_REF;
+  const r=await fetch(API+'?key='+encodeURIComponent(KEY)+'&shopId='+encodeURIComponent(idParam)+(p||''));
   return r.json();
 }
 
 function send(o){
   if(isExpired()&&o.action!=='requestRenewal')return alert('انتهى الاشتراك التجريبي لهذا المحل، يرجى تجديد الاشتراك من قسم طرق الدفع');
-  o.key=KEY;o.shopId=SHOP_ID;o.authProvider=AUTH_PROVIDER;o.authRef=AUTH_REF;pending++;status();
+  o.key=KEY;o.shopId=SHOP_ID||AUTH_REF;o.authProvider=AUTH_PROVIDER;o.authRef=AUTH_REF;pending++;status();
   let done=false;
   const finish=ok=>{
     if(done)return;
@@ -413,48 +580,18 @@ function send(o){
 function badKey(){
   try{localStorage.removeItem('k');localStorage.removeItem('bio');}catch(e){}
   KEY='';
-  lockApp('كلمة السر غير صحيحة، يرجى إعادة تسجيل الدخول');
+  lockApp('كلمة السر أو البريد الإلكتروني غير صحيح');
 }
 
 function loginUser(){
-  const prov=$('lProvider').value||'email';
-  const ref=($('lRef').value||'').trim();
-  const sid=($('lSid').value||'').trim().toLowerCase();
-  const role=$('lRole').value||'owner';
+  const email=($('lEmail').value||'').trim().toLowerCase();
   const k=($('lKey').value||'').trim();
-  if(!ref||!sid||!k){$('lerr').textContent='يرجى إدخال الحساب المرجعي، رمز المحل، وكلمة السر';return;}
-  AUTH_PROVIDER=prov;AUTH_REF=ref;KEY=k;SHOP_ID=sid;ROLE=role;
-  try{
-    localStorage.setItem('aprov',AUTH_PROVIDER);localStorage.setItem('aref',AUTH_REF);
-    localStorage.setItem('k',KEY);localStorage.setItem('sid',SHOP_ID);localStorage.setItem('role',ROLE);
-  }catch(e){}
+  if(!email||!k){$('lerr').textContent='يرجى إدخال البريد الإلكتروني وكلمة السر';return;}
+  AUTH_REF=email;KEY=k;
+  try{localStorage.setItem('aref',AUTH_REF);localStorage.setItem('k',KEY);}catch(e){}
   $('lKey').value='';$('lerr').textContent='';
   isLocked=false;lastActive=Date.now();
   show('home');load();bioOffer();
-}
-
-function registerShop(){
-  const prov=$('rProvider').value||'email';
-  const ref=($('rRef').value||'').trim();
-  const sname=($('rShopName').value||'').trim();
-  const sid=($('rSid').value||'').trim().replace(/\s+/g,'_').toLowerCase();
-  const k=($('rKey').value||'').trim();
-  if(!ref||!sname||!sid||!k){
-    $('rerr').textContent='يرجى إدخال الحساب المرجعي، اسم المحل يدوياً، رمز المحل، وكلمة السر';
-    return;
-  }
-  AUTH_PROVIDER=prov;AUTH_REF=ref;KEY=k;SHOP_ID=sid;ROLE='owner';SHOP_NAME=sname;
-  try{
-    localStorage.setItem('aprov',AUTH_PROVIDER);localStorage.setItem('aref',AUTH_REF);
-    localStorage.setItem('k',KEY);localStorage.setItem('sid',SHOP_ID);
-    localStorage.setItem('role',ROLE);localStorage.setItem('sname',SHOP_NAME);
-  }catch(e){}
-  $('rKey').value='';$('rerr').textContent='';
-  isLocked=false;lastActive=Date.now();
-  shopInfo={shopId:sid,shopName:sname,status:'trial'};
-  show('home');draw();
-  send({action:'registerShop',shopId:sid,shopName:sname,authProvider:prov,authRef:ref});
-  setTimeout(()=>sync(true),1500);
 }
 
 function load(){$('all').textContent='...';return sync(true);}
@@ -469,10 +606,9 @@ async function sync(manual){
     if(d.error){badKey();return;}
     if(d.shop){
       shopInfo=d.shop;
-      if(d.shop.shopName){
-        SHOP_NAME=d.shop.shopName;
-        try{localStorage.setItem('sname',SHOP_NAME);}catch(e){}
-      }
+      if(d.shop.shopId){SHOP_ID=d.shop.shopId;try{localStorage.setItem('sid',SHOP_ID);}catch(e){}}
+      if(d.shop.shopName){SHOP_NAME=d.shop.shopName;try{localStorage.setItem('sname',SHOP_NAME);}catch(e){}}
+      if(d.shop.authRef){AUTH_REF=d.shop.authRef;try{localStorage.setItem('aref',AUTH_REF);}catch(e){}}
     }
     const fresh=d.customers||[];
     const keep=customers.filter(c=>String(c.id).startsWith('tmp')
@@ -501,8 +637,7 @@ function toggleList(){listOpen=!listOpen;draw();}
 function draw(){
   if(isLocked)return;
   drawWa();renderSub();drawWatermark();
-  const refTag=AUTH_REF?` • مرجع (${AUTH_PROVIDER}): ${esc(AUTH_REF)}`:'';
-  $('shopMeta').textContent='المحل: '+(SHOP_NAME||SHOP_ID)+' • الصلاحية: '+(isOwner()?'صاحب المحل':'عامل موثوق')+refTag;
+  $('shopMeta').textContent='المحل: '+(SHOP_NAME||SHOP_ID)+' • '+esc(AUTH_REF);
   const q=$('q').value.trim();
   let sum=0;customers.forEach(c=>sum+=Number(c.left)||0);
   $('all').textContent=fmt(sum)+' د.ع';
@@ -527,14 +662,6 @@ function addC(){
   $('an').value='';$('ap').value='';$('ano').value='';$('al').value='';
   show('home');draw();
   send({action:'addCustomer',name:name,phone:phone,notes:notes,limit:limit});
-}
-
-function intl(p){
-  p=String(p||'').replace(/\D/g,'');
-  if(p.startsWith('00'))p=p.slice(2);
-  if(p.startsWith('964'))return p;
-  if(p.startsWith('0'))return '964'+p.slice(1);
-  return '964'+p;
 }
 
 function histOf(id){
@@ -671,7 +798,7 @@ function remind(){
   window.open('https://wa.me/'+intl(cur.phone)+'?text='+encodeURIComponent(msg),'_blank');
 }
 
-/* القفل بالبصمة / الوجه */
+/* القفل بالبصمة / Face ID */
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 
@@ -693,8 +820,8 @@ async function enableBio(){
       timeout:60000}});
     localStorage.setItem('bio',b64(cred.rawId));
     $('bioBtn').classList.add('hide');
-    alert('تم تفعيل القفل بالبصمة / الوجه');
-  }catch(e){alert('ما تفعّل القفل. تأكد إن البصمة أو قفل الشاشة مفعّل بالجهاز');}
+    alert('تم تفعيل القفل بالبصمة / Face ID');
+  }catch(e){alert('ما تفعّل القفل. تأكد إن البصمة أو Face ID أو قفل الشاشة مفعّل بالجهاز');}
 }
 async function unlockBio(){
   try{
