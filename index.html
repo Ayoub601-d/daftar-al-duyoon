@@ -34,19 +34,17 @@ button.d{background:#c0392b;color:#fff}
 .tabs{display:flex;gap:8px;margin-bottom:12px}
 .tabs button{flex:1}
 .wm{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.035;font-size:18px;display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;overflow:hidden}
-.privacy-veil{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold}
 </style>
 </head>
 <body oncontextmenu="return false;" ondragstart="return false;">
 <div id="wm" class="wm"></div>
-<div id="veil" class="privacy-veil hide">🔒 تم إخفاء المحتوى لحماية الخصوصية</div>
 
 <div class="wrap">
 <div id="st" class="mu" style="text-align:center;min-height:18px"></div>
 <div id="subBanner" class="card hide" style="padding:10px 14px"></div>
 
 <!-- واجهة البداية المقفلة -->
-<div id="gate" class="hide">
+<div id="gate">
   <h1>🔒 دفتر الديون</h1>
   <div class="card">
     <p class="mu">الواجهة مقفلة لحماية بيانات الزبائن وحساباتهم</p>
@@ -226,7 +224,6 @@ function clearSensitiveMemory(){
 
 function lockApp(reason){
   isLocked=true;
-  $('veil').classList.add('hide');
   clearSensitiveMemory();
   show('gate');
   $('bioBox').classList.toggle('hide',!(hasAccount()&&hasBio()));
@@ -588,9 +585,7 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
     hiddenAt=Date.now();
-    if(!isLocked)$('veil').classList.remove('hide');
   }else{
-    $('veil').classList.add('hide');
     if(!isLocked&&inApp()&&hiddenAt&&(Date.now()-hiddenAt>=AWAY_LOCK_MS)){
       lockApp('تم قفل التطبيق بعد الخروج منه');
     }else if(!isLocked&&KEY&&inApp()){
@@ -598,8 +593,6 @@ document.addEventListener('visibilitychange',()=>{
     }
   }
 });
-
-window.addEventListener('focus',()=>{ $('veil').classList.add('hide'); });
 
 setInterval(()=>{
   if(document.hidden||isLocked||!KEY||!inApp())return;
