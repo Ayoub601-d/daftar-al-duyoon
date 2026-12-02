@@ -19,7 +19,6 @@ button.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}
 button.bl{background:var(--bl);color:#fff}
 button.au{background:var(--au);color:#fff}
 button.sm{padding:7px 11px;font-size:13px;border-radius:8px}
-button.fb{background:#1877f2;color:#fff}
 button.w{background:#25d366;color:#fff}
 button.d{background:var(--rd);color:#fff}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -67,45 +66,27 @@ button.d{background:var(--rd);color:#fff}
       <button id="tabReg" class="g" onclick="setAuthTab('reg')">تسجيل حساب جديد</button>
     </div>
 
-    <!-- 1. تسجيل دخول بسيط ومباشر -->
+    <!-- 1. تسجيل دخول -->
     <div id="authLogin">
       <input id="lEmail" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
       <input id="lKey" type="password" placeholder="كلمة السر" autocomplete="current-password">
       <p id="lerr" class="left"></p>
       <button style="width:100%" onclick="loginUser()">دخول</button>
       <div class="btns">
-        <button class="g" onclick="setAuthTab('rec')">🔑 نسيت كلمة السر أو الحساب؟</button>
+        <button class="g" onclick="setAuthTab('rec')">🔑 نسيت كلمة السر أو رقم المحل؟</button>
       </div>
     </div>
 
-    <!-- 2. تسجيل حساب جديد + توجيه للمنصة + رمز تحقق مؤقت + ID تلقائي -->
+    <!-- 2. تسجيل حساب جديد + إنشاء ID تلقائي -->
     <div id="authReg" class="hide">
       <div id="regStep1">
-        <p class="mu">اختر المنصة للتسجيل ومنح السماح:</p>
-        <div class="btns" style="margin-bottom:8px">
-          <button type="button" class="g" onclick="openPlatformAuth('email')">📧 عبر الإيميل</button>
-          <button type="button" class="fb" onclick="openPlatformAuth('facebook')">📘 عبر فيسبوك</button>
-        </div>
-        <div id="platStatus" class="mu" style="margin-bottom:6px"></div>
-
         <input id="rShopName" placeholder="اسم المحل بيدك (مثال: بقالة الوفاء)" autocomplete="off">
-        <input id="rEmail" type="email" placeholder="البريد الإلكتروني لاستلام رمز التحقق" autocomplete="email">
+        <input id="rEmail" type="email" placeholder="البريد الإلكتروني الرسمي للمحل" autocomplete="email">
         <input id="rPhone" type="tel" placeholder="رقم الواتساب (اختياري)" autocomplete="tel">
-        <input id="rKey" type="password" placeholder="أنشئ كلمة سر قوية" autocomplete="new-password">
+        <input id="rKey" type="password" placeholder="أنشئ كلمة سر (6 أحرف أو أكثر)" autocomplete="new-password">
         <p class="mu">🎁 شهر أول مجاني (30 يوماً) • بعده يبدأ التجديد بـ 5,000 د.ع ثم 7,500 د.ع شهرياً</p>
         <p id="rerr" class="left"></p>
-        <button id="sendOtpBtn" style="width:100%" onclick="sendRegOtp()">إرسال رمز التحقق المؤقت</button>
-      </div>
-
-      <div id="regStep2" class="hide">
-        <p class="ok">📩 تم إرسال رمز التحقق المؤقت (6 أرقام)</p>
-        <div id="regWaBox" class="pay-box hide"></div>
-        <input id="rOtp" inputmode="numeric" placeholder="أدخل الرمز المؤقت المرسل إليك" autocomplete="one-time-code">
-        <p id="rerr2" class="left"></p>
-        <div class="btns">
-          <button onclick="completeRegistration()">تأكيد وإنشاء الحساب</button>
-          <button class="g" onclick="backToRegStep1()">تعديل البيانات</button>
-        </div>
+        <button id="regBtn" style="width:100%" onclick="completeRegistration()">إنشاء حساب المحل الآن</button>
       </div>
 
       <div id="regDoneBox" class="hide">
@@ -114,33 +95,20 @@ button.d{background:var(--rd);color:#fff}
           <div id="newShopIdVal" style="font-size:26px;font-weight:bold;color:#4ade80;margin:6px 0"></div>
           <button id="copyNewIdBtn" class="sm g">نسخ رقم المحل</button>
         </div>
-        <p class="mu">احتفظ بهذا الرقم أو راجعه في بريدك الإلكتروني لاسترداد الحساب عند الحاجة.</p>
+        <p class="mu">احتفظ برقم المحل أو راجعه عند الحاجة لاسترداد بياناتك بسهولة.</p>
         <button style="width:100%" onclick="finishRegIntoApp()">الدخول إلى دفتر الديون الآن</button>
       </div>
     </div>
 
-    <!-- 3. استرداد الحساب وكلمة السر عبر الإيميل أو رقم المحل التلقائي -->
+    <!-- 3. استرداد كلمة السر عبر Firebase Auth أو البحث برقم المحل -->
     <div id="authRec" class="hide">
-      <p class="mu">أدخل البريد الإلكتروني المسجل أو رقم المحل التلقائي (مثال: SH-1024):</p>
-      <div id="recStep1">
-        <input id="recQuery" placeholder="البريد الإلكتروني أو رقم المحل (SH-XXXX)" autocomplete="off">
-        <p id="recErr1" class="left"></p>
-        <div class="btns">
-          <button class="au" onclick="sendRecoveryOtp()">إرسال رمز الاسترداد</button>
-          <button class="g" onclick="setAuthTab('login')">رجوع للدخول</button>
-        </div>
-      </div>
-
-      <div id="recStep2" class="hide">
-        <div id="recInfo" class="mu"></div>
-        <div id="recWaBox" class="pay-box hide"></div>
-        <input id="recOtp" inputmode="numeric" placeholder="أدخل رمز التحقق المؤقت" autocomplete="one-time-code">
-        <input id="recNewKey" type="password" placeholder="أدخل كلمة السر الجديدة" autocomplete="new-password">
-        <p id="recErr2" class="left"></p>
-        <div class="btns">
-          <button onclick="confirmResetPassword()">حفظ كلمة السر والدخول</button>
-          <button class="g" onclick="setAuthTab('login')">إلغاء</button>
-        </div>
+      <p class="mu">أدخل البريد الإلكتروني لإرسال رابط إعادة تعيين كلمة السر من <b>فريق عمل دفتر الديون</b>، أو اكتب رقم المحل (SH-XXXX) لمعرفة البريد المرتبط:</p>
+      <input id="recQuery" placeholder="البريد الإلكتروني أو رقم المحل (SH-XXXX)" autocomplete="off">
+      <p id="recMsg" class="ok"></p>
+      <p id="recErr" class="left"></p>
+      <div class="btns">
+        <button class="au" onclick="sendRecoveryEmail()">إرسال رابط الاسترداد</button>
+        <button class="g" onclick="setAuthTab('login')">رجوع للدخول</button>
       </div>
     </div>
   </div>
@@ -169,7 +137,7 @@ button.d{background:var(--rd);color:#fff}
   <button class="g" style="width:100%;margin-top:8px" onclick="show('payInfo')">💳 الاشتراك وطرق الدفع</button>
   <button id="waBtn" class="g" style="width:100%;margin-top:8px" onclick="toggleWa()"></button>
   <button id="bioBtn" class="g hide" style="width:100%;margin-top:8px" onclick="enableBio()">🔐 تفعيل القفل بالبصمة / Face ID</button>
-  <button class="g" style="width:100%;margin-top:8px" onclick="lockApp('تسجيل خروج')">🏪 تسجيل خروج</button>
+  <button class="g" style="width:100%;margin-top:8px" onclick="signOutFull()">🏪 تسجيل خروج</button>
 </div>
 
 <div id="add" class="hide">
@@ -198,117 +166,140 @@ button.d{background:var(--rd);color:#fff}
 
 </div>
 
-<script>
-const API='https://script.google.com/macros/s/AKfycbx_vNVuzuYs3DNfIuddlgA06-RvheKptYAbrvdMQaHYRmI1icI4vY-vL5vFPCvuBKsO/exec';
-// ضع رابط صفحة المتجر هنا عند النشر (مثال: https://play.google.com/store/apps/details?id=...)
-const STORE_REVIEW_URL='';
-const AUTO_MS=600000;
-const IDLE_LOCK_MS=180000;
-const AWAY_LOCK_MS=30000;
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  sendPasswordResetEmail, signOut, onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc,
+  collection, getDocs, query, where, addDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-const PAYMENT_ACCOUNTS={
-  zaincash:{title:'محفظة زين كاش',holderName:'ايوب الخفاجي',number:'+9647700040083'},
-  mastercard:{title:'بطاقة الماستر كارد',holderName:'AYOOB M. SALMAN',number:'5556960152185908'},
-  superkey:{title:'حساب السوبر كي',holderName:'AYOOB M. SALMAN',number:'7118455562'}
+// ضع رابط صفحة المتجر هنا عند النشر (مثال: https://play.google.com/store/apps/details?id=...)
+const STORE_REVIEW_URL = '';
+const AUTO_MS = 600000;
+const IDLE_LOCK_MS = 180000;
+const AWAY_LOCK_MS = 30000;
+
+const PAYMENT_ACCOUNTS = {
+  zaincash: { title: 'محفظة زين كاش', holderName: 'ايوب الخفاجي', number: '+9647700040083' },
+  mastercard: { title: 'بطاقة الماستر كارد', holderName: 'AYOOB M. SALMAN', number: '5556960152185908' },
+  superkey: { title: 'حساب السوبر كي', holderName: 'AYOOB M. SALMAN', number: '7118455562' }
 };
 
-let KEY='',SHOP_ID='',ROLE='owner',SHOP_NAME='',AUTH_PROVIDER='email',AUTH_REF='';
-try{
-  KEY=localStorage.getItem('k')||'';
-  SHOP_ID=localStorage.getItem('sid')||'';
-  ROLE=localStorage.getItem('role')||'owner';
-  SHOP_NAME=localStorage.getItem('sname')||'';
-  AUTH_PROVIDER=localStorage.getItem('aprov')||'email';
-  AUTH_REF=localStorage.getItem('aref')||'';
-}catch(e){}
+const firebaseConfig = {
+  apiKey: "AIzaSyCZOlNxqPSdfd-1FELe4XCXV0YEKphBhOc",
+  authDomain: "auoob-4364f.firebaseapp.com",
+  databaseURL: "https://auoob-4364f.firebaseio.com",
+  projectId: "auoob-4364f",
+  storageBucket: "auoob-4364f.appspot.com",
+  messagingSenderId: "116147586102",
+  appId: "1:116147586102:web:ab778e1f2f6247040d8497",
+  measurementId: "G-HRGVSLQT74"
+};
 
-let customers=[],debts=[],payments=[],shopInfo={status:'trial',renewals:0},cur=null,listOpen=false,pending=0,hiddenAt=0,lastActive=Date.now(),syncing=false,lastUpd='',isLocked=true;
-let pendingReg=null,pendingRecShopId='';
-const $=id=>document.getElementById(id);
-const fmt=n=>Number(n||0).toLocaleString('en-US');
-const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const hasBio=()=>{try{return !!localStorage.getItem('bio');}catch(e){return false;}};
-const hasAccount=()=>!!(KEY&&AUTH_REF);
-const inApp=()=>!isLocked&&(!$('home').classList.contains('hide')||!$('cust').classList.contains('hide')||!$('add').classList.contains('hide')||!$('payInfo').classList.contains('hide'));
-const isOwner=()=>ROLE==='owner';
-const isExpired=()=>shopInfo&&shopInfo.status==='expired';
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
-function nextFeeAmount(){
-  const ren=Number(shopInfo&&shopInfo.renewals)||0;
-  return ren===0?5000:7500;
+let UID = '', SHOP_ID = '', ROLE = 'owner', SHOP_NAME = '', AUTH_REF = '';
+try {
+  SHOP_ID = localStorage.getItem('sid') || '';
+  ROLE = localStorage.getItem('role') || 'owner';
+  SHOP_NAME = localStorage.getItem('sname') || '';
+  AUTH_REF = localStorage.getItem('aref') || '';
+} catch (e) {}
+
+let customers = [], debts = [], payments = [], shopInfo = { status: 'trial', renewals: 0 };
+let cur = null, listOpen = false, pending = 0, hiddenAt = 0, lastActive = Date.now(), syncing = false, lastUpd = '', isLocked = true;
+
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n || 0).toLocaleString('en-US');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hasBio = () => { try { return !!localStorage.getItem('bio'); } catch (e) { return false; } };
+const hasAccount = () => !!(AUTH_REF && SHOP_ID);
+const inApp = () => !isLocked && (!$('home').classList.contains('hide') || !$('cust').classList.contains('hide') || !$('add').classList.contains('hide') || !$('payInfo').classList.contains('hide'));
+const isOwner = () => ROLE === 'owner';
+const isExpired = () => shopInfo && shopInfo.status === 'expired';
+
+function nextFeeAmount() {
+  const ren = Number(shopInfo && shopInfo.renewals) || 0;
+  return ren === 0 ? 5000 : 7500;
 }
 
-function openStoreReview(){
-  if(STORE_REVIEW_URL){
-    window.open(STORE_REVIEW_URL,'_blank');
-  }else{
+window.openStoreReview = function () {
+  if (STORE_REVIEW_URL) {
+    window.open(STORE_REVIEW_URL, '_blank');
+  } else {
     alert('شكراً لحبك لتطبيق دفتر الديون! سيتم تفعيل رابط التقييم المباشر على المتجر فور نشر النسخة.');
   }
+};
+
+function drawWatermark() {
+  const txt = esc((SHOP_NAME || SHOP_ID || 'دفتر الديون') + ' • سري');
+  $('wm').innerHTML = Array.from({ length: 24 }, () => `<span>${txt}</span>`).join('');
 }
 
-function drawWatermark(){
-  const txt=esc((SHOP_NAME||SHOP_ID||'دفتر الديون')+' • سري');
-  $('wm').innerHTML=Array.from({length:24},()=>`<span>${txt}</span>`).join('');
-}
-
-function show(v){
-  ['gate','home','add','cust','payInfo'].forEach(x=>$(x).classList.toggle('hide',x!==v));
-  if(v==='payInfo')renderPayInfo();
+window.show = function (v) {
+  ['gate', 'home', 'add', 'cust', 'payInfo'].forEach(x => $(x).classList.toggle('hide', x !== v));
+  if (v === 'payInfo') renderPayInfo();
   drawWatermark();
   renderSub();
-}
+};
 
-function status(){$('st').textContent=pending>0?'⏳ جاري الحفظ...':(lastUpd?'آخر تحديث: '+lastUpd:'');}
+function status() { $('st').textContent = pending > 0 ? '⏳ جاري الحفظ...' : (lastUpd ? 'آخر تحديث: ' + lastUpd : ''); }
 
-function statusLabel(st){
-  if(st==='active')return '<span class="ok">✅ الاشتراك فعّال</span>';
-  if(st==='pending_review')return '<span class="warn">⏳ قيد مراجعة الدفع</span>';
-  if(st==='expired')return '<span class="left">⛔ انتهت الفترة التجريبية / الاشتراك</span>';
+function statusLabel(st) {
+  if (st === 'active') return '<span class="ok">✅ الاشتراك فعّال</span>';
+  if (st === 'pending_review') return '<span class="warn">⏳ قيد مراجعة الدفع</span>';
+  if (st === 'expired') return '<span class="left">⛔ انتهت الفترة التجريبية / الاشتراك</span>';
   return '<span class="ok">🎁 فترة تجريبية مجانية (30 يوم)</span>';
 }
 
-function renderSub(){
-  const b=$('subBanner');
-  if(isLocked||!KEY||!inApp()){b.classList.add('hide');return;}
+function renderSub() {
+  const b = $('subBanner');
+  if (isLocked || !UID || !inApp()) { b.classList.add('hide'); return; }
   b.classList.remove('hide');
-  const st=shopInfo.status||'trial';
-  const expTxt=shopInfo.expiresAt?' • ينتهي: '+new Date(shopInfo.expiresAt).toLocaleDateString('en-GB'):'';
-  const idTxt=SHOP_ID?` • رقم المحل: <b>${esc(SHOP_ID)}</b>`:'';
-  b.innerHTML=`${statusLabel(st)} • <b>${esc(SHOP_NAME||SHOP_ID)}</b>${idTxt}${expTxt}`+
-    (st==='expired'?` <button class="sm" style="margin-right:6px" onclick="show('payInfo')">تجديد الاشتراك</button>`:'');
+  const st = shopInfo.status || 'trial';
+  const expTxt = shopInfo.expiresAt ? ' • ينتهي: ' + new Date(shopInfo.expiresAt).toLocaleDateString('en-GB') : '';
+  const idTxt = SHOP_ID ? ` • رقم المحل: <b>${esc(SHOP_ID)}</b>` : '';
+  b.innerHTML = `${statusLabel(st)} • <b>${esc(SHOP_NAME || SHOP_ID)}</b>${idTxt}${expTxt}` +
+    (st === 'expired' ? ` <button class="sm" style="margin-right:6px" onclick="show('payInfo')">تجديد الاشتراك</button>` : '');
 }
 
-function copyText(val,label){
-  if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(val).then(()=>alert('تم نسخ '+label+': '+val)).catch(()=>fallbackCopy(val,label));
-  }else{
-    fallbackCopy(val,label);
+window.copyText = function (val, label) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(val).then(() => alert('تم نسخ ' + label + ': ' + val)).catch(() => fallbackCopy(val, label));
+  } else {
+    fallbackCopy(val, label);
   }
-}
-function fallbackCopy(val,label){
-  const ta=document.createElement('textarea');
-  ta.value=val;document.body.appendChild(ta);ta.select();
-  try{document.execCommand('copy');alert('تم نسخ '+label+': '+val);}catch(e){alert(label+': '+val);}
+};
+function fallbackCopy(val, label) {
+  const ta = document.createElement('textarea');
+  ta.value = val; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); alert('تم نسخ ' + label + ': ' + val); } catch (e) { alert(label + ': ' + val); }
   document.body.removeChild(ta);
 }
 
-function qrUrl(text){
-  return 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data='+encodeURIComponent(text);
+function qrUrl(text) {
+  return 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' + encodeURIComponent(text);
 }
 
-function renderPayInfo(){
-  const st=shopInfo.status||'trial';
-  const fee=nextFeeAmount();
-  const displayShopName=esc(SHOP_NAME||SHOP_ID||'محلكم الكريم');
-  const stageText=fee===5000
-    ?'الشهر الأول بعد التجربة المجانية لمحل <b>'+displayShopName+'</b> هو <b>5,000 د.ع</b> فقط كخطوة تمهيدية، ومن الشهر الذي يليه يثبت الاشتراك الشهري على <b>7,500 د.ع</b>.'
-    :'الاشتراك الشهري الثابت لمحل <b>'+displayShopName+'</b> هو <b>7,500 د.ع</b> شهرياً.';
+function renderPayInfo() {
+  const st = shopInfo.status || 'trial';
+  const fee = nextFeeAmount();
+  const displayShopName = esc(SHOP_NAME || SHOP_ID || 'محلكم الكريم');
+  const stageText = fee === 5000
+    ? 'الشهر الأول بعد التجربة المجانية لمحل <b>' + displayShopName + '</b> هو <b>5,000 د.ع</b> فقط كخطوة تمهيدية، ومن الشهر الذي يليه يثبت الاشتراك الشهري على <b>7,500 د.ع</b>.'
+    : 'الاشتراك الشهري الثابت لمحل <b>' + displayShopName + '</b> هو <b>7,500 د.ع</b> شهرياً.';
 
-  const z=PAYMENT_ACCOUNTS.zaincash,m=PAYMENT_ACCOUNTS.mastercard,s=PAYMENT_ACCOUNTS.superkey;
-  const zQr=`ZainCash | Name: ${z.holderName} | Phone: ${z.number} | Shop: ${SHOP_ID} | Amount: ${fee} IQD`;
-  const sQr=`SuperKey | Name: ${s.holderName} | Account: ${s.number} | Shop: ${SHOP_ID} | Amount: ${fee} IQD`;
+  const z = PAYMENT_ACCOUNTS.zaincash, m = PAYMENT_ACCOUNTS.mastercard, s = PAYMENT_ACCOUNTS.superkey;
+  const zQr = `ZainCash | Name: ${z.holderName} | Phone: ${z.number} | Shop: ${SHOP_ID} | Amount: ${fee} IQD`;
+  const sQr = `SuperKey | Name: ${s.holderName} | Account: ${s.number} | Shop: ${SHOP_ID} | Amount: ${fee} IQD`;
 
-  $('payContent').innerHTML=`
+  $('payContent').innerHTML = `
     <div class="card">
       <div class="row">
         <div>
@@ -384,366 +375,513 @@ function renderPayInfo(){
   `;
 }
 
-function requestRenewal(){
-  const fee=nextFeeAmount();
-  const labelShop=SHOP_NAME||SHOP_ID||'محلكم الكريم';
-  shopInfo.status='pending_review';
-  renderSub();renderPayInfo();
-  send({action:'requestRenewal',shopName:labelShop,amount:fee});
-  alert('تم تسجيل طلب التجديد ('+fmt(fee)+' د.ع) لمحل '+labelShop+' بحالة (قيد مراجعة الدفع). أهلاً بك دائماً في عائلة دفتر الديون.');
-}
-
-function setAuthTab(mode){
-  $('tabLogin').classList.toggle('g',mode!=='login');
-  $('tabReg').classList.toggle('g',mode!=='reg');
-  $('authLogin').classList.toggle('hide',mode!=='login');
-  $('authReg').classList.toggle('hide',mode!=='reg');
-  $('authRec').classList.toggle('hide',mode!=='rec');
-  $('lerr').textContent='';$('rerr').textContent='';$('rerr2').textContent='';
-  $('recErr1').textContent='';$('recErr2').textContent='';
-}
-
-function openPlatformAuth(prov){
-  AUTH_PROVIDER=prov;
-  if(prov==='facebook'){
-    $('platStatus').innerHTML='<span class="ok">📘 تم فتح فيسبوك لمنح السماح — بعد التأكيد أكمل بيانات المحل هنا</span>';
-    window.open('https://www.facebook.com/login','_blank');
-  }else{
-    $('platStatus').innerHTML='<span class="ok">📧 تم فتح بريد Google — أكمل بيانات المحل هنا لاستلام رمز التحقق</span>';
-    window.open('https://mail.google.com','_blank');
+window.requestRenewal = async function () {
+  if (!UID || !SHOP_ID) return;
+  const fee = nextFeeAmount();
+  const labelShop = SHOP_NAME || SHOP_ID || 'محلكم الكريم';
+  shopInfo.status = 'pending_review';
+  renderSub(); renderPayInfo();
+  pending++; status();
+  try {
+    await updateDoc(doc(db, 'shops', SHOP_ID), { status: 'pending_review', updatedAt: serverTimestamp() });
+    await addDoc(collection(db, 'renewal_requests'), {
+      shopId: SHOP_ID, shopName: labelShop, email: AUTH_REF, amount: fee, status: 'pending', createdAt: serverTimestamp()
+    });
+    alert('تم تسجيل طلب التجديد (' + fmt(fee) + ' د.ع) لمحل ' + labelShop + ' بحالة (قيد مراجعة الدفع). أهلاً بك دائماً في عائلة دفتر الديون.');
+  } catch (e) {
+    alert('تعذر إرسال طلب التجديد، تأكد من الاتصال بالإنترنت');
+  } finally {
+    pending--; status();
   }
+};
+
+window.setAuthTab = function (mode) {
+  $('tabLogin').classList.toggle('g', mode !== 'login');
+  $('tabReg').classList.toggle('g', mode !== 'reg');
+  $('authLogin').classList.toggle('hide', mode !== 'login');
+  $('authReg').classList.toggle('hide', mode !== 'reg');
+  $('authRec').classList.toggle('hide', mode !== 'rec');
+  $('lerr').textContent = ''; $('rerr').textContent = '';
+  $('recMsg').textContent = ''; $('recErr').textContent = '';
+};
+
+function generateShopId() {
+  return 'SH-' + Math.floor(1000 + Math.random() * 9000);
 }
 
-function backToRegStep1(){
-  $('regStep2').classList.add('hide');
-  $('regStep1').classList.remove('hide');
-  $('rerr2').textContent='';
-}
-
-async function postJson(payload){
-  const r=await fetch(API,{
-    method:'POST',
-    headers:{'Content-Type':'text/plain;charset=utf-8'},
-    body:JSON.stringify(payload)
-  });
-  return r.json();
-}
-
-function intl(p){
-  p=String(p||'').replace(/\D/g,'');
-  if(p.startsWith('00'))p=p.slice(2);
-  if(p.startsWith('964'))return p;
-  if(p.startsWith('0'))return '964'+p.slice(1);
-  return '964'+p;
-}
-
-async function sendRegOtp(){
-  const sname=($('rShopName').value||'').trim();
-  const email=($('rEmail').value||'').trim().toLowerCase();
-  const phone=($('rPhone').value||'').trim();
-  const key=($('rKey').value||'').trim();
-  if(!sname||(!email&&!phone)||!key){
-    $('rerr').textContent='يرجى إدخال اسم المحل، البريد الإلكتروني (أو رقم الواتساب)، وكلمة السر';
+window.completeRegistration = async function () {
+  const sname = ($('rShopName').value || '').trim();
+  const email = ($('rEmail').value || '').trim().toLowerCase();
+  const phone = ($('rPhone').value || '').trim();
+  const key = ($('rKey').value || '').trim();
+  if (!sname || !email || key.length < 6) {
+    $('rerr').textContent = 'أدخل اسم المحل، البريد الإلكتروني، وكلمة سر لا تقل عن 6 أحرف';
     return;
   }
-  const btn=$('sendOtpBtn');btn.disabled=true;btn.textContent='جاري الإرسال...';$('rerr').textContent='';
-  try{
-    const d=await postJson({action:'sendRegOtp',email:email,phone:phone,authProvider:AUTH_PROVIDER});
-    if(d.error==='email_exists'){
-      $('rerr').textContent='هذا البريد الإلكتروني مسجل مسبقاً، استخدم تسجيل الدخول أو الاسترداد';
-    }else if(d.ok){
-      pendingReg={shopName:sname,email:email,phone:phone,key:key,authProvider:AUTH_PROVIDER};
-      $('regStep1').classList.add('hide');
-      $('regStep2').classList.remove('hide');
-      if(d.waFallbackCode&&phone){
-        const waMsg='رمز التحقق المؤقت لتطبيق دفتر الديون: '+d.waFallbackCode;
-        $('regWaBox').classList.remove('hide');
-        $('regWaBox').innerHTML=`<div class="mu">إرسال الرمز عبر الواتساب:</div><a class="ok" target="_blank" href="https://wa.me/${intl(phone)}?text=${encodeURIComponent(waMsg)}">📲 اضغط هنا لفتح واتساب وإرسال الرمز</a>`;
-      }else{
-        $('regWaBox').classList.add('hide');
-      }
-    }else{
-      $('rerr').textContent='تعذر إرسال الرمز، تأكد من الاتصال بالإنترنت';
-    }
-  }catch(e){
-    $('rerr').textContent='حدث خطأ أثناء الاتصال بالسيرفر';
-  }finally{
-    btn.disabled=false;btn.textContent='إرسال رمز التحقق المؤقت';
-  }
-}
+  const btn = $('regBtn'); btn.disabled = true; btn.textContent = 'جاري إنشاء الحساب...'; $('rerr').textContent = '';
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, key);
+    const uid = cred.user.uid;
+    const shopId = generateShopId();
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    const shopDoc = {
+      shopId, shopName: sname, ownerUid: uid, email, phone,
+      role: 'owner', status: 'trial', renewals: 0,
+      createdAt: now.toISOString(), expiresAt
+    };
+    await setDoc(doc(db, 'shops', shopId), shopDoc);
+    await setDoc(doc(db, 'users', uid), { shopId, shopName: sname, email, role: 'owner', createdAt: now.toISOString() });
 
-async function completeRegistration(){
-  if(!pendingReg)return backToRegStep1();
-  const otp=($('rOtp').value||'').trim();
-  if(!otp){$('rerr2').textContent='أدخل الرمز المؤقت المرسل إليك';return;}
-  try{
-    const d=await postJson({...pendingReg,otp:otp,action:'registerShop'});
-    if(d.error==='bad_otp'){
-      $('rerr2').textContent='رمز التحقق غير صحيح أو منتهي الصلاحية';
-      return;
-    }
-    if(d.error==='email_exists'){
-      $('rerr2').textContent='البريد مسجل مسبقاً';
-      return;
-    }
-    if(d.ok&&d.shop){
-      SHOP_ID=d.shop.shopId;
-      SHOP_NAME=d.shop.shopName;
-      AUTH_REF=d.shop.authRef;
-      KEY=pendingReg.key;
-      ROLE='owner';
-      shopInfo=d.shop;
-      try{
-        localStorage.setItem('sid',SHOP_ID);
-        localStorage.setItem('sname',SHOP_NAME);
-        localStorage.setItem('aref',AUTH_REF);
-        localStorage.setItem('aprov',AUTH_PROVIDER);
-        localStorage.setItem('k',KEY);
-        localStorage.setItem('role',ROLE);
-      }catch(e){}
-      $('regStep2').classList.add('hide');
-      $('regDoneBox').classList.remove('hide');
-      $('newShopIdVal').textContent=SHOP_ID;
-      $('copyNewIdBtn').onclick=()=>copyText(SHOP_ID,'رقم المحل التلقائي');
-      pendingReg=null;
-    }else{
-      $('rerr2').textContent='تعذر إتمام التسجيل، حاول مرة أخرى';
-    }
-  }catch(e){
-    $('rerr2').textContent='تعذر الاتصال بالسيرفر';
-  }
-}
+    UID = uid; SHOP_ID = shopId; SHOP_NAME = sname; AUTH_REF = email; ROLE = 'owner'; shopInfo = shopDoc;
+    try {
+      localStorage.setItem('sid', SHOP_ID); localStorage.setItem('sname', SHOP_NAME);
+      localStorage.setItem('aref', AUTH_REF); localStorage.setItem('role', ROLE);
+    } catch (e) {}
 
-function finishRegIntoApp(){
+    $('regStep1').classList.add('hide');
+    $('regDoneBox').classList.remove('hide');
+    $('newShopIdVal').textContent = SHOP_ID;
+    $('copyNewIdBtn').onclick = () => copyText(SHOP_ID, 'رقم المحل التلقائي');
+  } catch (e) {
+    if (e.code === 'auth/email-already-in-use') $('rerr').textContent = 'هذا البريد مسجل مسبقاً، استخدم تسجيل الدخول';
+    else if (e.code === 'auth/invalid-email') $('rerr').textContent = 'صيغة البريد الإلكتروني غير صحيحة';
+    else $('rerr').textContent = 'تعذر إنشاء الحساب، تأكد من البيانات والإنترنت';
+  } finally {
+    btn.disabled = false; btn.textContent = 'إنشاء حساب المحل الآن';
+  }
+};
+
+window.finishRegIntoApp = function () {
   $('regDoneBox').classList.add('hide');
   $('regStep1').classList.remove('hide');
-  $('rOtp').value='';$('rKey').value='';
-  isLocked=false;lastActive=Date.now();
-  show('home');load();bioOffer();
-}
+  $('rShopName').value = ''; $('rEmail').value = ''; $('rPhone').value = ''; $('rKey').value = '';
+  isLocked = false; lastActive = Date.now();
+  show('home'); sync(true); bioOffer();
+};
 
-async function sendRecoveryOtp(){
-  const q=($('recQuery').value||'').trim();
-  if(!q){$('recErr1').textContent='أدخل البريد الإلكتروني أو رقم المحل (SH-XXXX)';return;}
-  $('recErr1').textContent='جاري البحث وإرسال الرمز...';
-  try{
-    const d=await postJson({action:'sendRecoveryOtp',query:q});
-    if(d.error==='not_found'){
-      $('recErr1').textContent='لم يتم العثور على حساب بهذا البريد أو رقم المحل';
-      return;
-    }
-    if(d.ok){
-      pendingRecShopId=d.shopId;
-      $('recStep1').classList.add('hide');
-      $('recStep2').classList.remove('hide');$('recInfo').innerHTML=`المحل: <b>${esc(d.shopName)}</b> (${esc(d.shopId)})`+(d.maskedEmail?` • تم إرسال الرمز إلى: <b>${esc(d.maskedEmail)}</b>`:'');
-      if(d.waFallbackCode&&d.phone){
-        const waMsg='رمز استرداد الحساب لتطبيق دفتر الديون: '+d.waFallbackCode;
-        $('recWaBox').classList.remove('hide');$('recWaBox').innerHTML=`<a class="ok" target="_blank" href="https://wa.me/${intl(d.phone)}?text=${encodeURIComponent(waMsg)}">📲 فتح واتساب لاستلام رمز الاسترداد</a>`;
-      }else{
-        $('recWaBox').classList.add('hide');
+window.loginUser = async function () {
+  const email = ($('lEmail').value || '').trim().toLowerCase();
+  const k = ($('lKey').value || '').trim();
+  if (!email || !k) { $('lerr').textContent = 'يرجى إدخال البريد الإلكتروني وكلمة السر'; return; }
+  $('lerr').textContent = 'جاري التحقق...';
+  try {
+    const cred = await signInWithEmailAndPassword(auth, email, k);
+    UID = cred.user.uid; AUTH_REF = email;
+    await loadUserShopProfile(UID, email);
+    try {
+      localStorage.setItem('sid', SHOP_ID); localStorage.setItem('sname', SHOP_NAME);
+      localStorage.setItem('aref', AUTH_REF); localStorage.setItem('role', ROLE);
+    } catch (e) {}
+    $('lKey').value = ''; $('lerr').textContent = '';
+    isLocked = false; lastActive = Date.now();
+    show('home'); sync(true); bioOffer();
+  } catch (e) {
+    $('lerr').textContent = 'البريد الإلكتروني أو كلمة السر غير صحيحة';
+  }
+};
+
+window.sendRecoveryEmail = async function () {
+  const q = ($('recQuery').value || '').trim();
+  $('recMsg').textContent = ''; $('recErr').textContent = '';
+  if (!q) { $('recErr').textContent = 'أدخل البريد الإلكتروني أو رقم المحل (SH-XXXX)'; return; }
+  try {
+    let targetEmail = q;
+    if (/^SH-\d+/i.test(q)) {
+      const snap = await getDoc(doc(db, 'shops', q.toUpperCase()));
+      if (!snap.exists() || !snap.data().email) {
+        $('recErr').textContent = 'لم يتم العثور على محل بهذا الرقم';
+        return;
       }
+      targetEmail = snap.data().email;
     }
-  }catch(e){
-    $('recErr1').textContent='تعذر الاتصال بالسيرفر';
+    await sendPasswordResetEmail(auth, targetEmail);
+    $('recMsg').textContent = '✅ تم إرسال رابط استعادة كلمة السر إلى البريد: ' + targetEmail + ' باسم (فريق عمل دفتر الديون).';
+  } catch (e) {
+    $('recErr').textContent = 'تعذر إرسال رسالة الاسترداد، تأكد من صحة البريد الإلكتروني';
+  }
+};
+
+async function loadUserShopProfile(uid, email) {
+  const uSnap = await getDoc(doc(db, 'users', uid));
+  if (uSnap.exists()) {
+    const uData = uSnap.data();
+    SHOP_ID = uData.shopId || SHOP_ID;
+    SHOP_NAME = uData.shopName || SHOP_NAME;
+    ROLE = uData.role || 'owner';
+  }
+  if (SHOP_ID) {
+    const sSnap = await getDoc(doc(db, 'shops', SHOP_ID));
+    if (sSnap.exists()) {
+      shopInfo = sSnap.data();
+      SHOP_NAME = shopInfo.shopName || SHOP_NAME;
+    }
+  }
+  if (!SHOP_ID) {
+    SHOP_ID = generateShopId();
+    SHOP_NAME = SHOP_NAME || (email ? email.split('@')[0] : 'محلي');
+    const now = new Date();
+    shopInfo = {
+      shopId: SHOP_ID, shopName: SHOP_NAME, ownerUid: uid, email, role: 'owner',
+      status: 'trial', renewals: 0, createdAt: now.toISOString(),
+      expiresAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString()
+    };
+    await setDoc(doc(db, 'shops', SHOP_ID), shopInfo);
+    await setDoc(doc(db, 'users', uid), { shopId: SHOP_ID, shopName: SHOP_NAME, email, role: 'owner' }, { merge: true });
   }
 }
 
-async function confirmResetPassword(){
-  const q=($('recQuery').value||'').trim();
-  const otp=($('recOtp').value||'').trim();
-  const newKey=($('recNewKey').value||'').trim();
-  if(!otp||!newKey){$('recErr2').textContent='أدخل الرمز المؤقت وكلمة السر الجديدة';return;}
-  try{
-    const d=await postJson({action:'resetPassword',query:q,otp:otp,newKey:newKey});
-    if(d.error==='bad_otp'){
-      $('recErr2').textContent='رمز التحقق غير صحيح أو منتهي';
-      return;
-    }
-    if(d.ok){
-      SHOP_ID=d.shopId;SHOP_NAME=d.shopName;AUTH_REF=d.authRef;KEY=newKey;ROLE='owner';
-      try{
-        localStorage.setItem('sid',SHOP_ID);localStorage.setItem('sname',SHOP_NAME);
-        localStorage.setItem('aref',AUTH_REF);localStorage.setItem('k',KEY);localStorage.setItem('role',ROLE);
-      }catch(e){}
-      $('recOtp').value='';$('recNewKey').value='';
-      $('recStep2').classList.add('hide');$('recStep1').classList.remove('hide');
-      isLocked=false;lastActive=Date.now();
-      show('home');load();bioOffer();
-    }
-  }catch(e){
-    $('recErr2').textContent='تعذر الاتصال بالسيرفر';
-  }
+function clearSensitiveMemory() {
+  customers = []; debts = []; payments = []; cur = null; lastUpd = '';
+  $('list').innerHTML = ''; $('cust').innerHTML = ''; $('all').textContent = ''; $('cnt').textContent = ''; $('q').value = ''; $('st').textContent = '';
 }
 
-function clearSensitiveMemory(){
-  customers=[];debts=[];payments=[];cur=null;lastUpd='';
-  $('list').innerHTML='';$('cust').innerHTML='';$('all').textContent='';$('cnt').textContent='';$('q').value='';$('st').textContent='';
-}
-
-function lockApp(reason){
-  isLocked=true;
+window.lockApp = function (reason) {
+  isLocked = true;
   clearSensitiveMemory();
   show('gate');
-  $('bioBox').classList.toggle('hide',!(hasAccount()&&hasBio()));
+  $('bioBox').classList.toggle('hide', !(hasAccount() && hasBio()));
   setAuthTab('login');
-  if(AUTH_REF)$('lEmail').value=AUTH_REF;
-  if(reason)$('lerr').textContent='🔒 '+reason;
-}
+  if (AUTH_REF) $('lEmail').value = AUTH_REF;
+  if (reason) $('lerr').textContent = '🔒 ' + reason;
+};
 
-async function get(p){
-  const idParam=SHOP_ID||AUTH_REF;
-  const r=await fetch(API+'?key='+encodeURIComponent(KEY)+'&shopId='+encodeURIComponent(idParam)+(p||''));
-  return r.json();
-}
+window.signOutFull = async function () {
+  try { await signOut(auth); } catch (e) {}
+  UID = '';
+  lockApp('تم تسجيل الخروج');
+};
 
-function send(o){
-  if(isExpired()&&o.action!=='requestRenewal')return alert('انتهى الاشتراك التجريبي لهذا المحل، يرجى تجديد الاشتراك من قسم طرق الدفع');
-  o.key=KEY;o.shopId=SHOP_ID||AUTH_REF;o.authProvider=AUTH_PROVIDER;o.authRef=AUTH_REF;pending++;status();
-  let done=false;
-  const finish=ok=>{
-    if(done)return;
-    done=true;pending--;
-    if(!ok)alert('ما انحفظ، تأكد من الانترنت');
-    status();
-    setTimeout(()=>sync(false),1500);
-  };
-  setTimeout(()=>finish(true),6000);
-  fetch(API,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)})
-    .then(()=>true).catch(()=>false).then(finish);
-}
-
-function badKey(){
-  try{localStorage.removeItem('k');localStorage.removeItem('bio');}catch(e){}
-  KEY='';
-  lockApp('كلمة السر أو البريد الإلكتروني غير صحيح');
-}
-
-function loginUser(){
-  const email=($('lEmail').value||'').trim().toLowerCase();
-  const k=($('lKey').value||'').trim();
-  if(!email||!k){$('lerr').textContent='يرجى إدخال البريد الإلكتروني وكلمة السر';return;}
-  AUTH_REF=email;KEY=k;
-  try{localStorage.setItem('aref',AUTH_REF);localStorage.setItem('k',KEY);}catch(e){}
-  $('lKey').value='';$('lerr').textContent='';
-  isLocked=false;lastActive=Date.now();
-  show('home');load();bioOffer();
-}
-
-function load(){$('all').textContent='...';return sync(true);}
-
-async function sync(manual){
-  if(isLocked||syncing)return;
-  if(pending>0&&!manual)return;
-  syncing=true;
-  if(manual)$('cnt').textContent='جاري التحديث...';
-  try{
-    const d=await get('&all=1');
-    if(d.error){badKey();return;}
-    if(d.shop){
-      shopInfo=d.shop;
-      if(d.shop.shopId){SHOP_ID=d.shop.shopId;try{localStorage.setItem('sid',SHOP_ID);}catch(e){}}
-      if(d.shop.shopName){SHOP_NAME=d.shop.shopName;try{localStorage.setItem('sname',SHOP_NAME);}catch(e){}}
-      if(d.shop.authRef){AUTH_REF=d.shop.authRef;try{localStorage.setItem('aref',AUTH_REF);}catch(e){}}
+async function sync(manual) {
+  if (isLocked || syncing || !SHOP_ID) return;
+  if (pending > 0 && !manual) return;
+  syncing = true;
+  if (manual) $('cnt').textContent = 'جاري التحديث...';
+  try {
+    const sSnap = await getDoc(doc(db, 'shops', SHOP_ID));
+    if (sSnap.exists()) {
+      shopInfo = sSnap.data();
+      if (shopInfo.shopName) { SHOP_NAME = shopInfo.shopName; try { localStorage.setItem('sname', SHOP_NAME); } catch (e) {} }
     }
-    const fresh=d.customers||[];
-    const keep=customers.filter(c=>String(c.id).startsWith('tmp')
-      &&Date.now()-Number(String(c.id).slice(3))<60000
-      &&!fresh.some(f=>String(f.name)===String(c.name)&&String(f.phone)===String(c.phone)));
-    customers=fresh.concat(keep);
-    debts=d.debts||debts;
-    payments=d.payments||payments;
-    lastUpd=new Date().toLocaleTimeString('en-GB');
-    status();renderSub();draw();
-    if(!$('cust').classList.contains('hide')&&cur&&$('fm')&&$('fm').innerHTML===''){
-      const c=customers.find(x=>String(x.id)===String(cur.id));
-      if(c){cur=c;renderC();}else back();
+    const cSnap = await getDocs(query(collection(db, 'customers'), where('shopId', '==', SHOP_ID)));
+    const fresh = cSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const keep = customers.filter(c => String(c.id).startsWith('tmp')
+      && Date.now() - Number(String(c.id).slice(3)) < 60000
+      && !fresh.some(f => String(f.name) === String(c.name) && String(f.phone) === String(c.phone)));
+    customers = fresh.concat(keep);
+
+    const dSnap = await getDocs(query(collection(db, 'debts'), where('shopId', '==', SHOP_ID)));
+    debts = dSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+    const pSnap = await getDocs(query(collection(db, 'payments'), where('shopId', '==', SHOP_ID)));
+    payments = pSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+    lastUpd = new Date().toLocaleTimeString('en-GB');
+    status(); renderSub(); draw();
+    if (!$('cust').classList.contains('hide') && cur && $('fm') && $('fm').innerHTML === '') {
+      const c = customers.find(x => String(x.id) === String(cur.id));
+      if (c) { cur = c; renderC(); } else back();
     }
-  }catch(e){
-    if(manual)$('cnt').textContent='تعذر الاتصال، تأكد من الانترنت';
-  }finally{syncing=false;}
+  } catch (e) {
+    if (manual) $('cnt').textContent = 'تعذر الاتصال، تأكد من الانترنت';
+  } finally {
+    syncing = false;
+  }
+}
+window.sync = sync;
+
+function intl(p) {
+  p = String(p || '').replace(/\D/g, '');
+  if (p.startsWith('00')) p = p.slice(2);
+  if (p.startsWith('964')) return p;
+  if (p.startsWith('0')) return '964' + p.slice(1);
+  return '964' + p;
 }
 
-function waOn(){try{return localStorage.getItem('wa')!=='0';}catch(e){return true;}}
-function toggleWa(){try{localStorage.setItem('wa',waOn()?'0':'1');}catch(e){}drawWa();}
-function drawWa(){$('waBtn').textContent=waOn()?'📲 إشعار الواتساب بعد كل حركة: مفعّل ✅':'📲 إشعار الواتساب بعد كل حركة: متوقف ⛔';}
+function waOn() { try { return localStorage.getItem('wa') !== '0'; } catch (e) { return true; } }
+window.toggleWa = function () { try { localStorage.setItem('wa', waOn() ? '0' : '1'); } catch (e) {} drawWa(); };
+function drawWa() { $('waBtn').textContent = waOn() ? '📲 إشعار الواتساب بعد كل حركة: مفعّل ✅' : '📲 إشعار الواتساب بعد كل حركة: متوقف ⛔'; }
 
-function toggleList(){listOpen=!listOpen;draw();}
+window.toggleList = function () { listOpen = !listOpen; draw(); };
 
-function draw(){
-  if(isLocked)return;
-  drawWa();renderSub();drawWatermark();
-  $('shopMeta').textContent='المحل: '+(SHOP_NAME||SHOP_ID)+' • '+esc(AUTH_REF);
-  const q=$('q').value.trim();
-  let sum=0;customers.forEach(c=>sum+=Number(c.left)||0);
-  $('all').textContent=fmt(sum)+' د.ع';
-  $('cnt').textContent='عدد الزبائن: '+customers.length;
-  $('tg').textContent=listOpen?'🙈 إخفاء القائمة':'👥 قائمة الزبائن ('+customers.length+')';
-  if(!listOpen&&q===''){$('list').innerHTML='';return;}
-  const rows=customers.filter(c=>String(c.name).includes(q)||String(c.phone).includes(q));
-  $('list').innerHTML=rows.length?rows.map(c=>{
-    const l=Number(c.left)||0,lim=Number(c.limit)||0,over=lim>0&&l>lim;
+function draw() {
+  if (isLocked) return;
+  drawWa(); renderSub(); drawWatermark();
+  $('shopMeta').textContent = 'المحل: ' + (SHOP_NAME || SHOP_ID) + ' • ' + esc(AUTH_REF);
+  const q = $('q').value.trim();
+  let sum = 0; customers.forEach(c => sum += Number(c.left) || 0);
+  $('all').textContent = fmt(sum) + ' د.ع';
+  $('cnt').textContent = 'عدد الزبائن: ' + customers.length;
+  $('tg').textContent = listOpen ? '🙈 إخفاء القائمة' : '👥 قائمة الزبائن (' + customers.length + ')';
+  if (!listOpen && q === '') { $('list').innerHTML = ''; return; }
+  const rows = customers.filter(c => String(c.name).includes(q) || String(c.phone).includes(q));
+  $('list').innerHTML = rows.length ? rows.map(c => {
+    const l = Number(c.left) || 0, lim = Number(c.limit) || 0, over = lim > 0 && l > lim;
     return `<div class="card item" onclick="openC('${esc(c.id)}')">
-      <div class="row"><b>${esc(c.name)} ${over?'⚠️':''}</b><span class="${l>0?'left':'ok'}">${fmt(l)} د.ع</span></div>
+      <div class="row"><b>${esc(c.name)} ${over ? '⚠️' : ''}</b><span class="${l > 0 ? 'left' : 'ok'}">${fmt(l)} د.ع</span></div>
       <div class="mu">${esc(c.phone)}</div></div>`;
-  }).join(''):'<p class="mu">ماكو نتائج</p>';
+  }).join('') : '<p class="mu">ماكو نتائج</p>';
 }
 
-function addC(){
-  if(isExpired())return alert('انتهى الاشتراك التجريبي لهذا المحل، يرجى تجديد الاشتراك من قسم طرق الدفع');
-  const name=$('an').value.trim();
-  if(!name)return alert('اكتب اسم الزبون');
-  const phone=$('ap').value.trim(),notes=$('ano').value.trim(),limit=Number($('al').value)||0;
-  customers.push({id:'tmp'+Date.now(),name:name,phone:phone,notes:notes,debt:0,paid:0,left:0,limit:limit});
-  $('an').value='';$('ap').value='';$('ano').value='';$('al').value='';
-  show('home');draw();
-  send({action:'addCustomer',name:name,phone:phone,notes:notes,limit:limit});
-}
+window.addC = async function () {
+  if (isExpired()) return alert('انتهى الاشتراك التجريبي لهذا المحل، يرجى تجديد الاشتراك من قسم طرق الدفع');
+  const name = ($('an').value || '').trim();
+  if (!name) return alert('اكتب اسم الزبون');
+  const phone = ($('ap').value || '').trim(), notes = ($('ano').value || '').trim(), limit = Number($('al').value) || 0;
+  const tmpId = 'tmp' + Date.now();
+  customers.push({ id: tmpId, shopId: SHOP_ID, name, phone, notes, debt: 0, paid: 0, left: 0, limit });
+  $('an').value = ''; $('ap').value = ''; $('ano').value = ''; $('al').value = '';
+  show('home'); draw();
+  pending++; status();
+  try {
+    const ref = await addDoc(collection(db, 'customers'), {
+      shopId: SHOP_ID, name, phone, notes, debt: 0, paid: 0, left: 0, limit, createdAt: new Date().toISOString()
+    });
+    const item = customers.find(x => x.id === tmpId);
+    if (item) item.id = ref.id;
+  } catch (e) {
+    alert('ما انحفظ، تأكد من الانترنت');
+  } finally {
+    pending--; lastUpd = new Date().toLocaleTimeString('en-GB'); status(); draw();
+  }
+};
 
-function histOf(id){
-  id=String(id);
+function histOf(id) {
+  id = String(id);
   return [].concat(
-    debts.filter(x=>String(x.cid)===id).map(x=>({t:'دين',a:x.amount,n:x.note,d:x.date})),
-    payments.filter(x=>String(x.cid)===id).map(x=>({t:'تسديد',a:x.amount,n:'',d:x.date}))
-  ).sort((x,y)=>new Date(y.d)-new Date(x.d));
+    debts.filter(x => String(x.cid) === id).map(x => ({ t: 'دين', a: x.amount, n: x.note, d: x.date })),
+    payments.filter(x => String(x.cid) === id).map(x => ({ t: 'تسديد', a: x.amount, n: '', d: x.date }))
+  ).sort((x, y) => new Date(y.d) - new Date(x.d));
 }
 
-function openC(id){
-  const c=customers.find(x=>String(x.id)===String(id));
-  if(!c)return;
-  if(String(c.id).startsWith('tmp'))return alert('لحظة، لسه دا ينحفظ الزبون وراح يتحدث لوحده');
-  cur=c;show('cust');renderC();
-}
+window.openC = function (id) {
+  const c = customers.find(x => String(x.id) === String(id));
+  if (!c) return;
+  if (String(c.id).startsWith('tmp')) return alert('لحظة، لسه دا ينحفظ الزبون وراح يتحدث لوحده');
+  cur = c; show('cust'); renderC();
+};
 
-function renderC(){
-  const c=cur,l=Number(c.left)||0,lim=Number(c.limit)||0,over=lim>0&&l>lim,h=histOf(c.id);
-  $('cust').innerHTML=`
+function renderC() {
+  const c = cur, l = Number(c.left) || 0, lim = Number(c.limit) || 0, over = lim > 0 && l > lim, h = histOf(c.id);
+  $('cust').innerHTML = `
     <div class="row"><h1>${esc(c.name)}</h1><button class="g" onclick="back()">رجوع</button></div>
     <div class="card">
-      <div class="mu">${esc(c.phone)} ${c.notes?'• '+esc(c.notes):''}</div>
+      <div class="mu">${esc(c.phone)} ${c.notes ? '• ' + esc(c.notes) : ''}</div>
       <div class="tot">
         <div><span class="mu">الدين</span><b>${fmt(c.debt)}</b></div>
         <div><span class="mu">المسدد</span><b class="ok">${fmt(c.paid)}</b></div>
         <div><span class="mu">المتبقي</span><b class="left">${fmt(l)}</b></div>
       </div>
-      <div class="${over?'left':'mu'}">${lim>0?'الحد الائتماني: '+fmt(lim)+' • المتاح: '+fmt(Math.max(lim-l,0))+(over?' ⚠️ تجاوز الحد':''):'الحد الائتماني: بدون حد'}</div>
+      <div class="${over ? 'left' : 'mu'}">${lim > 0 ? 'الحد الائتماني: ' + fmt(lim) + ' • المتاح: ' + fmt(Math.max(lim - l, 0)) + (over ? ' ⚠️ تجاوز الحد' : '') : 'الحد الائتماني: بدون حد'}</div>
       <div class="btns">
         <button onclick="setForm('debt')">➕ دين جديد</button>
         <button onclick="setForm('pay')">💵 تسديد</button>
       </div>
       <div class="btns">
-        ${isOwner()?'<button class="g" onclick="setForm(\'limit\')">✏️ تعديل الحد</button>':''}
+        ${isOwner() ? '<button class="g" onclick="setForm(\'limit\')">✏️ تعديل الحد</button>' : ''}
         <button class="w" onclick="remind()">📲 تذكير واتساب</button>
       </div>
       <div id="fm"></div>
     </div>
     <h3>السجل</h3>
-    ${h.length?h.map(x=>`<div class="card"><div class="row">
-      <span>${x.t==='دين'?'🔴 دين':'🟢 تسديد'}</span><b>${fmt(x.a)} د.ع</b></div>
-      <div class="mu">${x.d?new Date(x.d).toLocaleDateString('en-GB'):''} ${esc(x.n)}</div></div>`).join(''):'<p class="mu">ماكو حركات</p>'}
-    ${isOwner()?'<button class="d" style="width:100%;margin-top:14px" onclick="setForm(\'delete\')">🗑️ حذف الزبون</button>':''}`;
+    ${h.length ? h.map(x => `<div class="card"><div class="row">
+      <span>${x.t === 'دين' ? '🔴 دين' : '🟢 تسديد'}</span><b>${fmt(x.a)} د.ع</b></div>
+      <div class="mu">${x.d ? new Date(x.d).toLocaleDateString('en-GB') : ''} ${esc(x.n)}</div></div>`).join('') : '<p class="mu">ماكو حركات</p>'}
+    ${isOwner() ? '<button class="d" style="width:100%;margin-top:14px" onclick="setForm(\'delete\')">🗑️ حذف الزبون</button>' : ''}`;
 }
 
-function back(){cur=null;show('home');draw();}
+window.back = function () { cur = null; show('home'); draw(); };
 
-function setForm(t){
-  if(isExpired())return alert('انتهى الاشتراك التجريبي لهذا المحل، يرجى تج
+window.setForm = function (t) {
+  if (isExpired()) return alert('انتهى الاشتراك التجريبي لهذا المحل، يرجى تجديد الاشتراك من قسم طرق الدفع');
+  if ((t === 'delete' || t === 'limit') && !isOwner()) return alert('هذا الإجراء مخصص لصاحب المحل فقط');
+  if (t === 'delete') {
+    $('fm').innerHTML = `<p class="left">⚠️ حذف نهائي: يمسح الزبون وكل ديونه وتسديداته.</p>
+      <div class="btns">
+        <button id="fdb" class="d" onclick="doDelete()">🗑️ تأكيد الحذف النهائي</button>
+        <button class="g" onclick="document.getElementById('fm').innerHTML=''">إلغاء</button>
+      </div>`;
+    return;
+  }
+  $('fm').innerHTML = `<input id="fa" type="number" inputmode="numeric" placeholder="${t === 'limit' ? 'الحد الائتماني الجديد (0 = بدون حد)' : 'المبلغ'}">
+    ${t === 'debt' ? '<input id="fn" placeholder="تفاصيل (اختياري)">' : ''}
+    <div class="btns"><button onclick="saveF('${t}')">حفظ</button></div>`;
+  $('fa').focus();
+};
+
+function notify(kind, a, note) {
+  if (!waOn()) return;
+  if (!String(cur.phone || '').trim()) return alert('ما أكو رقم هاتف للزبون، ما انفتح الواتساب');
+  const head = kind === 'debt'
+    ? 'تم تسجيل دين جديد بمبلغ ' + fmt(a) + ' دينار' + (note ? ' (' + note + ')' : '')
+    : 'تم استلام تسديد بمبلغ ' + fmt(a) + ' دينار، شكراً لكم';
+  const msg = 'السلام عليكم ' + cur.name + '،\n' + head + '.\nإجمالي الدين: ' + fmt(cur.debt) + ' دينار\nإجمالي المسدد: ' + fmt(cur.paid) + ' دينار\nالمتبقي بذمتكم: ' + fmt(cur.left) + ' دينار';
+  window.open('https://wa.me/' + intl(cur.phone) + '?text=' + encodeURIComponent(msg), '_blank');
+}
+
+window.saveF = async function (t) {
+  if (isExpired()) return alert('انتهى الاشتراك التجريبي لهذا المحل، يرجى تجديد الاشتراك من قسم طرق الدفع');
+  const raw = $('fa').value, amount = Number(raw);
+  if (t === 'limit') {
+    if (raw === '' || !(amount >= 0)) return alert('اكتب رقم صحيح');
+    cur.limit = amount; renderC();
+    pending++; status();
+    try {
+      await updateDoc(doc(db, 'customers', cur.id), { limit: amount });
+    } catch (e) { alert('ما انحفظ، تأكد من الانترنت'); }
+    finally { pending--; lastUpd = new Date().toLocaleTimeString('en-GB'); status(); }
+    return;
+  }
+  if (!(amount > 0)) return alert('اكتب مبلغ صحيح');
+  const lim = Number(cur.limit) || 0, l = Number(cur.left) || 0;
+  if (t === 'debt' && lim > 0 && l + amount > lim && !confirm('هذا الدين يتجاوز الحد الائتماني (' + fmt(lim) + '). تكمل؟')) return;
+  if (t === 'pay' && amount > l && !confirm('المبلغ أكبر من المتبقي (' + fmt(l) + '). تكمل؟')) return;
+  const now = new Date().toISOString();
+  pending++; status();
+  try {
+    if (t === 'debt') {
+      const note = ($('fn').value || '').trim();
+      const newDebt = (Number(cur.debt) || 0) + amount, newLeft = l + amount;
+      cur.debt = newDebt; cur.left = newLeft;
+      debts.push({ cid: cur.id, shopId: SHOP_ID, amount, note, date: now });
+      renderC();
+      await updateDoc(doc(db, 'customers', cur.id), { debt: newDebt, left: newLeft });
+      await addDoc(collection(db, 'debts'), { cid: cur.id, shopId: SHOP_ID, amount, note, date: now });
+      notify('debt', amount, note);
+    } else {
+      const newPaid = (Number(cur.paid) || 0) + amount, newLeft = l - amount;
+      cur.paid = newPaid; cur.left = newLeft;
+      payments.push({ cid: cur.id, shopId: SHOP_ID, amount, date: now });
+      renderC();
+      await updateDoc(doc(db, 'customers', cur.id), { paid: newPaid, left: newLeft });
+      await addDoc(collection(db, 'payments'), { cid: cur.id, shopId: SHOP_ID, amount, date: now });
+      notify('pay', amount, '');
+    }
+  } catch (e) {
+    alert('ما انحفظ، تأكد من الانترنت');
+  } finally {
+    pending--; lastUpd = new Date().toLocaleTimeString('en-GB'); status();
+  }
+};
+
+window.doDelete = async function () {
+  if (!isOwner()) return alert('مخصص لصاحب المحل فقط');
+  if (pending > 0) return alert('استنى لحد ما ينتهي الحفظ، وبعدها جرب');
+  if (!confirm('تأكيد أخير: حذف ' + cur.name + ' وكل حساباته نهائياً؟')) return;
+  const b = $('fdb'); b.disabled = true; b.textContent = 'جاري الحذف...';
+  try {
+    const id = String(cur.id);
+    await deleteDoc(doc(db, 'customers', id));
+    const dSnap = await getDocs(query(collection(db, 'debts'), where('shopId', '==', SHOP_ID), where('cid', '==', id)));
+    for (const docItem of dSnap.docs) await deleteDoc(docItem.ref);
+    const pSnap = await getDocs(query(collection(db, 'payments'), where('shopId', '==', SHOP_ID), where('cid', '==', id)));
+    for (const docItem of pSnap.docs) await deleteDoc(docItem.ref);
+
+    customers = customers.filter(c => String(c.id) !== id);
+    debts = debts.filter(x => String(x.cid) !== id);
+    payments = payments.filter(x => String(x.cid) !== id);
+    alert('تم حذف الزبون');
+    back(); return;
+  } catch (e) {
+    alert('تعذر الحذف، تأكد من الاتصال');
+  }
+  b.disabled = false; b.textContent = '🗑️ تأكيد الحذف النهائي';
+};
+
+window.remind = function () {
+  const l = Number(cur.left) || 0;
+  const msg = 'السلام عليكم ' + cur.name + '، تذكير بأن المتبقي عليكم ' + fmt(l) + ' دينار. شكراً لكم.';
+  window.open('https://wa.me/' + intl(cur.phone) + '?text=' + encodeURIComponent(msg), '_blank');
+};
+
+/* القفل بالبصمة / Face ID */
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+async function bioAvail() {
+  try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); }
+  catch (e) { return false; }
+}
+function bioOffer() {
+  bioAvail().then(a => { if (a && !hasBio()) $('bioBtn').classList.remove('hide'); });
+}
+window.enableBio = async function () {
+  try {
+    const cred = await navigator.credentials.create({
+      publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        rp: { name: 'دفتر الديون' },
+        user: { id: crypto.getRandomValues(new Uint8Array(16)), name: SHOP_ID || 'owner', displayName: SHOP_NAME || 'صاحب المحل' },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+        timeout: 60000
+      }
+    });
+    localStorage.setItem('bio', b64(cred.rawId));
+    $('bioBtn').classList.add('hide');
+    alert('تم تفعيل القفل بالبصمة / Face ID');
+  } catch (e) { alert('ما تفعّل القفل. تأكد إن البصمة أو Face ID أو قفل الشاشة مفعّل بالجهاز'); }
+};
+window.unlockBio = async function () {
+  try {
+    await navigator.credentials.get({
+      publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        allowCredentials: [{ type: 'public-key', id: unb64(localStorage.getItem('bio')) }],
+        userVerification: 'required', timeout: 60000
+      }
+    });
+    if (!auth.currentUser) {
+      $('bmsg').textContent = 'أدخل كلمة السر مرة واحدة لربط الجلسة، وبعدها البصمة تشتغل مباشرة';
+      return;
+    }
+    UID = auth.currentUser.uid;
+    await loadUserShopProfile(UID, AUTH_REF || auth.currentUser.email);
+    $('bmsg').textContent = '';
+    isLocked = false; lastActive = Date.now();
+    show('home'); sync(true); bioOffer();
+  } catch (e) { $('bmsg').textContent = 'ما انفتح، جرب مرة ثانية'; }
+};
+
+onAuthStateChanged(auth, user => {
+  if (user) {
+    UID = user.uid;
+    if (!AUTH_REF && user.email) AUTH_REF = user.email;
+  } else {
+    UID = '';
+  }
+});
+
+/* مراقبة الخمول والخصوصية */
+['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(ev => {
+  document.addEventListener(ev, () => { lastActive = Date.now(); }, { passive: true });
+});
+
+setInterval(() => {
+  if (!isLocked && inApp() && (Date.now() - lastActive >= IDLE_LOCK_MS)) {
+    lockApp('انتهت مهلة الخمول - 3 دقائق');
+  }
+}, 5000);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    hiddenAt = Date.now();
+  } else {
+    if (!isLocked && inApp() && hiddenAt && (Date.now() - hiddenAt >= AWAY_LOCK_MS)) {
+      lockApp('تم قفل التطبيق بعد الخروج منه');
+    } else if (!isLocked && UID && inApp()) {
+      sync(false);
+    }
+  }
+});
+
+setInterval(() => {
+  if (document.hidden || isLocked || !UID || !inApp()) return;
+  sync(false);
+}, AUTO_MS);
+
+// يبدأ دائماً مقفلاً
+lockApp('');
+</script>
+</body>
+</html>
