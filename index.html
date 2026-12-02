@@ -39,6 +39,7 @@ button.d{background:var(--rd);color:#fff}
 .tabs button{flex:1}
 .wm{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.03;font-size:18px;display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;overflow:hidden}
 .pay-box{border:1px solid var(--bd);border-radius:12px;padding:12px;margin-top:10px;background:var(--bg)}
+.family-msg{background:#0b2419;border:1px solid #16a34a;border-radius:12px;padding:12px;margin-top:10px;line-height:1.7}
 .qr-wrap{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-around;margin-top:12px;text-align:center}
 .qr-card{border:1px solid var(--bd);border-radius:12px;padding:10px;background:var(--card);width:155px}
 .qr-card img{width:128px;height:128px;border-radius:8px;background:#fff;padding:4px}
@@ -91,7 +92,7 @@ button.d{background:var(--rd);color:#fff}
         <input id="rEmail" type="email" placeholder="البريد الإلكتروني لاستلام رمز التحقق" autocomplete="email">
         <input id="rPhone" type="tel" placeholder="رقم الواتساب (اختياري)" autocomplete="tel">
         <input id="rKey" type="password" placeholder="أنشئ كلمة سر قوية" autocomplete="new-password">
-        <p class="mu">🎁 شهر أول مجاني (30 يوماً) • يتم توليد رقم محل تلقائي (SH-XXXX) وإرسال رمز تحقق مؤقت</p>
+        <p class="mu">🎁 شهر أول مجاني (30 يوماً) • بعده يبدأ التجديد بـ 5,000 د.ع ثم 7,500 د.ع شهرياً</p>
         <p id="rerr" class="left"></p>
         <button id="sendOtpBtn" style="width:100%" onclick="sendRegOtp()">إرسال رمز التحقق المؤقت</button>
       </div>
@@ -199,6 +200,8 @@ button.d{background:var(--rd);color:#fff}
 
 <script>
 const API='https://script.google.com/macros/s/AKfycbx_vNVuzuYs3DNfIuddlgA06-RvheKptYAbrvdMQaHYRmI1icI4vY-vL5vFPCvuBKsO/exec';
+// ضع رابط صفحة المتجر هنا عند النشر (مثال: https://play.google.com/store/apps/details?id=...)
+const STORE_REVIEW_URL='';
 const AUTO_MS=600000;
 const IDLE_LOCK_MS=180000;
 const AWAY_LOCK_MS=30000;
@@ -219,7 +222,7 @@ try{
   AUTH_REF=localStorage.getItem('aref')||'';
 }catch(e){}
 
-let customers=[],debts=[],payments=[],shopInfo={status:'trial'},cur=null,listOpen=false,pending=0,hiddenAt=0,lastActive=Date.now(),syncing=false,lastUpd='',isLocked=true;
+let customers=[],debts=[],payments=[],shopInfo={status:'trial',renewals:0},cur=null,listOpen=false,pending=0,hiddenAt=0,lastActive=Date.now(),syncing=false,lastUpd='',isLocked=true;
 let pendingReg=null,pendingRecShopId='';
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n||0).toLocaleString('en-US');
@@ -229,6 +232,19 @@ const hasAccount=()=>!!(KEY&&AUTH_REF);
 const inApp=()=>!isLocked&&(!$('home').classList.contains('hide')||!$('cust').classList.contains('hide')||!$('add').classList.contains('hide')||!$('payInfo').classList.contains('hide'));
 const isOwner=()=>ROLE==='owner';
 const isExpired=()=>shopInfo&&shopInfo.status==='expired';
+
+function nextFeeAmount(){
+  const ren=Number(shopInfo&&shopInfo.renewals)||0;
+  return ren===0?5000:7500;
+}
+
+function openStoreReview(){
+  if(STORE_REVIEW_URL){
+    window.open(STORE_REVIEW_URL,'_blank');
+  }else{
+    alert('شكراً لحبك لتطبيق دفتر الديون! سيتم تفعيل رابط التقييم المباشر على المتجر فور نشر النسخة.');
+  }
+}
 
 function drawWatermark(){
   const txt=esc((SHOP_NAME||SHOP_ID||'دفتر الديون')+' • سري');
@@ -282,20 +298,39 @@ function qrUrl(text){
 
 function renderPayInfo(){
   const st=shopInfo.status||'trial';
+  const fee=nextFeeAmount();
+  const displayShopName=esc(SHOP_NAME||SHOP_ID||'محلكم الكريم');
+  const stageText=fee===5000
+    ?'الشهر الأول بعد التجربة المجانية لمحل <b>'+displayShopName+'</b> هو <b>5,000 د.ع</b> فقط كخطوة تمهيدية، ومن الشهر الذي يليه يثبت الاشتراك الشهري على <b>7,500 د.ع</b>.'
+    :'الاشتراك الشهري الثابت لمحل <b>'+displayShopName+'</b> هو <b>7,500 د.ع</b> شهرياً.';
+
   const z=PAYMENT_ACCOUNTS.zaincash,m=PAYMENT_ACCOUNTS.mastercard,s=PAYMENT_ACCOUNTS.superkey;
-  const zQr=`ZainCash | Name: ${z.holderName} | Phone: ${z.number} | Shop: ${SHOP_ID}`;
-  const sQr=`SuperKey | Name: ${s.holderName} | Account: ${s.number} | Shop: ${SHOP_ID}`;
+  const zQr=`ZainCash | Name: ${z.holderName} | Phone: ${z.number} | Shop: ${SHOP_ID} | Amount: ${fee} IQD`;
+  const sQr=`SuperKey | Name: ${s.holderName} | Account: ${s.number} | Shop: ${SHOP_ID} | Amount: ${fee} IQD`;
 
   $('payContent').innerHTML=`
     <div class="card">
       <div class="row">
         <div>
-          <b>المحل: ${esc(SHOP_NAME||SHOP_ID)}</b>
+          <b>المحل: ${displayShopName}</b>
           <div class="mu">رقم المحل التلقائي: <b>${esc(SHOP_ID)}</b></div>
         </div>
         <div>${statusLabel(st)}</div>
       </div>
-      <p class="mu" style="margin-top:8px">بعد انتهاء الشهر المجاني (30 يوماً)، يتم تجديد الاشتراك شهرياً عبر التحويل إلى الحسابات الشخصية أدناه ثم إرسال طلب التفعيل.</p>
+
+      <div class="family-msg">
+        <div>💚 <b>رسالة ثابتة لعائلة وفريق عمل دفتر الديون</b></div>
+        <div style="margin-top:4px">
+          أخونا وصاحب <b>${displayShopName}</b> العزيز، أنت جزء لا يتجزأ من عائلتنا وفريق عملنا. هذا المبلغ يُعدّ رمزياً جداً مقارنة بباقي التطبيقات والأنظمة، ووجودك واستمرارك معنا يساعدنا نطوّر الدفتر أكثر ونحافظ على راحة عملك اليومي.
+        </div>
+        <div class="mu" style="margin-top:6px;color:var(--tx)">${stageText}</div>
+        <div style="margin-top:6px">
+          ⭐ وإذا عجبك التطبيق وحاب تستمر ويانا، لا تنسى تترك تقييمك على المتجر لأن تقييمك يفيدنا ويشجع باقي أصحاب المحلات يوثقون بالبرنامج.
+        </div>
+        <div class="btns" style="margin-top:8px">
+          <button type="button" class="au sm" onclick="openStoreReview()">⭐ تقييم التطبيق على المتجر</button>
+        </div>
+      </div>
 
       <div class="pay-box">
         <div class="row">
@@ -343,17 +378,19 @@ function renderPayInfo(){
       </div>
 
       <div class="btns" style="margin-top:14px">
-        <button onclick="requestRenewal()">✅ أرسلت التحويل / طلب تفعيل الاشتراك</button>
+        <button onclick="requestRenewal()">✅ أرسلت التحويل (${fmt(fee)} د.ع) / طلب التفعيل</button>
       </div>
     </div>
   `;
 }
 
 function requestRenewal(){
+  const fee=nextFeeAmount();
+  const labelShop=SHOP_NAME||SHOP_ID||'محلكم الكريم';
   shopInfo.status='pending_review';
   renderSub();renderPayInfo();
-  send({action:'requestRenewal',shopName:SHOP_NAME||SHOP_ID});
-  alert('تم تسجيل طلب التجديد بحالة (قيد مراجعة الدفع). سيتم تفعيل المحل فور تأكيد وصول التحويل.');
+  send({action:'requestRenewal',shopName:labelShop,amount:fee});
+  alert('تم تسجيل طلب التجديد ('+fmt(fee)+' د.ع) لمحل '+labelShop+' بحالة (قيد مراجعة الدفع). أهلاً بك دائماً في عائلة دفتر الديون.');
 }
 
 function setAuthTab(mode){
@@ -498,12 +535,10 @@ async function sendRecoveryOtp(){
     if(d.ok){
       pendingRecShopId=d.shopId;
       $('recStep1').classList.add('hide');
-      $('recStep2').classList.remove('hide');
-      $('recInfo').innerHTML=`المحل: <b>${esc(d.shopName)}</b> (${esc(d.shopId)})`+(d.maskedEmail?` • تم إرسال الرمز إلى: <b>${esc(d.maskedEmail)}</b>`:'');
+      $('recStep2').classList.remove('hide');$('recInfo').innerHTML=`المحل: <b>${esc(d.shopName)}</b> (${esc(d.shopId)})`+(d.maskedEmail?` • تم إرسال الرمز إلى: <b>${esc(d.maskedEmail)}</b>`:'');
       if(d.waFallbackCode&&d.phone){
         const waMsg='رمز استرداد الحساب لتطبيق دفتر الديون: '+d.waFallbackCode;
-        $('recWaBox').classList.remove('hide');
-        $('recWaBox').innerHTML=`<a class="ok" target="_blank" href="https://wa.me/${intl(d.phone)}?text=${encodeURIComponent(waMsg)}">📲 فتح واتساب لاستلام رمز الاسترداد</a>`;
+        $('recWaBox').classList.remove('hide');$('recWaBox').innerHTML=`<a class="ok" target="_blank" href="https://wa.me/${intl(d.phone)}?text=${encodeURIComponent(waMsg)}">📲 فتح واتساب لاستلام رمز الاسترداد</a>`;
       }else{
         $('recWaBox').classList.add('hide');
       }
@@ -711,160 +746,4 @@ function renderC(){
 function back(){cur=null;show('home');draw();}
 
 function setForm(t){
-  if(isExpired())return alert('انتهى الاشتراك التجريبي لهذا المحل، يرجى تجديد الاشتراك من قسم طرق الدفع');
-  if((t==='delete'||t==='limit')&&!isOwner())return alert('هذا الإجراء مخصص لصاحب المحل فقط');
-  if(t==='delete'){
-    $('fm').innerHTML=`<p class="left">⚠️ حذف نهائي: يمسح الزبون وكل ديونه وتسديداته.</p>
-      <input id="fp" type="password" placeholder="كلمة سر الحذف" autocomplete="off">
-      <div class="btns">
-        <button id="fdb" class="d" onclick="doDelete()">🗑️ حذف نهائي</button>
-        <button class="g" onclick="document.getElementById('fm').innerHTML=''">إلغاء</button>
-      </div>`;
-    $('fp').focus();
-    return;
-  }
-  $('fm').innerHTML=`<input id="fa" type="number" inputmode="numeric" placeholder="${t==='limit'?'الحد الائتماني الجديد (0 = بدون حد)':'المبلغ'}">
-    ${t==='debt'?'<input id="fn" placeholder="تفاصيل (اختياري)">':''}
-    <div class="btns"><button onclick="saveF('${t}')">حفظ</button></div>`;
-  $('fa').focus();
-}
-
-function notify(kind,a,note){
-  if(!waOn())return;
-  if(!String(cur.phone||'').trim())return alert('ما أكو رقم هاتف للزبون، ما انفتح الواتساب');
-  const head=kind==='debt'
-    ?'تم تسجيل دين جديد بمبلغ '+fmt(a)+' دينار'+(note?' ('+note+')':'')
-    :'تم استلام تسديد بمبلغ '+fmt(a)+' دينار، شكراً لكم';
-  const msg='السلام عليكم '+cur.name+'،\n'+head+'.\nإجمالي الدين: '+fmt(cur.debt)+' دينار\nإجمالي المسدد: '+fmt(cur.paid)+' دينار\nالمتبقي بذمتكم: '+fmt(cur.left)+' دينار';
-  window.open('https://wa.me/'+intl(cur.phone)+'?text='+encodeURIComponent(msg),'_blank');
-}
-
-function saveF(t){
-  if(isExpired())return alert('انتهى الاشتراك التجريبي لهذا المحل، يرجى تجديد الاشتراك من قسم طرق الدفع');
-  const raw=$('fa').value,amount=Number(raw);
-  if(t==='limit'){
-    if(raw===''||!(amount>=0))return alert('اكتب رقم صحيح');
-    cur.limit=amount;
-    renderC();
-    send({action:'setLimit',customerId:cur.id,limit:amount});
-    return;
-  }
-  if(!(amount>0))return alert('اكتب مبلغ صحيح');
-  const lim=Number(cur.limit)||0,l=Number(cur.left)||0;
-  if(t==='debt'&&lim>0&&l+amount>lim&&!confirm('هذا الدين يتجاوز الحد الائتماني ('+fmt(lim)+'). تكمل؟'))return;
-  if(t==='pay'&&amount>l&&!confirm('المبلغ أكبر من المتبقي ('+fmt(l)+'). تكمل؟'))return;
-  const now=new Date().toISOString();
-  if(t==='debt'){
-    const note=$('fn').value.trim();
-    cur.debt=(Number(cur.debt)||0)+amount;cur.left=l+amount;
-    debts.push({cid:cur.id,amount:amount,note:note,date:now});
-    renderC();
-    send({action:'addDebt',customerId:cur.id,amount:amount,note:note});
-    notify('debt',amount,note);
-  }else{
-    cur.paid=(Number(cur.paid)||0)+amount;cur.left=l-amount;
-    payments.push({cid:cur.id,amount:amount,date:now});
-    renderC();
-    send({action:'addPayment',customerId:cur.id,amount:amount});
-    notify('pay',amount,'');
-  }
-}
-
-async function doDelete(){
-  if(!isOwner())return alert('مخصص لصاحب المحل فقط');
-  const p=$('fp').value;
-  if(!p)return alert('اكتب كلمة سر الحذف');
-  if(pending>0)return alert('استنى لحد ما ينتهي الحفظ، وبعدها جرب');
-  if(!confirm('تأكيد أخير: حذف '+cur.name+' وكل حساباته نهائياً؟'))return;
-  const b=$('fdb');b.disabled=true;b.textContent='جاري الحذف...';
-  try{
-    const d=await get('&action=deleteCustomer&id='+encodeURIComponent(cur.id)+'&delPass='+encodeURIComponent(p));
-    if(d.error==='bad_pass'){alert('كلمة سر الحذف غلط');}
-    else if(d.ok){
-      const id=String(cur.id);
-      customers=customers.filter(c=>String(c.id)!==id);
-      debts=debts.filter(x=>String(x.cid)!==id);
-      payments=payments.filter(x=>String(x.cid)!==id);
-      alert('تم حذف الزبون');
-      back();return;
-    }else{alert('ما انحذف، جرب مرة ثانية');}
-  }catch(e){alert('تعذر الاتصال');}
-  b.disabled=false;b.textContent='🗑️ حذف نهائي';
-}
-
-function remind(){
-  const l=Number(cur.left)||0;
-  const msg='السلام عليكم '+cur.name+'، تذكير بأن المتبقي عليكم '+fmt(l)+' دينار. شكراً لكم.';
-  window.open('https://wa.me/'+intl(cur.phone)+'?text='+encodeURIComponent(msg),'_blank');
-}
-
-/* القفل بالبصمة / Face ID */
-const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
-const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-
-async function bioAvail(){
-  try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());}
-  catch(e){return false;}
-}
-function bioOffer(){
-  bioAvail().then(a=>{if(a&&!hasBio())$('bioBtn').classList.remove('hide');});
-}
-async function enableBio(){
-  try{
-    const cred=await navigator.credentials.create({publicKey:{
-      challenge:crypto.getRandomValues(new Uint8Array(32)),
-      rp:{name:'دفتر الديون'},
-      user:{id:crypto.getRandomValues(new Uint8Array(16)),name:SHOP_ID||'owner',displayName:SHOP_NAME||'صاحب المحل'},
-      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
-      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},
-      timeout:60000}});
-    localStorage.setItem('bio',b64(cred.rawId));
-    $('bioBtn').classList.add('hide');
-    alert('تم تفعيل القفل بالبصمة / Face ID');
-  }catch(e){alert('ما تفعّل القفل. تأكد إن البصمة أو Face ID أو قفل الشاشة مفعّل بالجهاز');}
-}
-async function unlockBio(){
-  try{
-    await navigator.credentials.get({publicKey:{
-      challenge:crypto.getRandomValues(new Uint8Array(32)),
-      allowCredentials:[{type:'public-key',id:unb64(localStorage.getItem('bio'))}],
-      userVerification:'required',timeout:60000}});
-    $('bmsg').textContent='';
-    isLocked=false;lastActive=Date.now();
-    show('home');load();bioOffer();
-  }catch(e){$('bmsg').textContent='ما انفتح، جرب مرة ثانية';}
-}
-
-/* مراقبة الخمول والخصوصية */
-['pointerdown','keydown','touchstart','scroll'].forEach(ev=>{
-  document.addEventListener(ev,()=>{lastActive=Date.now();},{passive:true});
-});
-
-setInterval(()=>{
-  if(!isLocked&&inApp()&&(Date.now()-lastActive>=IDLE_LOCK_MS)){
-    lockApp('انتهت مهلة الخمول - 3 دقائق');
-  }
-},5000);
-
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){
-    hiddenAt=Date.now();
-  }else{
-    if(!isLocked&&inApp()&&hiddenAt&&(Date.now()-hiddenAt>=AWAY_LOCK_MS)){
-      lockApp('تم قفل التطبيق بعد الخروج منه');
-    }else if(!isLocked&&KEY&&inApp()){
-      sync(false);
-    }
-  }
-});
-
-setInterval(()=>{
-  if(document.hidden||isLocked||!KEY||!inApp())return;
-  sync(false);
-},AUTO_MS);
-
-// يبدأ دائماً مقفلاً
-lockApp('');
-</script>
-</body>
-</html>
+  if(isExpired())return alert('انتهى الاشتراك التجريبي لهذا المحل، يرجى تج
