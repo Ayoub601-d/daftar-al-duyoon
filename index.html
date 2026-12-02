@@ -151,8 +151,8 @@ button.d{background:#c0392b;color:#fff}
 <script>
 const API='https://script.google.com/macros/s/AKfycbx_vNVuzuYs3DNfIuddlgA06-RvheKptYAbrvdMQaHYRmI1icI4vY-vL5vFPCvuBKsO/exec';
 const AUTO_MS=600000;
-const IDLE_LOCK_MS=180000; // يقفل تلقائياً بعد 3 دقائق (أقل من 5 دقائق) من الخمول
-const AWAY_LOCK_MS=30000;  // يقفل إذا طلع من التطبيق ورجع بعد 30 ثانية
+const IDLE_LOCK_MS=180000;
+const AWAY_LOCK_MS=30000;
 
 let KEY='', SHOP_ID='shop_1', ROLE='owner', SHOP_NAME='', AUTH_PROVIDER='email', AUTH_REF='';
 try{
@@ -226,6 +226,7 @@ function clearSensitiveMemory(){
 
 function lockApp(reason){
   isLocked=true;
+  $('veil').classList.add('hide');
   clearSensitiveMemory();
   show('gate');
   $('bioBox').classList.toggle('hide',!(hasAccount()&&hasBio()));
@@ -334,7 +335,6 @@ async function sync(manual){
     if(d.error){badKey();return;}
     if(d.shop){
       shopInfo=d.shop;
-      // نعتمد اسم المحل اليدوي المحفوظ ولا نستبدله باسم منصة خارجية
       if(d.shop.shopName&&!SHOP_NAME){
         SHOP_NAME=d.shop.shopName;
         try{localStorage.setItem('sname',SHOP_NAME);}catch(e){}
@@ -588,7 +588,7 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
     hiddenAt=Date.now();
-    $('veil').classList.remove('hide');
+    if(!isLocked)$('veil').classList.remove('hide');
   }else{
     $('veil').classList.add('hide');
     if(!isLocked&&inApp()&&hiddenAt&&(Date.now()-hiddenAt>=AWAY_LOCK_MS)){
@@ -599,7 +599,6 @@ document.addEventListener('visibilitychange',()=>{
   }
 });
 
-window.addEventListener('blur',()=>{ if(!isLocked)$('veil').classList.remove('hide'); });
 window.addEventListener('focus',()=>{ $('veil').classList.add('hide'); });
 
 setInterval(()=>{
