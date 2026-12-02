@@ -11,11 +11,13 @@
 body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--tx);position:relative}
 .wrap{max-width:640px;margin:0 auto;padding:16px;position:relative;z-index:1}
 h1{font-size:22px;margin:8px 0 14px}
+h3{font-size:17px;margin:12px 0 8px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:10px}
 input,select{width:100%;padding:12px;margin:6px 0;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:text}
 button{padding:12px 16px;border:0;border-radius:10px;background:var(--pr);color:#fff;font-size:16px;font-family:inherit;cursor:pointer}
 button:disabled{opacity:.5}
 button.g{background:transparent;color:var(--pr);border:1px solid var(--pr)}
+button.sm{padding:7px 11px;font-size:13px;border-radius:8px}
 button.fb{background:#1877f2;color:#fff}
 button.w{background:#25d366;color:#fff}
 button.d{background:#c0392b;color:#fff}
@@ -23,6 +25,7 @@ button.d{background:#c0392b;color:#fff}
 .mu{color:var(--mu);font-size:14px}
 .left{color:var(--rd);font-weight:bold}
 .ok{color:var(--pr);font-weight:bold}
+.warn{color:#d97706;font-weight:bold}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .btns button{flex:1}
 .tot{display:flex;gap:8px;text-align:center;margin:10px 0}
@@ -34,6 +37,10 @@ button.d{background:#c0392b;color:#fff}
 .tabs{display:flex;gap:8px;margin-bottom:12px}
 .tabs button{flex:1}
 .wm{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.035;font-size:18px;display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;overflow:hidden}
+.pay-box{border:1px solid var(--bd);border-radius:12px;padding:12px;margin-top:10px;background:var(--bg)}
+.qr-wrap{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-around;margin-top:12px;text-align:center}
+.qr-card{border:1px solid var(--bd);border-radius:12px;padding:10px;background:var(--card);width:155px}
+.qr-card img{width:128px;height:128px;border-radius:8px;background:#fff;padding:4px}
 </style>
 </head>
 <body oncontextmenu="return false;" ondragstart="return false;">
@@ -123,6 +130,7 @@ button.d{background:#c0392b;color:#fff}
   <button class="g" style="width:100%;margin:6px 0" id="tg" onclick="toggleList()">👥 قائمة الزبائن</button>
   <div id="list"></div>
   <button style="width:100%;margin-top:8px" onclick="show('add')">➕ زبون جديد</button>
+  <button class="g" style="width:100%;margin-top:8px" onclick="show('payInfo')">💳 الاشتراك وطرق الدفع</button>
   <button id="waBtn" class="g" style="width:100%;margin-top:8px" onclick="toggleWa()"></button>
   <button id="bioBtn" class="g hide" style="width:100%;margin-top:8px" onclick="enableBio()">🔐 تفعيل القفل بالبصمة / الوجه</button>
   <button class="g" style="width:100%;margin-top:8px" onclick="lockApp('تبديل الحساب / المحل')">🏪 تسجيل خروج / تبديل المحل</button>
@@ -142,6 +150,14 @@ button.d{background:#c0392b;color:#fff}
   </div>
 </div>
 
+<div id="payInfo" class="hide">
+  <div class="row">
+    <h1>💳 الاشتراك وطرق الدفع</h1>
+    <button class="g" onclick="show('home')">رجوع</button>
+  </div>
+  <div id="payContent"></div>
+</div>
+
 <div id="cust" class="hide"></div>
 
 </div>
@@ -151,6 +167,24 @@ const API='https://script.google.com/macros/s/AKfycbx_vNVuzuYs3DNfIuddlgA06-Rvhe
 const AUTO_MS=600000;
 const IDLE_LOCK_MS=180000;
 const AWAY_LOCK_MS=30000;
+
+const PAYMENT_ACCOUNTS = {
+  zaincash: {
+    title: 'محفظة زين كاش',
+    holderName: 'ايوب الخفاجي',
+    number: '+9647700040083'
+  },
+  mastercard: {
+    title: 'بطاقة الماستر كارد',
+    holderName: 'AYOOB M. SALMAN',
+    number: '5556960152185908'
+  },
+  superkey: {
+    title: 'حساب السوبر كي',
+    holderName: 'AYOOB M. SALMAN',
+    number: '7118455562'
+  }
+};
 
 let KEY='', SHOP_ID='shop_1', ROLE='owner', SHOP_NAME='', AUTH_PROVIDER='email', AUTH_REF='';
 try{
@@ -168,7 +202,7 @@ const fmt=n=>Number(n||0).toLocaleString('en-US');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hasBio=()=>{try{return !!localStorage.getItem('bio');}catch(e){return false;}};
 const hasAccount=()=>!!(KEY&&SHOP_ID&&AUTH_REF);
-const inApp=()=>!isLocked&&(!$('home').classList.contains('hide')||!$('cust').classList.contains('hide')||!$('add').classList.contains('hide'));
+const inApp=()=>!isLocked&&(!$('home').classList.contains('hide')||!$('cust').classList.contains('hide')||!$('add').classList.contains('hide')||!$('payInfo').classList.contains('hide'));
 const isOwner=()=>ROLE==='owner';
 const isExpired=()=>shopInfo&&shopInfo.status==='expired';
 
@@ -186,25 +220,128 @@ function drawWatermark(){
 }
 
 function show(v){
-  ['gate','home','add','cust'].forEach(x=>$(x).classList.toggle('hide',x!==v));
+  ['gate','home','add','cust','payInfo'].forEach(x=>$(x).classList.toggle('hide',x!==v));
+  if(v==='payInfo')renderPayInfo();
   drawWatermark();
   renderSub();
 }
 
 function status(){$('st').textContent=pending>0?'⏳ جاري الحفظ...':(lastUpd?'آخر تحديث: '+lastUpd:'');}
 
+function statusLabel(st){
+  if(st==='active')return '<span class="ok">✅ الاشتراك فعّال</span>';
+  if(st==='pending_review')return '<span class="warn">⏳ قيد مراجعة الدفع</span>';
+  if(st==='expired')return '<span class="left">⛔ انتهت الفترة التجريبية / الاشتراك</span>';
+  return '<span class="ok">🎁 فترة تجريبية مجانية (30 يوم)</span>';
+}
+
 function renderSub(){
   const b=$('subBanner');
   if(isLocked||!KEY||!inApp()){b.classList.add('hide');return;}
   b.classList.remove('hide');
   const st=shopInfo.status||'trial';
-  if(st==='trial'){
-    b.innerHTML=`<span class="ok">🎁 فترة تجريبية مجانية (30 يوم)</span> • المحل: <b>${esc(SHOP_NAME||SHOP_ID)}</b>`;
-  }else if(st==='active'){
-    b.innerHTML=`<span class="ok">✅ الاشتراك فعّال</span> • المحل: <b>${esc(SHOP_NAME||SHOP_ID)}</b>`;
+  const expTxt=shopInfo.expiresAt?' • ينتهي: '+new Date(shopInfo.expiresAt).toLocaleDateString('en-GB'):'';
+  b.innerHTML=`${statusLabel(st)} • المحل: <b>${esc(SHOP_NAME||SHOP_ID)}</b>${expTxt}`+
+    (st==='expired'?` <button class="sm" style="margin-right:6px" onclick="show('payInfo')">تجديد الاشتراك</button>`:'');
+}
+
+function copyText(val, label){
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(val).then(()=>alert('تم نسخ '+label+': '+val)).catch(()=>fallbackCopy(val,label));
   }else{
-    b.innerHTML=`<span class="left">⛔ انتهت الفترة التجريبية/الاشتراك</span> • يرجى تجديد اشتراك المحل لتفعيل الإضافة والتعديل`;
+    fallbackCopy(val,label);
   }
+}
+function fallbackCopy(val, label){
+  const ta=document.createElement('textarea');
+  ta.value=val;
+  document.body.appendChild(ta);
+  ta.select();
+  try{document.execCommand('copy');alert('تم نسخ '+label+': '+val);}catch(e){alert(label+': '+val);}
+  document.body.removeChild(ta);
+}
+
+function qrUrl(text){
+  return 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data='+encodeURIComponent(text);
+}
+
+function renderPayInfo(){
+  const st=shopInfo.status||'trial';
+  const z=PAYMENT_ACCOUNTS.zaincash;
+  const m=PAYMENT_ACCOUNTS.mastercard;
+  const s=PAYMENT_ACCOUNTS.superkey;
+  const zQrData=`ZainCash | Name: ${z.holderName} | Phone: ${z.number} | Shop: ${SHOP_ID}`;
+  const sQrData=`SuperKey | Name: ${s.holderName} | Account: ${s.number} | Shop: ${SHOP_ID}`;
+
+  $('payContent').innerHTML=`
+    <div class="card">
+      <div class="row">
+        <div>
+          <b>المحل: ${esc(SHOP_NAME||SHOP_ID)}</b>
+          <div class="mu">رمز المحل: ${esc(SHOP_ID)}</div>
+        </div>
+        <div>${statusLabel(st)}</div>
+      </div>
+      <p class="mu" style="margin-top:8px">بعد انتهاء الفترة التجريبية المجانية (30 يوماً)، يتم تجديد الاشتراك شهرياً لكل محل عبر التحويل إلى الحسابات الشخصية أدناه ثم إرسال تأكيد الدفع ليتم تفعيل حساب المحل.</p>
+
+      <div class="pay-box">
+        <div class="row">
+          <div>
+            <b>📱 ${esc(z.title)}</b>
+            <div class="mu">الاسم: <b>${esc(z.holderName)}</b></div>
+            <div class="mu">الرقم: <b dir="ltr">${esc(z.number)}</b></div>
+          </div>
+          <button class="sm g" onclick="copyText('${esc(z.number)}','رقم زين كاش')">نسخ الرقم</button>
+        </div>
+      </div>
+
+      <div class="pay-box">
+        <div class="row">
+          <div>
+            <b>💳 ${esc(m.title)}</b>
+            <div class="mu">الاسم: <b>${esc(m.holderName)}</b></div>
+            <div class="mu">رقم البطاقة: <b dir="ltr">${esc(m.number)}</b></div>
+          </div>
+          <button class="sm g" onclick="copyText('${esc(m.number)}','رقم الماستر كارد')">نسخ البطاقة</button>
+        </div>
+      </div>
+
+      <div class="pay-box">
+        <div class="row">
+          <div>
+            <b>🏦 ${esc(s.title)}</b>
+            <div class="mu">الاسم: <b>${esc(s.holderName)}</b></div>
+            <div class="mu">رقم الحساب: <b dir="ltr">${esc(s.number)}</b></div>
+          </div>
+          <button class="sm g" onclick="copyText('${esc(s.number)}','رقم حساب السوبر كي')">نسخ الحساب</button>
+        </div>
+      </div>
+
+      <h3>مسح الباركود السريع (QR)</h3>
+      <div class="qr-wrap">
+        <div class="qr-card">
+          <img src="${qrUrl(zQrData)}" alt="باركود زين كاش">
+          <div class="mu" style="margin-top:6px"><b>زين كاش</b><br><span dir="ltr">${esc(z.number)}</span></div>
+        </div>
+        <div class="qr-card">
+          <img src="${qrUrl(sQrData)}" alt="باركود السوبر كي">
+          <div class="mu" style="margin-top:6px"><b>سوبر كي</b><br><span dir="ltr">${esc(s.number)}</span></div>
+        </div>
+      </div>
+
+      <div class="btns" style="margin-top:14px">
+        <button onclick="requestRenewal()">✅ أرسلت التحويل / طلب تفعيل الاشتراك</button>
+      </div>
+    </div>
+  `;
+}
+
+function requestRenewal(){
+  shopInfo.status='pending_review';
+  renderSub();
+  renderPayInfo();
+  send({action:'requestRenewal',shopName:SHOP_NAME||SHOP_ID});
+  alert('تم تسجيل طلب التجديد بحالة (قيد مراجعة الدفع). سيتم تفعيل المحل فور تأكيد وصول التحويل.');
 }
 
 function setAuthTab(mode){
@@ -258,7 +395,7 @@ async function get(p){
 }
 
 function send(o){
-  if(isExpired())return alert('انتهى الاشتراك التجريبي لهذا المحل، يرجى تجديد الاشتراك');
+  if(isExpired()&&o.action!=='requestRenewal')return alert('انتهى الاشتراك التجريبي لهذا المحل، يرجى تجديد الاشتراك من قسم طرق الدفع');
   o.key=KEY;o.shopId=SHOP_ID;o.authProvider=AUTH_PROVIDER;o.authRef=AUTH_REF;pending++;status();
   let done=false;
   const finish=ok=>{
@@ -282,7 +419,7 @@ function badKey(){
 function loginUser(){
   const prov=$('lProvider').value||'email';
   const ref=($('lRef').value||'').trim();
-  const sid=($('lSid').value||'').trim();
+  const sid=($('lSid').value||'').trim().toLowerCase();
   const role=$('lRole').value||'owner';
   const k=($('lKey').value||'').trim();
   if(!ref||!sid||!k){$('lerr').textContent='يرجى إدخال الحساب المرجعي، رمز المحل، وكلمة السر';return;}
@@ -332,7 +469,7 @@ async function sync(manual){
     if(d.error){badKey();return;}
     if(d.shop){
       shopInfo=d.shop;
-      if(d.shop.shopName&&!SHOP_NAME){
+      if(d.shop.shopName){
         SHOP_NAME=d.shop.shopName;
         try{localStorage.setItem('sname',SHOP_NAME);}catch(e){}
       }
@@ -382,7 +519,7 @@ function draw(){
 }
 
 function addC(){
-  if(isExpired())return alert('انتهى الاشتراك التجريبي لهذا المحل');
+  if(isExpired())return alert('انتهى الاشتراك التجريبي لهذا المحل، يرجى تجديد الاشتراك من قسم طرق الدفع');
   const name=$('an').value.trim();
   if(!name)return alert('اكتب اسم الزبون');
   const phone=$('ap').value.trim(),notes=$('ano').value.trim(),limit=Number($('al').value)||0;
@@ -447,7 +584,7 @@ function renderC(){
 function back(){cur=null;show('home');draw();}
 
 function setForm(t){
-  if(isExpired())return alert('انتهى الاشتراك التجريبي لهذا المحل');
+  if(isExpired())return alert('انتهى الاشتراك التجريبي لهذا المحل، يرجى تجديد الاشتراك من قسم طرق الدفع');
   if((t==='delete'||t==='limit')&&!isOwner())return alert('هذا الإجراء مخصص لصاحب المحل فقط');
   if(t==='delete'){
     $('fm').innerHTML=`<p class="left">⚠️ حذف نهائي: يمسح الزبون وكل ديونه وتسديداته.</p>
@@ -476,7 +613,7 @@ function notify(kind,a,note){
 }
 
 function saveF(t){
-  if(isExpired())return alert('انتهى الاشتراك التجريبي لهذا المحل');
+  if(isExpired())return alert('انتهى الاشتراك التجريبي لهذا المحل، يرجى تجديد الاشتراك من قسم طرق الدفع');
   const raw=$('fa').value,amount=Number(raw);
   if(t==='limit'){
     if(raw===''||!(amount>=0))return alert('اكتب رقم صحيح');
