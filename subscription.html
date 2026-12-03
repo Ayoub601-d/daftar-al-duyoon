@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>الاشتراك والتجديد - دفتر الديون</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #050505;
+      --bg-card: #111215;
+      --bg-input: #1a1c20;
+      --border-color: #272a30;
+      --text-main: #f5f5f7;
+      --text-muted: #9ca3af;
+      --accent-green: #10b981;
+      --accent-blue: #3b82f6;
+      --accent-gold: #f59e0b;
+      --accent-red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Cairo', 'Noto Sans Arabic', sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .subpage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    h3, h4 {
+      margin: 0 0 8px 0;
+    }
+
+    p {
+      margin: 0 0 8px 0;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    .input-group {
+      margin-bottom: 10px;
+    }
+
+    .input-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    select, input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .gateway-strip-card {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+    }
+
+    /* خانة واحدة بصف الثاني لصور وسائل الدفع */
+    .gateway-thumbs-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .gateway-img-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-weight: 800;
+      font-size: 0.8rem;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .gateway-img-btn:active {
+      transform: scale(0.97);
+    }
+
+    .gateway-img-btn.active {
+      border-color: var(--accent-gold);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.45);
+    }
+
+    .gateway-img-btn img {
+      width: 54px;
+      height: 54px;
+      object-fit: contain;
+      border-radius: 10px;
+      background: #0b0d10;
+      padding: 4px;
+      border: 1px solid var(--border-color);
+    }
+
+    .gateway-action-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px dashed var(--accent-gold);
+      font-size: 0.86rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 9px 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      margin-bottom: 8px;
+      text-decoration: none;
+      touch-action: manipulation;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-sm {
+      width: auto;
+      padding: 7px 11px;
+      font-size: 0.8rem;
+      margin-bottom: 0;
+    }
+
+    .btn-green { background: var(--accent-green); }
+    .btn-blue { background: var(--accent-blue); }
+    .btn-gold { background: var(--accent-gold); color: #050505; }
+    .btn-dark { background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border-color); }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .alert-box {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 2500;
+      max-width: 400px;
+      width: calc(100% - 36px);
+      padding: 12px 15px;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-align: center;
+      background: rgba(17, 18, 21, 0.92);
+      border: 1px solid var(--accent-gold);
+      color: var(--text-main);
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="subAlertBox" class="alert-box"></div>
+
+  <div class="container">
+    <div id="pageSubscription" class="card">
+      <div class="subpage-header">
+        <h3 style="color: var(--accent-gold); margin: 0;">💳 باقات الاشتراك وطرق الدفع</h3>
+        <button type="button" class="btn btn-dark btn-sm" onclick="goBackToDashboard()">⬅️ العودة للوحة المحل</button>
+      </div>
+
+      <p>• <b>فترة تجريبية مجانية:</b> 30 يوماً كاملة عند إنشاء الحساب.</p>
+      <p>• <b>الشهر الأول بعد التجربة:</b> 5,000 دينار عراقي فقط.</p>
+      <p>• <b>الاشتراك الشهري الثابت:</b> 7,500 دينار عراقي شهرياً.</p>
+
+      <div class="gateway-strip-card">
+        <div class="input-group" style="margin-bottom: 10px;">
+          <label for="subPlanSelect">اختر باقة الاشتراك</label>
+          <select id="subPlanSelect" onchange="syncGatewayActionView()">
+            <option value="month_1|30|7500">شهر واحد (30 يوم) — 7,500 د.ع</option>
+            <option value="month_3|90|20000">3 أشهر (90 يوم) — 20,000 د.ع</option>
+            <option value="year_1|365|70000">سنة كاملة (365 يوم) — 70,000 د.ع</option>
+          </select>
+        </div>
+
+        <label style="display:block; font-size:0.86rem; font-weight:700; color:var(--text-main);">
+          اضغط على صورة وسيلة الدفع للانتقال مباشرة لإجراءات الدفع:
+        </label>
+
+        <div class="gateway-thumbs-row">
+          <button type="button" id="gwBtnZaincash" class="gateway-img-btn" onclick="selectGatewayAndProceed('zaincash')">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='20' fill='%23062e22'/%3E%3Ccircle cx='48' cy='48' r='28' fill='none' stroke='%2310b981' stroke-width='7'/%3E%3Ctext x='48' y='55' text-anchor='middle' fill='%23ffffff' font-size='22' font-weight='bold'%3EZC%3C/text%3E%3C/svg%3E" alt="زين كاش" />
+            <span style="color:var(--accent-green);">زين كاش</span>
+          </button>
+
+          <button type="button" id="gwBtnMastercard" class="gateway-img-btn" onclick="selectGatewayAndProceed('mastercard')">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='20' fill='%230b1d3a'/%3E%3Ccircle cx='38' cy='48' r='20' fill='%23ef4444' fill-opacity='0.9'/%3E%3Ccircle cx='58' cy='48' r='20' fill='%23f59e0b' fill-opacity='0.9'/%3E%3C/svg%3E" alt="ماستر كارد" />
+            <span style="color:var(--accent-blue);">ماستر كارد</span>
+          </button>
+
+          <button type="button" id="gwBtnSuperkey" class="gateway-img-btn" onclick="selectGatewayAndProceed('superkey')">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='20' fill='%232b1c05'/%3E%3Crect x='22' y='26' width='52' height='44' rx='8' fill='none' stroke='%23f59e0b' stroke-width='6'/%3E%3Ctext x='48' y='54' text-anchor='middle' fill='%23f59e0b' font-size='18' font-weight='bold'%3EKEY%3C/text%3E%3C/svg%3E" alt="سوبر كي" />
+            <span style="color:var(--accent-gold);">سوبر كي</span>
+          </button>
+        </div>
+
+        <div id="gatewayActionPanel" class="gateway-action-box hidden">
+          <div style="font-weight:800; color:var(--accent-gold);" id="selectedGatewayHeading">—</div>
+          <div id="selectedGatewayDetails" style="margin-top:6px; color:var(--text-main); line-height:1.6;"></div>
+          <div style="margin-top:8px; font-size:0.8rem; color:var(--text-muted);">
+            رقم الطلب: <strong id="orderIdDisplay" style="color:var(--accent-gold);">—</strong> | الحالة: <strong id="orderStatusDisplay" style="color:var(--accent-blue);">pending</strong>
+          </div>
+          <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-green btn-sm" onclick="notifyWebhookForCurrentOrder()">✅ تأكيد الدفع وتفعيل الاشتراك</button>
+            <button type="button" class="btn btn-blue btn-sm" onclick="openGatewayExternalApp()">📲 فتح إجراءات الدفع</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <button type="button" class="btn btn-green" onclick="requestSubscriptionRenewal()">
+          📲 إرسال إشعار طلب تفعيل / تجديد الاشتراك إلى الإدارة (07700040083)
+        </button>
+        <button type="button" class="btn btn-blue" style="margin-bottom: 0;" onclick="openWhatsappFeedback()">
+          💬 تواصل معنا / أرسل ملاحظاتك وأفكارك لتطوير البرنامج
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      addDoc,
+      collection,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAbRuZeqkG9BMcQHENjk3RlgIf5mOpiEic",
+      authDomain: "auoob-4364f.firebaseapp.com",
+      databaseURL: "https://auoob-4364f.firebaseio.com",
+      projectId: "auoob-4364f",
+      storageBucket: "auoob-4364f.appspot.com",
+      messagingSenderId: "116147586102",
+      appId: "1:116147586102:web:ab778e1f2f6247040d8497"
+    };
+
+    const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const PAYMENT_WEBHOOK_URL = "https://daftar-webhook.vercel.app/api/payment-webhook";
+    const ADMIN_SUBSCRIPTION_WHATSAPP = "9647700040083";
+
+    let activeShopId = null;
+    let activeShopData = null;
+    let activePaymentGateway = null;
+    let lastCreatedOrderId = null;
+    let alertTimer = null;
+
+    const GATEWAY_CONFIG = {
+      zaincash: {
+        btnId: "gwBtnZaincash",
+        title: "إجراءات الدفع عبر زين كاش (Zain Cash)",
+        accountCode: "+9647700040083",
+        stepsText: "حوّل المبلغ المطلوب إلى محفظة زين كاش (+9647700040083) ثم اضغط «تأكيد الدفع وتفعيل الاشتراك»."
+      },
+      mastercard: {
+        btnId: "gwBtnMastercard",
+        title: "إجراءات الدفع عبر ماستر كارد (Mastercard)",
+        accountCode: "5556960152185908",
+        stepsText: "نفّذ التحويل إلى بطاقة ماستر كارد (5556960152185908) ثم اضغط «تأكيد الدفع وتفعيل الاشتراك»."
+      },
+      superkey: {
+        btnId: "gwBtnSuperkey",
+        title: "إجراءات الدفع عبر سوبر كي (SuperKey)",
+        accountCode: "7118455562",
+        stepsText: "حوّل المبلغ إلى حساب سوبر كي (7118455562) ثم اضغط «تأكيد الدفع وتفعيل الاشتراك»."
+      }
+    };
+
+    function showSubAlert(msg) {
+      const box = document.getElementById("subAlertBox");
+      if (!box) return;
+      if (alertTimer) clearTimeout(alertTimer);
+      box.textContent = msg;
+      box.style.display = "block";
+      alertTimer = setTimeout(() => {
+        box.style.display = "none";
+      }, 1800);
+    }
+
+    function getSelectedPlanData() {
+      const raw = document.getElementById("subPlanSelect").value || "month_1|30|7500";
+      const [planId, daysStr, amountStr] = raw.split("|");
+      return {
+        planId,
+        days: Number(daysStr || 30),
+        amount: Number(amountStr || 7500)
+      };
+    }
+
+    window.syncGatewayActionView = () => {
+      if (!activePaymentGateway || !GATEWAY_CONFIG[activePaymentGateway]) return;
+      const cfg = GATEWAY_CONFIG[activePaymentGateway];
+      const plan = getSelectedPlanData();
+      document.getElementById("selectedGatewayHeading").textContent = cfg.title;
+      document.getElementById("selectedGatewayDetails").innerHTML =
+        `المبلغ المطلوب: <b>${plan.amount.toLocaleString()} د.ع</b> (${plan.days} يوم)<br>` +
+        `الحساب / الرقم: <code style="color:var(--accent-green);">${cfg.accountCode}</code><br>${cfg.stepsText}`;
+    };
+
+    window.selectGatewayAndProceed = async (gateway) => {
+      if (!GATEWAY_CONFIG[gateway]) return;
+      if (!activeShopId) {
+        showSubAlert("يرجى تسجيل الدخول أولاً من الواجهة الرئيسية.");
+        return;
+      }
+
+      activePaymentGateway = gateway;
+      Object.values(GATEWAY_CONFIG).forEach((item) => {
+        const btn = document.getElementById(item.btnId);
+        if (btn) btn.classList.toggle("active", item.btnId === GATEWAY_CONFIG[gateway].btnId);
+      });
+
+      const plan = getSelectedPlanData();
+      document.getElementById("gatewayActionPanel").classList.remove("hidden");
+      window.syncGatewayActionView();
+
+      try {
+        const orderRef = await addDoc(collection(db, "payment_orders"), {
+          shopId: activeShopId,
+          serialId: (activeShopData && activeShopData.serialId) || "",
+          shopName: (activeShopData && activeShopData.shopName) || "",
+          planId: plan.planId,
+          days: plan.days,
+          amount: plan.amount,
+          gateway,
+          status: "pending",
+          createdAt: serverTimestamp()
+        });
+
+        lastCreatedOrderId = orderRef.id;
+        document.getElementById("orderIdDisplay").textContent = orderRef.id;
+        document.getElementById("orderStatusDisplay").textContent = "pending";
+        showSubAlert("تم فتح إجراءات الدفع وإنشاء الطلب.");
+      } catch (err) {
+        showSubAlert(`تعذر إنشاء الطلب: ${(err && err.message) || "خطأ"}`);
+      }
+    };
+
+    window.openGatewayExternalApp = () => {
+      if (!activePaymentGateway) return;
+      const cfg = GATEWAY_CONFIG[activePaymentGateway];
+      const plan = getSelectedPlanData();
+      const msg = encodeURIComponent(
+        `طلب دفع اشتراك (${(activeShopData && activeShopData.shopName) || activeShopId})\nالوسيلة: ${cfg.title}\nالحساب: ${cfg.accountCode}\nالمدة: ${plan.days} يوم\nالمبلغ: ${plan.amount.toLocaleString()} د.ع${lastCreatedOrderId ? `\nرقم الطلب: ${lastCreatedOrderId}` : ""}`
+      );
+      window.open(`https://wa.me/${ADMIN_SUBSCRIPTION_WHATSAPP}?text=${msg}`, "_blank");
+    };
+
+    window.notifyWebhookForCurrentOrder = async () => {
+      if (!lastCreatedOrderId) {
+        showSubAlert("اضغط على صورة وسيلة الدفع أولاً.");
+        return;
+      }
+
+      try {
+        const res = await fetch(PAYMENT_WEBHOOK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            orderId: lastCreatedOrderId,
+            shopId: activeShopId
+          })
+        });
+
+        if (res.ok) {
+          document.getElementById("orderStatusDisplay").textContent = "paid / active";
+          showSubAlert("تم تأكيد الدفع وتفعيل الاشتراك.");
+        } else {
+          showSubAlert(`تم تسجيل الطلب (رمز السيرفر: ${res.status}).`);
+        }
+      } catch (_) {
+        showSubAlert("تعذر الاتصال بالسيرفر حالياً، الطلب محفوظ.");
+      }
+    };
+
+    window.requestSubscriptionRenewal = async () => {
+      if (!activeShopId) {
+        showSubAlert("يرجى تسجيل الدخول أولاً.");
+        return;
+      }
+      const shopName = (activeShopData && activeShopData.shopName) || activeShopId;
+      const serialId = (activeShopData && activeShopData.serialId) || "—";
+      const wa = (activeShopData && activeShopData.ownerWhatsapp) || "—";
+      const msg = encodeURIComponent(
+        `السلام عليكم فريق عمل دفتر الديون،\nأطلب تفعيل / تجديد الاشتراك الشهري للمحل:\n• اسم المحل: ${shopName}\n• الرقم المرجعي التسلسلي: ${serialId}\n• رقم هاتف المحل: +${wa}`
+      );
+      window.open(`https://wa.me/${ADMIN_SUBSCRIPTION_WHATSAPP}?text=${msg}`, "_blank");
+    };
+
+    window.openWhatsappFeedback = () => {
+      const shopName = (activeShopData && activeShopData.shopName) || "غير محدد";
+      const serialId = (activeShopData && activeShopData.serialId) || "غير محدد";
+      const msg = encodeURIComponent(
+        `السلام عليكم فريق عمل دفتر الديون،\nأحب أشارككم ملاحظاتي وأفكاري لتطوير البرنامج:\n• المحل: ${shopName}\n• الرقم المرجعي: ${serialId}\n• ملاحظتي / فكرتي: `
+      );
+      window.open(`https://wa.me/${ADMIN_SUBSCRIPTION_WHATSAPP}?text=${msg}`, "_blank");
+    };
+
+    window.goBackToDashboard = () => {
+      if (window.history.length > 1) {
+        window.history.back();
+      } else {
+        window.location.href = "./index.html";
+      }
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) return;
+      activeShopId = user.uid;
+      try {
+        const snap = await getDoc(doc(db, "shops", user.uid));
+        if (snap.exists()) {
+          activeShopData = snap.data();
+        }
+      } catch (_) {}
+    });
+  </script>
+</body>
+</html>
