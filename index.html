@@ -57,6 +57,40 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
+    /* شاشة بداية فتح التطبيق */
+    #splashScreenOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 4000;
+      background: #050505;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 20px;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    #splashScreenOverlay.hide-splash {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #splashScreenOverlay img {
+      width: min(260px, 72vw);
+      height: min(260px, 72vw);
+      object-fit: cover;
+      border-radius: 28px;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
+    }
+    #splashScreenOverlay .splash-label {
+      color: var(--accent-gold);
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
     .container {
       max-width: 980px;
       margin: 0 auto;
@@ -510,6 +544,12 @@
   </style>
 </head>
 <body>
+
+  <!-- شاشة بداية فتح التطبيق بالصورة المتحركة -->
+  <div id="splashScreenOverlay" onclick="dismissSplashScreen()">
+    <img src="./splash.gif" alt="دفتر الديون" onerror="dismissSplashScreen()" />
+    <div class="splash-label">دفتر الديون</div>
+  </div>
 
 <div class="container">
   <div id="globalAlert" class="alert" onclick="this.style.display='none'"></div>
@@ -1076,6 +1116,22 @@
     where,
     serverTimestamp
   } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  let splashDismissed = false;
+  window.dismissSplashScreen = () => {
+    if (splashDismissed) return;
+    splashDismissed = true;
+    const splash = document.getElementById("splashScreenOverlay");
+    if (!splash) return;
+    splash.classList.add("hide-splash");
+    setTimeout(() => {
+      splash.remove();
+    }, 380);
+  };
+
+  setTimeout(() => {
+    window.dismissSplashScreen();
+  }, 2200);
 
   const firebaseConfig = {
     apiKey: "AIzaSyAbRuZeqkG9BMcQHENjk3RlgIf5mOpiEic",
