@@ -17,7 +17,6 @@
       --accent-blue: #3b82f6;
       --accent-gold: #f59e0b;
       --accent-red: #ef4444;
-      --accent-fb: #1877f2;
     }
 
     * { box-sizing: border-box; font-family: 'Cairo', 'Noto Sans Arabic', sans-serif; }
@@ -31,25 +30,25 @@
     .container {
       max-width: 980px;
       margin: 0 auto;
-      padding: 16px;
+      padding: 14px;
     }
 
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border-color);
       border-radius: 14px;
-      padding: 20px;
-      margin-bottom: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
     }
 
-    h1, h2, h3, h4 { margin: 0 0 12px 0; }
-    p { margin: 0 0 10px 0; color: var(--text-muted); font-size: 0.92rem; }
+    h1, h2, h3, h4 { margin: 0 0 10px 0; }
+    p { margin: 0 0 8px 0; color: var(--text-muted); font-size: 0.9rem; }
 
-    .input-group { margin-bottom: 12px; }
+    .input-group { margin-bottom: 10px; }
     .input-group label {
       display: block;
-      margin-bottom: 6px;
-      font-size: 0.9rem;
+      margin-bottom: 5px;
+      font-size: 0.88rem;
       font-weight: 600;
       color: var(--text-main);
     }
@@ -60,11 +59,11 @@
       align-items: center;
     }
     .password-wrap input {
-      padding-left: 44px;
+      padding-left: 42px;
     }
     html[dir="ltr"] .password-wrap input {
       padding-left: 12px;
-      padding-right: 44px;
+      padding-right: 42px;
     }
     .eye-toggle-btn {
       position: absolute;
@@ -72,7 +71,7 @@
       background: none;
       border: none;
       color: var(--text-muted);
-      font-size: 1.05rem;
+      font-size: 1rem;
       cursor: pointer;
       padding: 4px;
       line-height: 1;
@@ -87,12 +86,12 @@
 
     input, select, textarea {
       width: 100%;
-      padding: 12px;
+      padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid var(--border-color);
       background: var(--bg-input);
       color: var(--text-main);
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       outline: none;
     }
     input:focus, select:focus { border-color: var(--accent-blue); }
@@ -101,42 +100,55 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 6px;
       width: 100%;
-      padding: 12px 16px;
+      padding: 10px 14px;
       border: none;
       border-radius: 10px;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       font-weight: 700;
       cursor: pointer;
-      transition: opacity 0.2s;
       color: #fff;
       margin-bottom: 8px;
       text-decoration: none;
+      touch-action: manipulation;
     }
-    .btn:hover { opacity: 0.92; }
+    .btn:active { transform: scale(0.99); }
     .btn-green { background: var(--accent-green); }
     .btn-blue { background: var(--accent-blue); }
-    .btn-fb { background: var(--accent-fb); }
+    .btn-google { background: #1c2029; border: 1px solid #353b48; color: #f5f5f7; }
     .btn-gold { background: var(--accent-gold); color: #000; }
     .btn-red { background: var(--accent-red); }
     .btn-dark { background: #23262d; border: 1px solid var(--border-color); }
-    .btn-sm { width: auto; padding: 7px 12px; font-size: 0.84rem; margin-bottom: 0; }
+    .btn-sm { width: auto; padding: 7px 11px; font-size: 0.82rem; margin-bottom: 0; }
+
+    .action-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .action-row-2 .btn {
+      margin-bottom: 0;
+      padding: 10px 10px;
+      font-size: 0.86rem;
+    }
 
     .tabs {
       display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
+      gap: 6px;
+      margin-bottom: 12px;
       flex-wrap: wrap;
     }
     .tab-btn {
       flex: 1;
-      min-width: 110px;
-      padding: 10px;
+      min-width: 95px;
+      padding: 8px 10px;
       border-radius: 10px;
       border: 1px solid var(--border-color);
       background: var(--bg-input);
       color: var(--text-muted);
+      font-size: 0.86rem;
       font-weight: 700;
       cursor: pointer;
     }
@@ -166,52 +178,50 @@
       z-index: 2000;
       max-width: 440px;
       width: calc(100% - 32px);
-      padding: 16px 18px;
+      padding: 15px 18px;
       border-radius: 14px;
-      font-size: 0.94rem;
+      font-size: 0.92rem;
       font-weight: 700;
       display: none;
       word-break: break-word;
       text-align: center;
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      background: rgba(17, 18, 21, 0.78);
+      color: #f5f5f7;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
       cursor: pointer;
     }
     .alert-error {
-      background: rgba(127, 29, 29, 0.72);
+      background: rgba(127, 29, 29, 0.74);
       border: 1px solid rgba(239, 68, 68, 0.85);
       color: #fecaca;
     }
     .alert-success {
-      background: rgba(6, 78, 59, 0.72);
+      background: rgba(6, 78, 59, 0.74);
       border: 1px solid rgba(16, 185, 129, 0.85);
       color: #a7f3d0;
     }
     .alert-info {
-      background: rgba(30, 58, 138, 0.72);
+      background: rgba(30, 58, 138, 0.74);
       border: 1px solid rgba(59, 130, 246, 0.85);
       color: #bfdbfe;
     }
 
-    .lang-bar {
+    /* قائمة منسدلة صغيرة للغة */
+    .auth-top-bar {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 14px;
-      padding: 8px 12px;
-      border-radius: 10px;
+      justify-content: flex-end;
+      margin-bottom: 6px;
+    }
+    .lang-dropdown-select {
+      width: auto;
+      min-width: 112px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
       background: var(--bg-input);
       border: 1px solid var(--border-color);
-      flex-wrap: wrap;
-    }
-    .lang-select {
-      width: auto;
-      min-width: 150px;
-      padding: 6px 10px;
-      font-size: 0.85rem;
-      font-weight: 700;
+      color: var(--text-main);
     }
 
     .grid-2 {
@@ -299,7 +309,7 @@
       font-weight: 700;
       cursor: pointer;
       padding: 4px;
-      font-size: 0.9rem;
+      font-size: 0.86rem;
     }
   </style>
 </head>
@@ -310,19 +320,18 @@
 
   <!-- شاشة المصادقة والدخول -->
   <div id="authSection">
-    <div class="card" style="max-width: 480px; margin: 24px auto;">
-      <div class="lang-bar">
-        <span id="langLabelAuth" style="font-size: 0.85rem; font-weight: 700; color: var(--text-muted);">🌐 اللغة / زمان / Language</span>
-        <select id="languageSelectAuth" class="lang-select" onchange="setAppLanguage(this.value)">
-          <option value="ar">العربية</option>
-          <option value="ckb">کوردی (سۆرانی)</option>
-          <option value="en">English</option>
+    <div class="card" style="max-width: 460px; margin: 12px auto;">
+      <div class="auth-top-bar">
+        <select id="languageSelectAuth" class="lang-dropdown-select" aria-label="Language" onchange="setAppLanguage(this.value)">
+          <option value="ar">🌐 العربية</option>
+          <option value="ckb">🌐 کوردی</option>
+          <option value="en">🌐 English</option>
         </select>
       </div>
 
-      <div style="text-align: center; margin-bottom: 18px;">
-        <h1 id="appTitleText" style="color: var(--accent-gold);">دفتر الديون</h1>
-        <p id="appSubtitleText">المنصة السحابية لإدارة ديون المحلات التجارية بأمان</p>
+      <div style="text-align: center; margin-bottom: 12px;">
+        <h1 id="appTitleText" style="color: var(--accent-gold); margin-bottom: 4px;">دفتر الديون</h1>
+        <p id="appSubtitleText" style="margin-bottom: 0;">المنصة السحابية لإدارة ديون المحلات التجارية بأمان</p>
       </div>
 
       <div id="authTabsBar" class="tabs">
@@ -352,17 +361,16 @@
           </div>
         </div>
 
-        <button type="submit" id="btnSubmitLogin" class="btn btn-green">تسجيل الدخول</button>
+        <div class="action-row-2">
+          <button type="submit" id="btnSubmitLogin" class="btn btn-green">تسجيل الدخول</button>
+          <button type="button" id="quickLoginBtn" class="btn btn-blue" onclick="handleQuickLogin()">⚡ دخول سريع</button>
+        </div>
 
-        <button type="button" id="quickLoginBtn" class="btn btn-blue" onclick="handleQuickLogin()">
-          ⚡ تسجيل الدخول السريع (الحساب المحفوظ)
+        <button type="button" id="googleLoginBtn" class="btn btn-google" onclick="handleGoogleLogin()">
+          G تسجيل الدخول عبر Google
         </button>
 
-        <button type="button" id="fbLoginBtn" class="btn btn-fb" onclick="handleFacebookLogin()">
-          f تسجيل الدخول عبر فيسبوك
-        </button>
-
-        <div style="text-align: center; margin-top: 8px;">
+        <div style="text-align: center; margin-top: 4px;">
           <button type="button" id="btnForgotPassLink" class="link-btn" onclick="switchAuthTab('recover')">نسيت كلمة السر؟ استرداد الحساب</button>
         </div>
       </form>
@@ -471,10 +479,10 @@
         </div>
       </div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-        <select id="languageSelectDash" class="lang-select" onchange="setAppLanguage(this.value)">
-          <option value="ar">العربية</option>
-          <option value="ckb">کوردی (سۆرانی)</option>
-          <option value="en">English</option>
+        <select id="languageSelectDash" class="lang-dropdown-select" aria-label="Language" onchange="setAppLanguage(this.value)">
+          <option value="ar">🌐 العربية</option>
+          <option value="ckb">🌐 کوردی</option>
+          <option value="en">🌐 English</option>
         </select>
         <button class="btn btn-dark btn-sm" id="btnRefreshDash" onclick="loadShopData()">🔄 تحديث</button>
         <button class="btn btn-red btn-sm" id="btnLogoutDash" onclick="handleLogout()">خروج</button>
@@ -666,7 +674,7 @@
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
     signInWithPopup,
-    FacebookAuthProvider,
+    GoogleAuthProvider,
     sendEmailVerification,
     sendPasswordResetEmail,
     EmailAuthProvider,
@@ -703,7 +711,7 @@
   const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db = getFirestore(app);
-  const fbProvider = new FacebookAuthProvider();
+  const googleProvider = new GoogleAuthProvider();
 
   const ADMIN_SUBSCRIPTION_WHATSAPP = "9647700040083";
 
@@ -721,8 +729,8 @@
       email: "البريد الإلكتروني",
       password: "كلمة المرور",
       btnLogin: "تسجيل الدخول",
-      btnQuickLogin: "⚡ تسجيل الدخول السريع (الحساب المحفوظ)",
-      btnFbLogin: "f تسجيل الدخول عبر فيسبوك",
+      btnQuickLogin: "⚡ دخول سريع",
+      btnGoogleLogin: "G تسجيل الدخول عبر Google",
       forgotPass: "نسيت كلمة السر؟ استرداد الحساب",
       regShopName: "اسم المحل التجاري *",
       regOwnerName: "اسم مالك المحل *",
@@ -788,8 +796,8 @@
       email: "ئیمەیڵ",
       password: "وشەی نهێنی",
       btnLogin: "چوونە ژوورەوە",
-      btnQuickLogin: "⚡ چوونە ژوورەوەی خێرا (هەژماری پاشەکەوتکراو)",
-      btnFbLogin: "f چوونە ژوورەوە بە فەیسبووک",
+      btnQuickLogin: "⚡ چوونە ژوورەوەی خێرا",
+      btnGoogleLogin: "G چوونە ژوورەوە بە Google",
       forgotPass: "وشەی نهێنیت لەبیرچووە؟ گەڕاندنەوەی هەژمار",
       regShopName: "ناوی دوکان یان بازاڕ *",
       regOwnerName: "ناوی خاوەنی دوکان *",
@@ -855,8 +863,8 @@
       email: "Email Address",
       password: "Password",
       btnLogin: "Sign In",
-      btnQuickLogin: "⚡ Quick Sign In (Saved Account)",
-      btnFbLogin: "f Continue with Facebook",
+      btnQuickLogin: "⚡ Quick Sign In",
+      btnGoogleLogin: "G Continue with Google",
       forgotPass: "Forgot password? Recover account",
       regShopName: "Shop / Business Name *",
       regOwnerName: "Shop Owner Full Name *",
@@ -960,8 +968,8 @@
     setText("lblLoginEmail", t.email);
     setText("lblLoginPassword", t.password);
     setText("btnSubmitLogin", t.btnLogin);
-    setText("btnQuickLogin", t.btnQuickLogin);
-    setText("btnFbLogin", t.btnFbLogin);
+    setText("quickLoginBtn", t.btnQuickLogin);
+    setText("googleLoginBtn", t.btnGoogleLogin);
     setText("btnForgotPassLink", t.forgotPass);
 
     setText("lblRegShopName", t.regShopName);
@@ -1108,9 +1116,9 @@
     }
   };
 
-  window.handleFacebookLogin = async () => {
+  window.handleGoogleLogin = async () => {
     try {
-      const result = await signInWithPopup(auth, fbProvider);
+      const result = await signInWithPopup(auth, googleProvider);
       const user = result.user;
       const shopRef = doc(db, "shops", user.uid);
       const shopSnap = await getDoc(shopRef);
@@ -1136,9 +1144,12 @@
           email: user.email || ""
         });
       }
-      showAlert("تم تسجيل الدخول عبر فيسبوك بنجاح.", "success");
+      if (user.email) {
+        localStorage.setItem("df_saved_email", user.email);
+      }
+      showAlert("تم تسجيل الدخول عبر Google بنجاح.", "success");
     } catch (err) {
-      showAlert(translateFirebaseError(err, "تعذر تسجيل الدخول عبر فيسبوك"), "error");
+      showAlert(translateFirebaseError(err, "تعذر تسجيل الدخول عبر Google"), "error");
     }
   };
 
