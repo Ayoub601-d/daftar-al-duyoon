@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>دفتر الديون - النظام السحابي لإدارة ديون المحلات</title>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-main: #050505;
@@ -20,7 +20,7 @@
       --accent-fb: #1877f2;
     }
 
-    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+    * { box-sizing: border-box; font-family: 'Cairo', 'Noto Sans Arabic', sans-serif; }
     body {
       margin: 0;
       background-color: var(--bg-main);
@@ -62,6 +62,10 @@
     .password-wrap input {
       padding-left: 44px;
     }
+    html[dir="ltr"] .password-wrap input {
+      padding-left: 12px;
+      padding-right: 44px;
+    }
     .eye-toggle-btn {
       position: absolute;
       left: 10px;
@@ -72,6 +76,10 @@
       cursor: pointer;
       padding: 4px;
       line-height: 1;
+    }
+    html[dir="ltr"] .eye-toggle-btn {
+      left: auto;
+      right: 10px;
     }
     .eye-toggle-btn:hover {
       color: var(--text-main);
@@ -149,18 +157,62 @@
     .badge-green { background: rgba(16, 185, 129, 0.15); color: var(--accent-green); border: 1px solid rgba(16, 185, 129, 0.4); }
     .badge-blue { background: rgba(59, 130, 246, 0.15); color: var(--accent-blue); border: 1px solid rgba(59, 130, 246, 0.4); }
 
+    /* رسالة تنبيه شفافة في منتصف الشاشة */
     .alert {
-      padding: 12px;
-      border-radius: 10px;
-      margin-bottom: 14px;
-      font-size: 0.9rem;
-      font-weight: 600;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 2000;
+      max-width: 440px;
+      width: calc(100% - 32px);
+      padding: 16px 18px;
+      border-radius: 14px;
+      font-size: 0.94rem;
+      font-weight: 700;
       display: none;
       word-break: break-word;
+      text-align: center;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
     }
-    .alert-error { background: rgba(239, 68, 68, 0.15); border: 1px solid var(--accent-red); color: #fca5a5; }
-    .alert-success { background: rgba(16, 185, 129, 0.15); border: 1px solid var(--accent-green); color: #6ee7b7; }
-    .alert-info { background: rgba(59, 130, 246, 0.15); border: 1px solid var(--accent-blue); color: #93c5fd; }
+    .alert-error {
+      background: rgba(127, 29, 29, 0.72);
+      border: 1px solid rgba(239, 68, 68, 0.85);
+      color: #fecaca;
+    }
+    .alert-success {
+      background: rgba(6, 78, 59, 0.72);
+      border: 1px solid rgba(16, 185, 129, 0.85);
+      color: #a7f3d0;
+    }
+    .alert-info {
+      background: rgba(30, 58, 138, 0.72);
+      border: 1px solid rgba(59, 130, 246, 0.85);
+      color: #bfdbfe;
+    }
+
+    .lang-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      flex-wrap: wrap;
+    }
+    .lang-select {
+      width: auto;
+      min-width: 150px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
 
     .grid-2 {
       display: grid;
@@ -254,14 +306,23 @@
 <body>
 
 <div class="container">
-  <div id="globalAlert" class="alert"></div>
+  <div id="globalAlert" class="alert" onclick="this.style.display='none'"></div>
 
   <!-- شاشة المصادقة والدخول -->
   <div id="authSection">
     <div class="card" style="max-width: 480px; margin: 24px auto;">
+      <div class="lang-bar">
+        <span id="langLabelAuth" style="font-size: 0.85rem; font-weight: 700; color: var(--text-muted);">🌐 اللغة / زمان / Language</span>
+        <select id="languageSelectAuth" class="lang-select" onchange="setAppLanguage(this.value)">
+          <option value="ar">العربية</option>
+          <option value="ckb">کوردی (سۆرانی)</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+
       <div style="text-align: center; margin-bottom: 18px;">
-        <h1 style="color: var(--accent-gold);">دفتر الديون</h1>
-        <p>المنصة السحابية لإدارة ديون المحلات التجارية بأمان</p>
+        <h1 id="appTitleText" style="color: var(--accent-gold);">دفتر الديون</h1>
+        <p id="appSubtitleText">المنصة السحابية لإدارة ديون المحلات التجارية بأمان</p>
       </div>
 
       <div id="authTabsBar" class="tabs">
@@ -273,25 +334,25 @@
       <!-- 1. تسجيل الدخول -->
       <form id="loginForm" onsubmit="handleLogin(event)">
         <div class="input-group">
-          <label>نوع الدخول</label>
+          <label id="lblLoginRole">نوع الدخول</label>
           <select id="loginRoleType">
-            <option value="owner">مالك المحل (حساب رئيسي)</option>
-            <option value="accountant">محاسب المحل (صلاحيات مقيدة)</option>
+            <option value="owner" id="optRoleOwner">مالك المحل (حساب رئيسي)</option>
+            <option value="accountant" id="optRoleAccountant">محاسب المحل (صلاحيات مقيدة)</option>
           </select>
         </div>
         <div class="input-group">
-          <label>البريد الإلكتروني</label>
+          <label id="lblLoginEmail">البريد الإلكتروني</label>
           <input type="email" id="loginEmail" required placeholder="example@email.com" />
         </div>
         <div class="input-group">
-          <label>كلمة المرور</label>
+          <label id="lblLoginPassword">كلمة المرور</label>
           <div class="password-wrap">
             <input type="password" id="loginPassword" required placeholder="••••••••" />
             <button type="button" class="eye-toggle-btn" onclick="togglePasswordVisibility('loginPassword', this)" aria-label="إظهار أو إخفاء كلمة المرور">👁️</button>
           </div>
         </div>
 
-        <button type="submit" class="btn btn-green">تسجيل الدخول</button>
+        <button type="submit" id="btnSubmitLogin" class="btn btn-green">تسجيل الدخول</button>
 
         <button type="button" id="quickLoginBtn" class="btn btn-blue" onclick="handleQuickLogin()">
           ⚡ تسجيل الدخول السريع (الحساب المحفوظ)
@@ -302,36 +363,36 @@
         </button>
 
         <div style="text-align: center; margin-top: 8px;">
-          <button type="button" class="link-btn" onclick="switchAuthTab('recover')">نسيت كلمة السر؟ استرداد الحساب</button>
+          <button type="button" id="btnForgotPassLink" class="link-btn" onclick="switchAuthTab('recover')">نسيت كلمة السر؟ استرداد الحساب</button>
         </div>
       </form>
 
       <!-- 2. إنشاء حساب محل جديد -->
       <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
         <div class="input-group">
-          <label>اسم المحل التجاري *</label>
+          <label id="lblRegShopName">اسم المحل التجاري *</label>
           <input type="text" id="regShopName" required placeholder="مثال: أسواق البركة" />
         </div>
         <div class="input-group">
-          <label>اسم مالك المحل *</label>
+          <label id="lblRegOwnerName">اسم مالك المحل *</label>
           <input type="text" id="regOwnerName" required placeholder="الاسم الكامل" />
         </div>
         <div class="input-group">
-          <label>رقم واتساب مالك المحل (إجباري للتحقق والاسترداد) *</label>
+          <label id="lblRegWhatsapp">رقم واتساب مالك المحل (إجباري للتحقق والاسترداد) *</label>
           <input type="tel" id="regWhatsapp" required placeholder="077XXXXXXXX" />
         </div>
         <div class="input-group">
-          <label>البريد الإلكتروني الرسمي *</label>
+          <label id="lblRegEmail">البريد الإلكتروني الرسمي *</label>
           <input type="email" id="regEmail" required placeholder="owner@email.com" />
         </div>
         <div class="input-group">
-          <label>كلمة المرور (6 أحرف أو أرقام على الأقل) *</label>
+          <label id="lblRegPassword">كلمة المرور (6 أحرف أو أرقام على الأقل) *</label>
           <div class="password-wrap">
             <input type="password" id="regPassword" minlength="6" required placeholder="••••••••" />
             <button type="button" class="eye-toggle-btn" onclick="togglePasswordVisibility('regPassword', this)" aria-label="إظهار أو إخفاء كلمة المرور">👁️</button>
           </div>
         </div>
-        <button type="submit" class="btn btn-green">إنشاء حساب المحل وإرسال رمز التحقق</button>
+        <button type="submit" id="btnSubmitRegister" class="btn btn-green">إنشاء حساب المحل وإرسال رمز التحقق</button>
       </form>
 
       <!-- 3. شاشة كتابة وتأكيد رمز التحقق -->
@@ -360,7 +421,7 @@
 
       <!-- 4. استرداد الحساب الثلاثي -->
       <div id="recoverBox" class="hidden">
-        <p style="color: var(--text-main); font-weight: 600;">اختر وسيلة استرداد حسابك (تُرسل بيانات الاسترداد لصاحب المحل نفسه):</p>
+        <p id="lblRecoverHint" style="color: var(--text-main); font-weight: 600;">اختر وسيلة استرداد حسابك (تُرسل بيانات الاسترداد لصاحب المحل نفسه):</p>
         <div class="tabs">
           <button type="button" class="tab-btn active" id="recTabEmail" onclick="switchRecoverMode('email')">عبر الإيميل</button>
           <button type="button" class="tab-btn" id="recTabWa" onclick="switchRecoverMode('whatsapp')">عبر رقم الواتساب المسجل</button>
@@ -369,30 +430,30 @@
 
         <form id="recoverEmailForm" onsubmit="handleRecoverByEmail(event)">
           <div class="input-group">
-            <label>البريد الإلكتروني المسجل للمحل</label>
+            <label id="lblRecEmail">البريد الإلكتروني المسجل للمحل</label>
             <input type="email" id="recEmailInput" required placeholder="owner@email.com" />
           </div>
-          <button type="submit" class="btn btn-blue">إرسال رابط إعادة تعيين كلمة السر للإيميل</button>
+          <button type="submit" id="btnRecEmail" class="btn btn-blue">إرسال رابط إعادة تعيين كلمة السر للإيميل</button>
         </form>
 
         <form id="recoverWaForm" class="hidden" onsubmit="handleRecoverByWhatsapp(event)">
           <div class="input-group">
-            <label>رقم واتساب صاحب المحل المسجل</label>
+            <label id="lblRecWa">رقم واتساب صاحب المحل المسجل</label>
             <input type="tel" id="recWaInput" required placeholder="077XXXXXXXX" />
           </div>
-          <button type="submit" class="btn btn-green">إرسال رمز الاسترداد إلى رقم واتساب صاحب المحل</button>
+          <button type="submit" id="btnRecWa" class="btn btn-green">إرسال رمز الاسترداد إلى رقم واتساب صاحب المحل</button>
         </form>
 
         <form id="recoverIdForm" class="hidden" onsubmit="handleRecoverBySerialId(event)">
           <div class="input-group">
-            <label>الرقم التسلسلي للمحل (مثال: DF-1234)</label>
+            <label id="lblRecSerial">الرقم التسلسلي للمحل (مثال: DF-1234)</label>
             <input type="text" id="recSerialInput" required placeholder="DF-XXXX" />
           </div>
           <div class="input-group">
-            <label>رقم واتساب صاحب المحل لتأكيد الملكية</label>
+            <label id="lblRecSerialWa">رقم واتساب صاحب المحل لتأكيد الملكية</label>
             <input type="tel" id="recSerialWaInput" required placeholder="077XXXXXXXX" />
           </div>
-          <button type="submit" class="btn btn-gold">التحقق بالرقم التسلسلي وإرسال الاسترداد لصاحب المحل</button>
+          <button type="submit" id="btnRecId" class="btn btn-gold">التحقق بالرقم التسلسلي وإرسال الاسترداد لصاحب المحل</button>
         </form>
       </div>
     </div>
@@ -409,9 +470,14 @@
           <span class="badge badge-green" id="dashSubBadge">فترة تجريبية 30 يوم</span>
         </div>
       </div>
-      <div style="display: flex; gap: 8px;">
-        <button class="btn btn-dark btn-sm" onclick="loadShopData()">🔄 تحديث</button>
-        <button class="btn btn-red btn-sm" onclick="handleLogout()">خروج</button>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+        <select id="languageSelectDash" class="lang-select" onchange="setAppLanguage(this.value)">
+          <option value="ar">العربية</option>
+          <option value="ckb">کوردی (سۆرانی)</option>
+          <option value="en">English</option>
+        </select>
+        <button class="btn btn-dark btn-sm" id="btnRefreshDash" onclick="loadShopData()">🔄 تحديث</button>
+        <button class="btn btn-red btn-sm" id="btnLogoutDash" onclick="handleLogout()">خروج</button>
       </div>
     </div>
 
@@ -427,15 +493,15 @@
 
     <div class="grid-3" style="margin-bottom: 16px;">
       <div class="stat-box">
-        <span style="color: var(--text-muted); font-size: 0.85rem;">المتبقي الكلي على الزبائن</span>
+        <span id="lblStatRemaining" style="color: var(--text-muted); font-size: 0.85rem;">المتبقي الكلي على الزبائن</span>
         <div class="val" id="totalDebtsVal" style="color: var(--accent-red);">0 د.ع</div>
       </div>
       <div class="stat-box">
-        <span style="color: var(--text-muted); font-size: 0.85rem;">إجمالي الديون والمسدد</span>
+        <span id="lblStatDebtPaid" style="color: var(--text-muted); font-size: 0.85rem;">إجمالي الديون والمسدد</span>
         <div class="val" id="totalPaidAndIssuedVal" style="color: var(--accent-green); font-size: 1rem;">دين: 0 | مسدد: 0</div>
       </div>
       <div class="stat-box">
-        <span style="color: var(--text-muted); font-size: 0.85rem;">عدد الزبائن</span>
+        <span id="lblStatCustomers" style="color: var(--text-muted); font-size: 0.85rem;">عدد الزبائن</span>
         <div class="val" id="totalCustomersVal" style="color: var(--accent-blue);">0</div>
       </div>
     </div>
@@ -448,33 +514,33 @@
 
     <div id="dashCustomersTab">
       <div class="card">
-        <h3>➕ إضافة زبون جديد</h3>
+        <h3 id="lblAddCustomerTitle">➕ إضافة زبون جديد</h3>
         <form onsubmit="handleAddCustomer(event)" class="grid-2">
           <div class="input-group" style="margin-bottom:0;">
-            <label>اسم الزبون الثلاثي *</label>
+            <label id="lblCustName">اسم الزبون الثلاثي *</label>
             <input type="text" id="custName" required placeholder="مثال: علي حسين كاظم" />
           </div>
           <div class="input-group" style="margin-bottom:0;">
-            <label>رقم هاتف / واتساب الزبون *</label>
+            <label id="lblCustPhone">رقم هاتف / واتساب الزبون *</label>
             <input type="tel" id="custPhone" required placeholder="077XXXXXXXX" />
           </div>
           <div class="input-group" style="margin-bottom:0;">
-            <label>الدين الافتتاحي (اختياري)</label>
+            <label id="lblCustInitDebt">الدين الافتتاحي (اختياري)</label>
             <input type="number" id="custInitialDebt" min="0" placeholder="0" />
           </div>
           <div class="input-group" style="margin-bottom:0;">
-            <label>الحد الائتماني للزبون (0 = مفتوح)</label>
+            <label id="lblCustLimit">الحد الائتماني للزبون (0 = مفتوح)</label>
             <input type="number" id="custCreditLimit" min="0" placeholder="مثال: 250000" />
           </div>
           <div style="grid-column: 1 / -1;">
-            <button type="submit" class="btn btn-green" style="margin-bottom: 0;">حفظ الزبون</button>
+            <button type="submit" id="btnSaveCustomer" class="btn btn-green" style="margin-bottom: 0;">حفظ الزبون</button>
           </div>
         </form>
       </div>
 
       <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap;">
-          <h3 style="margin: 0;">قائمة الزبائن</h3>
+          <h3 id="lblCustomersListTitle" style="margin: 0;">قائمة الزبائن</h3>
           <input type="text" id="searchCustomerInput" oninput="renderCustomers()" placeholder="🔍 بحث باسم الزبون أو رقمه..." style="max-width: 280px;" />
         </div>
         <div id="customersList"></div>
@@ -535,16 +601,16 @@
       <input type="hidden" id="txCustomerId" />
       <input type="hidden" id="txType" />
       <div class="input-group">
-        <label>المبلغ (بالدينار العراقي)</label>
+        <label id="lblTxAmount">المبلغ (بالدينار العراقي)</label>
         <input type="number" id="txAmount" min="250" required placeholder="مثال: 15000" />
       </div>
       <div class="input-group">
-        <label>ملاحظة / تفاصيل المواد</label>
+        <label id="lblTxNote">ملاحظة / تفاصيل المواد</label>
         <input type="text" id="txNote" placeholder="مثال: مسواك منزلي" />
       </div>
       <div style="display: flex; gap: 8px;">
-        <button type="submit" class="btn btn-green">تأكيد العملية</button>
-        <button type="button" class="btn btn-dark" onclick="closeModal('txModal')">إلغاء</button>
+        <button type="submit" id="btnConfirmTx" class="btn btn-green">تأكيد العملية</button>
+        <button type="button" id="btnCancelTx" class="btn btn-dark" onclick="closeModal('txModal')">إلغاء</button>
       </div>
     </form>
   </div>
@@ -641,6 +707,316 @@
 
   const ADMIN_SUBSCRIPTION_WHATSAPP = "9647700040083";
 
+  const I18N = {
+    ar: {
+      dir: "rtl",
+      title: "دفتر الديون",
+      subtitle: "المنصة السحابية لإدارة ديون المحلات التجارية بأمان",
+      tabLogin: "تسجيل الدخول",
+      tabRegister: "فتح حساب محل",
+      tabRecover: "استرداد الحساب",
+      loginRole: "نوع الدخول",
+      roleOwner: "مالك المحل (حساب رئيسي)",
+      roleAccountant: "محاسب المحل (صلاحيات مقيدة)",
+      email: "البريد الإلكتروني",
+      password: "كلمة المرور",
+      btnLogin: "تسجيل الدخول",
+      btnQuickLogin: "⚡ تسجيل الدخول السريع (الحساب المحفوظ)",
+      btnFbLogin: "f تسجيل الدخول عبر فيسبوك",
+      forgotPass: "نسيت كلمة السر؟ استرداد الحساب",
+      regShopName: "اسم المحل التجاري *",
+      regOwnerName: "اسم مالك المحل *",
+      regWhatsapp: "رقم واتساب مالك المحل (إجباري للتحقق والاسترداد) *",
+      regEmail: "البريد الإلكتروني الرسمي *",
+      regPassword: "كلمة المرور (6 أحرف أو أرقام على الأقل) *",
+      btnRegister: "إنشاء حساب المحل وإرسال رمز التحقق",
+      recoverHint: "اختر وسيلة استرداد حسابك (تُرسل بيانات الاسترداد لصاحب المحل نفسه):",
+      recEmailTab: "عبر الإيميل",
+      recWaTab: "عبر رقم الواتساب المسجل",
+      recIdTab: "بالرقم التسلسلي (ID)",
+      recEmailLabel: "البريد الإلكتروني المسجل للمحل",
+      btnRecEmail: "إرسال رابط إعادة تعيين كلمة السر للإيميل",
+      recWaLabel: "رقم واتساب صاحب المحل المسجل",
+      btnRecWa: "إرسال رمز الاسترداد إلى رقم واتساب صاحب المحل",
+      recSerialLabel: "الرقم التسلسلي للمحل (مثال: DF-1234)",
+      recSerialWaLabel: "رقم واتساب صاحب المحل لتأكيد الملكية",
+      btnRecId: "التحقق بالرقم التسلسلي وإرسال الاسترداد لصاحب المحل",
+      statRemaining: "المتبقي الكلي على الزبائن",
+      statDebtPaid: "إجمالي الديون والمسدد",
+      statCustomers: "عدد الزبائن",
+      navCustomers: "الزبائن والديون",
+      navSub: "الاشتراك والتجديد",
+      navSettings: "إدارة المحاسبين والحساب",
+      addCustomerTitle: "➕ إضافة زبون جديد",
+      custName: "اسم الزبون الثلاثي *",
+      custPhone: "رقم هاتف / واتساب الزبون *",
+      custInitDebt: "الدين الافتتاحي (اختياري)",
+      custLimit: "الحد الائتماني للزبون (0 = مفتوح)",
+      btnSaveCustomer: "حفظ الزبون",
+      customersListTitle: "قائمة الزبائن",
+      searchPlaceholder: "🔍 بحث باسم الزبون أو رقمه...",
+      totalDebtLabel: "إجمالي الدين",
+      paidLabel: "المسدد",
+      remainingLabel: "المتبقي",
+      limitLabel: "الحد الائتماني",
+      unlimited: "مفتوح",
+      overLimitBadge: "تجاوز الحد الائتماني",
+      addDebtBtn: "+ تسجيل دين",
+      payBtn: "- تسديد دفعة",
+      waReminderBtn: "📲 تذكير واتساب",
+      deleteBtn: "🗑️ حذف",
+      refreshBtn: "🔄 تحديث",
+      logoutBtn: "خروج",
+      txAmount: "المبلغ (بالدينار العراقي)",
+      txNote: "ملاحظة / تفاصيل المواد",
+      confirmBtn: "تأكيد العملية",
+      cancelBtn: "إلغاء",
+      currency: "د.ع",
+      debtPrefix: "دين",
+      paidPrefix: "مسدد"
+    },
+    ckb: {
+      dir: "rtl",
+      title: "دەفتەری قەرزەکان",
+      subtitle: "پلاتفۆرمی هەوری بۆ بەڕێوەبردنی قەرزی دوکان و بازاڕەکان بە سەلامەتی",
+      tabLogin: "چوونە ژوورەوە",
+      tabRegister: "کردنەوەی هەژماری دوکان",
+      tabRecover: "گەڕاندنەوەی هەژمار",
+      loginRole: "جۆری چوونە ژوورەوە",
+      roleOwner: "خاوەنی دوکان (هەژماری سەرەکی)",
+      roleAccountant: "ژمێریاری دوکان (دەسەڵاتی سنووردار)",
+      email: "ئیمەیڵ",
+      password: "وشەی نهێنی",
+      btnLogin: "چوونە ژوورەوە",
+      btnQuickLogin: "⚡ چوونە ژوورەوەی خێرا (هەژماری پاشەکەوتکراو)",
+      btnFbLogin: "f چوونە ژوورەوە بە فەیسبووک",
+      forgotPass: "وشەی نهێنیت لەبیرچووە؟ گەڕاندنەوەی هەژمار",
+      regShopName: "ناوی دوکان یان بازاڕ *",
+      regOwnerName: "ناوی خاوەنی دوکان *",
+      regWhatsapp: "ژمارەی وەتساپی خاوەنی دوکان (پێویستە بۆ پشتڕاستکردنەوە) *",
+      regEmail: "ئیمەیڵی فەرمی *",
+      regPassword: "وشەی نهێنی (لانیکەم ٦ پیت یان ژمارە) *",
+      btnRegister: "دروستکردنی هەژمار و ناردنی کۆد",
+      recoverHint: "ڕێگای گەڕاندنەوەی هەژمارەکەت هەڵبژێرە (زانیارییەکان بۆ خاوەنی دوکان دەنێردرێن):",
+      recEmailTab: "بە ئیمەیڵ",
+      recWaTab: "بە ژمارەی وەتساپی تۆمارکراو",
+      recIdTab: "بە ژمارەی زنجیرەیی (ID)",
+      recEmailLabel: "ئیمەیڵی تۆمارکراوی دوکان",
+      btnRecEmail: "ناردنی بەستەری نوێکردنەوەی وشەی نهێنی بۆ ئیمەیڵ",
+      recWaLabel: "ژمارەی وەتساپی تۆمارکراوی خاوەنی دوکان",
+      btnRecWa: "ناردنی کۆدی گەڕاندنەوە بۆ وەتساپی خاوەنی دوکان",
+      recSerialLabel: "ژمارەی زنجیرەیی دوکان (نموونە: DF-1234)",
+      recSerialWaLabel: "ژمارەی وەتساپی خاوەنی دوکان بۆ دڵنیابوونەوە",
+      btnRecId: "پشتڕاستکردنەوە بە ID و ناردن بۆ وەتساپ",
+      statRemaining: "کۆی ماوەی قەرز لەسەر کڕیاران",
+      statDebtPaid: "کۆی قەرز و پارەی دراو",
+      statCustomers: "ژمارەی کڕیاران",
+      navCustomers: "کڕیاران و قەرزەکان",
+      navSub: "بەشداری و نوێکردنەوە",
+      navSettings: "بەڕێوەبردنی ژمێریار و هەژمار",
+      addCustomerTitle: "➕ زیادکردنی کڕیاری نوێ",
+      custName: "ناوی سیانی کڕیار *",
+      custPhone: "ژمارەی مۆبایل / وەتساپی کڕیار *",
+      custInitDebt: "قەرزی سەرەتایی (ئارەزوومەندانە)",
+      custLimit: "سنووری قەرز (٠ = کراوە)",
+      btnSaveCustomer: "پاشەکەوتکردنی کڕیار",
+      customersListTitle: "لیستی کڕیاران",
+      searchPlaceholder: "🔍 گەڕان بە ناو یان ژمارەی کڕیار...",
+      totalDebtLabel: "کۆی قەرز",
+      paidLabel: "پارەی دراو",
+      remainingLabel: "ماوە",
+      limitLabel: "سنووری قەرز",
+      unlimited: "کراوە",
+      overLimitBadge: "تێپەڕاندنی سنووری قەرز",
+      addDebtBtn: "+ تۆمارکردنی قەرز",
+      payBtn: "- وەرگرتنی پارە",
+      waReminderBtn: "📲 وەبیرهێنەرەوەی وەتساپ",
+      deleteBtn: "🗑️ سڕینەوە",
+      refreshBtn: "🔄 نوێکردنەوە",
+      logoutBtn: "دەرچوون",
+      txAmount: "بڕی پارە (بە دیناری عێراقی)",
+      txNote: "تێبینی / وردەکاری شتومەک",
+      confirmBtn: "پشتڕاستکردنەوە",
+      cancelBtn: "پاشگەزبوونەوە",
+      currency: "د.ع",
+      debtPrefix: "قەرز",
+      paidPrefix: "دراو"
+    },
+    en: {
+      dir: "ltr",
+      title: "Debt Ledger",
+      subtitle: "Cloud platform for managing shop customer debts securely",
+      tabLogin: "Sign In",
+      tabRegister: "Open Shop Account",
+      tabRecover: "Recover Account",
+      loginRole: "Login Role",
+      roleOwner: "Shop Owner (Main Account)",
+      roleAccountant: "Shop Accountant (Restricted)",
+      email: "Email Address",
+      password: "Password",
+      btnLogin: "Sign In",
+      btnQuickLogin: "⚡ Quick Sign In (Saved Account)",
+      btnFbLogin: "f Continue with Facebook",
+      forgotPass: "Forgot password? Recover account",
+      regShopName: "Shop / Business Name *",
+      regOwnerName: "Shop Owner Full Name *",
+      regWhatsapp: "Owner WhatsApp Number (Required for verification) *",
+      regEmail: "Official Email Address *",
+      regPassword: "Password (At least 6 characters) *",
+      btnRegister: "Create Shop Account & Send Code",
+      recoverHint: "Choose a recovery method (recovery details are sent to the shop owner):",
+      recEmailTab: "By Email",
+      recWaTab: "By Registered WhatsApp",
+      recIdTab: "By Serial ID",
+      recEmailLabel: "Registered Shop Email",
+      btnRecEmail: "Send Password Reset Link to Email",
+      recWaLabel: "Registered Owner WhatsApp Number",
+      btnRecWa: "Send Recovery Code to Owner WhatsApp",
+      recSerialLabel: "Shop Serial ID (e.g. DF-1234)",
+      recSerialWaLabel: "Owner WhatsApp Number to Verify",
+      btnRecId: "Verify by Serial ID & Send to Owner WhatsApp",
+      statRemaining: "Total Remaining Balance",
+      statDebtPaid: "Total Issued Debt & Paid",
+      statCustomers: "Customers Count",
+      navCustomers: "Customers & Debts",
+      navSub: "Subscription & Renewal",
+      navSettings: "Accountants & Account",
+      addCustomerTitle: "➕ Add New Customer",
+      custName: "Customer Full Name *",
+      custPhone: "Customer Phone / WhatsApp *",
+      custInitDebt: "Opening Debt (Optional)",
+      custLimit: "Credit Limit (0 = Unlimited)",
+      btnSaveCustomer: "Save Customer",
+      customersListTitle: "Customers List",
+      searchPlaceholder: "🔍 Search by customer name or phone...",
+      totalDebtLabel: "Total Debt",
+      paidLabel: "Paid",
+      remainingLabel: "Remaining",
+      limitLabel: "Credit Limit",
+      unlimited: "Unlimited",
+      overLimitBadge: "Credit Limit Exceeded",
+      addDebtBtn: "+ Add Debt",
+      payBtn: "- Record Payment",
+      waReminderBtn: "📲 WhatsApp Reminder",
+      deleteBtn: "🗑️ Delete",
+      refreshBtn: "🔄 Refresh",
+      logoutBtn: "Logout",
+      txAmount: "Amount (IQD)",
+      txNote: "Note / Items Details",
+      confirmBtn: "Confirm",
+      cancelBtn: "Cancel",
+      currency: "IQD",
+      debtPrefix: "Debt",
+      paidPrefix: "Paid"
+    }
+  };
+
+  function detectDeviceLanguage() {
+    const saved = localStorage.getItem("df_lang");
+    if (saved && I18N[saved]) return saved;
+
+    const candidates = Array.isArray(navigator.languages) && navigator.languages.length
+      ? navigator.languages
+      : [navigator.language || "ar"];
+
+    for (const rawLang of candidates) {
+      const l = String(rawLang || "").toLowerCase();
+      if (l.startsWith("ckb") || l.includes("ku") || l.includes("sorani")) return "ckb";
+      if (l.startsWith("en")) return "en";
+      if (l.startsWith("ar")) return "ar";
+    }
+    return "ar";
+  }
+
+  let currentLang = detectDeviceLanguage();
+
+  window.setAppLanguage = (lang) => {
+    if (!I18N[lang]) lang = "ar";
+    currentLang = lang;
+    localStorage.setItem("df_lang", lang);
+
+    const t = I18N[lang];
+    document.documentElement.lang = lang === "ckb" ? "ku" : lang;
+    document.documentElement.dir = t.dir;
+
+    const selAuth = document.getElementById("languageSelectAuth");
+    const selDash = document.getElementById("languageSelectDash");
+    if (selAuth) selAuth.value = lang;
+    if (selDash) selDash.value = lang;
+
+    const setText = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    };
+
+    setText("appTitleText", t.title);
+    setText("appSubtitleText", t.subtitle);
+    setText("tabLoginBtn", t.tabLogin);
+    setText("tabRegisterBtn", t.tabRegister);
+    setText("tabRecoverBtn", t.tabRecover);
+    setText("lblLoginRole", t.loginRole);
+    setText("optRoleOwner", t.roleOwner);
+    setText("optRoleAccountant", t.roleAccountant);
+    setText("lblLoginEmail", t.email);
+    setText("lblLoginPassword", t.password);
+    setText("btnSubmitLogin", t.btnLogin);
+    setText("btnQuickLogin", t.btnQuickLogin);
+    setText("btnFbLogin", t.btnFbLogin);
+    setText("btnForgotPassLink", t.forgotPass);
+
+    setText("lblRegShopName", t.regShopName);
+    setText("lblRegOwnerName", t.regOwnerName);
+    setText("lblRegWhatsapp", t.regWhatsapp);
+    setText("lblRegEmail", t.regEmail);
+    setText("lblRegPassword", t.regPassword);
+    setText("btnSubmitRegister", t.btnRegister);
+
+    setText("lblRecoverHint", t.recoverHint);
+    setText("recTabEmail", t.recEmailTab);
+    setText("recTabWa", t.recWaTab);
+    setText("recTabId", t.recIdTab);
+    setText("lblRecEmail", t.recEmailLabel);
+    setText("btnRecEmail", t.btnRecEmail);
+    setText("lblRecWa", t.recWaLabel);
+    setText("btnRecWa", t.btnRecWa);
+    setText("lblRecSerial", t.recSerialLabel);
+    setText("lblRecSerialWa", t.recSerialWaLabel);
+    setText("btnRecId", t.btnRecId);
+
+    setText("lblStatRemaining", t.statRemaining);
+    setText("lblStatDebtPaid", t.statDebtPaid);
+    setText("lblStatCustomers", t.statCustomers);
+    setText("navCustomersBtn", t.navCustomers);
+    setText("navSubBtn", t.navSub);
+    setText("navSettingsBtn", t.navSettings);
+
+    setText("lblAddCustomerTitle", t.addCustomerTitle);
+    setText("lblCustName", t.custName);
+    setText("lblCustPhone", t.custPhone);
+    setText("lblCustInitDebt", t.custInitDebt);
+    setText("lblCustLimit", t.custLimit);
+    setText("btnSaveCustomer", t.btnSaveCustomer);
+    setText("lblCustomersListTitle", t.customersListTitle);
+
+    const searchInput = document.getElementById("searchCustomerInput");
+    if (searchInput) searchInput.placeholder = t.searchPlaceholder;
+
+    setText("btnRefreshDash", t.refreshBtn);
+    setText("btnLogoutDash", t.logoutBtn);
+    setText("lblTxAmount", t.txAmount);
+    setText("lblTxNote", t.txNote);
+    setText("btnConfirmTx", t.confirmBtn);
+    setText("btnCancelTx", t.cancelBtn);
+
+    if (currentShopData) {
+      document.getElementById("dashRoleBadge").textContent =
+        currentUserRole === "owner" ? t.roleOwner : t.roleAccountant;
+    }
+    if (currentShopId) {
+      renderCustomers();
+    }
+  };
+
   let currentShopId = null;
   let currentShopData = null;
   let currentUserRole = "owner";
@@ -690,12 +1066,14 @@
     return `${fallbackPrefix} [${code || "error"}]: ${rawMsg}`;
   }
 
+  let alertTimer = null;
   window.showAlert = (msg, type = "info") => {
     const el = document.getElementById("globalAlert");
     el.className = `alert alert-${type}`;
     el.textContent = msg;
     el.style.display = "block";
-    setTimeout(() => { el.style.display = "none"; }, 8000);
+    if (alertTimer) clearTimeout(alertTimer);
+    alertTimer = setTimeout(() => { el.style.display = "none"; }, 8000);
   };
 
   window.switchAuthTab = (tab) => {
@@ -845,7 +1223,7 @@
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = "إنشاء حساب المحل وإرسال رمز التحقق";
+        setAppLanguage(currentLang);
       }
     }
   };
@@ -1052,9 +1430,10 @@
       }
 
       currentShopData = shopSnap.data();
+      const t = I18N[currentLang] || I18N.ar;
       document.getElementById("dashShopName").textContent = currentShopData.shopName;
       document.getElementById("dashSerialBadge").textContent = currentShopData.serialId;
-      document.getElementById("dashRoleBadge").textContent = currentUserRole === "owner" ? "مالك المحل" : "محاسب (صلاحيات مقيدة)";
+      document.getElementById("dashRoleBadge").textContent = currentUserRole === "owner" ? t.roleOwner : t.roleAccountant;
 
       if (!user.emailVerified && currentUserRole === "owner") {
         document.getElementById("verifyBanner").classList.remove("hidden");
@@ -1112,6 +1491,7 @@
   };
 
   window.renderCustomers = () => {
+    const t = I18N[currentLang] || I18N.ar;
     const listEl = document.getElementById("customersList");
     const term = (document.getElementById("searchCustomerInput").value || "").trim().toLowerCase();
     const filtered = customersCache.filter(c =>
@@ -1130,8 +1510,8 @@
       totalPaidAll += paid;
     });
 
-    document.getElementById("totalDebtsVal").textContent = `${totalBalance.toLocaleString()} د.ع`;
-    document.getElementById("totalPaidAndIssuedVal").textContent = `دين: ${totalIssuedDebt.toLocaleString()} | مسدد: ${totalPaidAll.toLocaleString()}`;
+    document.getElementById("totalDebtsVal").textContent = `${totalBalance.toLocaleString()} ${t.currency}`;
+    document.getElementById("totalPaidAndIssuedVal").textContent = `${t.debtPrefix}: ${totalIssuedDebt.toLocaleString()} | ${t.paidPrefix}: ${totalPaidAll.toLocaleString()}`;
     document.getElementById("totalCustomersVal").textContent = customersCache.length;
 
     if (filtered.length === 0) {
@@ -1144,27 +1524,27 @@
       const totalDebt = Number(c.totalDebt !== undefined ? c.totalDebt : balance);
       const totalPaid = Number(c.totalPaid || 0);
       const creditLimit = Number(c.creditLimit || 0);
-      const limitText = creditLimit > 0 ? `${creditLimit.toLocaleString()} د.ع` : "مفتوح";
+      const limitText = creditLimit > 0 ? `${creditLimit.toLocaleString()} ${t.currency}` : t.unlimited;
       const overLimit = creditLimit > 0 && balance > creditLimit;
 
       return `
       <div class="customer-item">
         <div style="flex: 1; min-width: 240px;">
           <strong style="font-size:1.05rem;">${c.name}</strong>
-          ${overLimit ? `<span class="badge" style="background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid var(--accent-red); margin-right:6px;">تجاوز الحد الائتماني</span>` : ""}
+          ${overLimit ? `<span class="badge" style="background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid var(--accent-red); margin-right:6px;">${t.overLimitBadge}</span>` : ""}
           <div style="color:var(--text-muted); font-size:0.85rem; margin-top:2px;">📞 ${c.phone}</div>
           <div class="cust-breakdown">
-            <span>إجمالي الدين: <b style="color:var(--text-main);">${totalDebt.toLocaleString()} د.ع</b></span>
-            <span>المسدد: <b style="color:var(--accent-green);">${totalPaid.toLocaleString()} د.ع</b></span>
-            <span>المتبقي: <b style="color:${balance > 0 ? 'var(--accent-red)' : 'var(--accent-green)'};">${balance.toLocaleString()} د.ع</b></span>
-            <span>الحد الائتماني: <b style="color:var(--accent-gold);">${limitText}</b></span>
+            <span>${t.totalDebtLabel}: <b style="color:var(--text-main);">${totalDebt.toLocaleString()} ${t.currency}</b></span>
+            <span>${t.paidLabel}: <b style="color:var(--accent-green);">${totalPaid.toLocaleString()} ${t.currency}</b></span>
+            <span>${t.remainingLabel}: <b style="color:${balance > 0 ? 'var(--accent-red)' : 'var(--accent-green)'};">${balance.toLocaleString()} ${t.currency}</b></span>
+            <span>${t.limitLabel}: <b style="color:var(--accent-gold);">${limitText}</b></span>
           </div>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="btn btn-red btn-sm" onclick="openTxModal('${c.id}', '${c.name}', 'debt')">+ تسجيل دين</button>
-          <button class="btn btn-green btn-sm" onclick="openTxModal('${c.id}', '${c.name}', 'pay')">- تسديد دفعة</button>
-          <button class="btn btn-blue btn-sm" onclick="sendWhatsappToCustomer('${c.id}')">📲 تذكير واتساب</button>
-          ${currentUserRole === "owner" ? `<button class="btn btn-dark btn-sm" onclick="openDeleteCustomerModal('${c.id}', '${c.name}')">🗑️ حذف</button>` : ""}
+          <button class="btn btn-red btn-sm" onclick="openTxModal('${c.id}', '${c.name}', 'debt')">${t.addDebtBtn}</button>
+          <button class="btn btn-green btn-sm" onclick="openTxModal('${c.id}', '${c.name}', 'pay')">${t.payBtn}</button>
+          <button class="btn btn-blue btn-sm" onclick="sendWhatsappToCustomer('${c.id}')">${t.waReminderBtn}</button>
+          ${currentUserRole === "owner" ? `<button class="btn btn-dark btn-sm" onclick="openDeleteCustomerModal('${c.id}', '${c.name}')">${t.deleteBtn}</button>` : ""}
         </div>
       </div>
     `;
@@ -1390,6 +1770,8 @@
   window.handleLogout = async () => {
     await signOut(auth);
   };
+
+  setAppLanguage(currentLang);
 
   onAuthStateChanged(auth, async (user) => {
     if (user) {
