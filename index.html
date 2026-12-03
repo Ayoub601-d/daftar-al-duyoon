@@ -17,6 +17,23 @@
       --accent-blue: #3b82f6;
       --accent-gold: #f59e0b;
       --accent-red: #ef4444;
+      --drawer-bg: #101216;
+      --modal-backdrop-bg: rgba(0, 0, 0, 0.82);
+    }
+
+    html[data-theme="light"] {
+      --bg-main: #f3f4f6;
+      --bg-card: #ffffff;
+      --bg-input: #f9fafb;
+      --border-color: #d1d5db;
+      --text-main: #111827;
+      --text-muted: #4b5563;
+      --accent-green: #059669;
+      --accent-blue: #2563eb;
+      --accent-gold: #d97706;
+      --accent-red: #dc2626;
+      --drawer-bg: #ffffff;
+      --modal-backdrop-bg: rgba(17, 24, 39, 0.55);
     }
 
     * { box-sizing: border-box; font-family: 'Cairo', 'Noto Sans Arabic', sans-serif; }
@@ -25,6 +42,7 @@
       background-color: var(--bg-main);
       color: var(--text-main);
       min-height: 100vh;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     .container {
@@ -94,6 +112,31 @@
     }
     input:focus, select:focus { border-color: var(--accent-blue); }
 
+    input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+      accent-color: var(--accent-green);
+      cursor: pointer;
+    }
+
+    .terms-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .terms-check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
     .btn {
       display: inline-flex;
       align-items: center;
@@ -115,9 +158,14 @@
     .btn-green { background: var(--accent-green); }
     .btn-blue { background: var(--accent-blue); }
     .btn-google { background: #1c2029; border: 1px solid #353b48; color: #f5f5f7; }
+    html[data-theme="light"] .btn-google {
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      color: #111827;
+    }
     .btn-gold { background: var(--accent-gold); color: #000; }
     .btn-red { background: var(--accent-red); }
-    .btn-dark { background: #23262d; border: 1px solid var(--border-color); }
+    .btn-dark { background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border-color); }
     .btn-sm { width: auto; padding: 7px 11px; font-size: 0.82rem; margin-bottom: 0; }
 
     .action-row-2 {
@@ -134,7 +182,7 @@
 
     .launcher-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
       gap: 10px;
       margin-bottom: 14px;
     }
@@ -144,22 +192,22 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 16px 12px;
+      padding: 15px 12px;
       border-radius: 12px;
       border: 1px solid var(--border-color);
       background: var(--bg-card);
       color: var(--text-main);
       font-weight: 700;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       cursor: pointer;
       touch-action: manipulation;
     }
     .launcher-btn.active {
       border-color: var(--accent-blue);
       background: rgba(59, 130, 246, 0.14);
-      color: #93c5fd;
+      color: var(--accent-blue);
     }
-    .launcher-btn .ico { font-size: 1.35rem; }
+    .launcher-btn .ico { font-size: 1.3rem; }
 
     .subpage-header {
       display: flex;
@@ -212,7 +260,7 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      z-index: 2000;
+      z-index: 2500;
       max-width: 440px;
       width: calc(100% - 32px);
       padding: 15px 18px;
@@ -222,24 +270,26 @@
       display: none;
       word-break: break-word;
       text-align: center;
-      background: rgba(17, 18, 21, 0.78);
+      background: rgba(17, 18, 21, 0.82);
       color: #f5f5f7;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
       cursor: pointer;
     }
     .alert-error {
-      background: rgba(127, 29, 29, 0.74);
-      border: 1px solid rgba(239, 68, 68, 0.85);
+      background: rgba(127, 29, 29, 0.78);
+      border: 1px solid rgba(239, 68, 68, 0.88);
       color: #fecaca;
     }
     .alert-success {
-      background: rgba(6, 78, 59, 0.74);
-      border: 1px solid rgba(16, 185, 129, 0.85);
+      background: rgba(6, 78, 59, 0.78);
+      border: 1px solid rgba(16, 185, 129, 0.88);
       color: #a7f3d0;
     }
     .alert-info {
-      background: rgba(30, 58, 138, 0.74);
-      border: 1px solid rgba(59, 130, 246, 0.85);
+      background: rgba(30, 58, 138, 0.78);
+      border: 1px solid rgba(59, 130, 246, 0.88);
       color: #bfdbfe;
     }
 
@@ -302,7 +352,7 @@
       font-size: 0.85rem;
     }
     .cust-breakdown span {
-      background: #111215;
+      background: var(--bg-card);
       border: 1px solid var(--border-color);
       padding: 6px 10px;
       border-radius: 8px;
@@ -311,7 +361,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.82);
+      background: var(--modal-backdrop-bg);
       display: none;
       align-items: center;
       justify-content: center;
@@ -325,6 +375,53 @@
       max-width: 480px;
       width: 100%;
       padding: 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    /* القائمة الجانبية للثلاث خطوط */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      z-index: 1500;
+    }
+    .drawer-panel {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: 295px;
+      max-width: 85vw;
+      background: var(--drawer-bg);
+      border: 1px solid var(--border-color);
+      padding: 18px;
+      overflow-y: auto;
+      z-index: 1501;
+      transition: transform 0.22s ease;
+    }
+    html[dir="rtl"] .drawer-panel {
+      right: 0;
+      transform: translateX(100%);
+    }
+    html[dir="rtl"] .drawer-backdrop.open .drawer-panel {
+      transform: translateX(0);
+    }
+    html[dir="ltr"] .drawer-panel {
+      left: 0;
+      transform: translateX(-100%);
+    }
+    html[dir="ltr"] .drawer-backdrop.open .drawer-panel {
+      transform: translateX(0);
+    }
+
+    .drawer-info-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 0.86rem;
     }
 
     .hidden { display: none !important; }
@@ -332,11 +429,22 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
       gap: 10px;
       margin-bottom: 14px;
       padding-bottom: 12px;
       border-bottom: 1px solid var(--border-color);
+    }
+    .header-right-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .hamburger-btn {
+      width: auto;
+      padding: 8px 12px;
+      font-size: 1.1rem;
+      line-height: 1;
+      margin-bottom: 0;
     }
     .link-btn {
       background: none;
@@ -436,6 +544,17 @@
             <button type="button" class="eye-toggle-btn" onclick="togglePasswordVisibility('regPassword', this)" aria-label="إظهار أو إخفاء كلمة المرور">👁️</button>
           </div>
         </div>
+
+        <div class="terms-box">
+          <div id="disclaimerTextBox" style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.55;">
+            إخلاء مسؤولية: تطبيق دفتر الديون يقدم خدمة رقمية لحفظ وتنظيم السجلات المالية للمحل فقط، ولا يُعد وسيطاً بين المحل والزبون أو جهة تحصيل، ولا نتحمل أي مسؤولية قانونية أو مالية في حال امتناع أو تأخر أي زبون عن تسديد الدين.
+          </div>
+          <label class="terms-check-row">
+            <input type="checkbox" id="regAcceptTerms" required />
+            <span id="lblAcceptTerms">أوافق على شروط الاستخدام وإخلاء المسؤولية</span>
+          </label>
+        </div>
+
         <button type="submit" id="btnSubmitRegister" class="btn btn-green">إنشاء حساب المحل وإرسال رمز التحقق</button>
       </form>
 
@@ -446,7 +565,7 @@
           تم إرسال رمز التحقق (6 أرقام) إلى رقم الواتساب ورابط التفعيل إلى البريد الإلكتروني من <b>فريق عمل دفتر الديون</b>.
         </p>
 
-        <div style="padding: 10px 12px; border-radius: 8px; background: #111215; border: 1px dashed var(--accent-gold); margin-bottom: 12px; font-size: 0.88rem;">
+        <div style="padding: 10px 12px; border-radius: 8px; background: var(--bg-card); border: 1px dashed var(--accent-gold); margin-bottom: 12px; font-size: 0.88rem;">
           رمز التحقق المولّد: <strong id="generatedOtpPreview" style="color: var(--accent-green); font-size: 1.05rem;">------</strong>
           <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
             <a id="openWhatsappOtpLink" href="#" target="_blank" rel="noopener" class="btn btn-green btn-sm">📲 فتح واتساب لإرسال الرمز</a>
@@ -507,22 +626,41 @@
   <div id="dashboardSection" class="hidden">
     <div class="header-bar">
       <div>
-        <h2 id="dashShopName" style="margin-bottom: 4px;">اسم المحل</h2>
-        <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
-          <span class="badge badge-gold" id="dashSerialBadge">DF-0000</span>
-          <span class="badge badge-blue" id="dashRoleBadge">المالك</span>
-          <span class="badge badge-green" id="dashSubBadge">فترة تجريبية 30 يوم</span>
+        <h2 id="dashShopName" style="margin-bottom: 2px;">اسم المحل</h2>
+        <span class="badge badge-green" id="dashSubBadge">فترة تجريبية 30 يوم</span>
+      </div>
+
+      <div class="header-right-actions">
+        <button type="button" class="btn btn-dark btn-sm" id="btnTogglePrivacy" onclick="toggleAmountsPrivacy()" title="إخفاء أو إظهار المبالغ">🔒 إخفاء المبالغ</button>
+        <button type="button" class="btn btn-dark hamburger-btn" onclick="openNavDrawer()" aria-label="القائمة">☰</button>
+      </div>
+    </div>
+
+    <!-- القائمة الجانبية المنزلقة -->
+    <div id="navDrawerBackdrop" class="drawer-backdrop" onclick="handleDrawerBackdropClick(event)">
+      <aside class="drawer-panel">
+        <div class="subpage-header" style="margin-bottom: 12px; padding-bottom: 8px;">
+          <h3 id="drawerTitleText" style="margin: 0;">القائمة</h3>
+          <button type="button" class="btn btn-dark btn-sm" onclick="closeNavDrawer()">✕</button>
         </div>
-      </div>
-      <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
-        <select id="languageSelectDash" class="lang-dropdown-select" aria-label="Language" onchange="setAppLanguage(this.value)">
-          <option value="ar">🌐 العربية</option>
-          <option value="ckb">🌐 کوردی</option>
-          <option value="en">🌐 English</option>
-        </select>
-        <button class="btn btn-dark btn-sm" id="btnRefreshDash" onclick="loadShopData()">🔄 تحديث</button>
-        <button class="btn btn-red btn-sm" id="btnLogoutDash" onclick="handleLogout()">خروج</button>
-      </div>
+
+        <div class="drawer-info-box">
+          <div><span id="drawerSerialLabel" style="color: var(--text-muted);">الرقم المرجعي:</span> <strong id="dashSerialBadge" style="color: var(--accent-gold);">DF-0000</strong></div>
+          <div style="margin-top: 6px;"><span id="drawerRoleLabel" style="color: var(--text-muted);">الصفة:</span> <strong id="dashRoleBadge" style="color: var(--accent-blue);">مالك المحل (حساب رئيسي)</strong></div>
+        </div>
+
+        <div class="input-group">
+          <label id="drawerLangLabel">اللغة / زمان / Language</label>
+          <select id="languageSelectDash" class="lang-dropdown-select" style="width: 100%;" aria-label="Language" onchange="setAppLanguage(this.value)">
+            <option value="ar">🌐 العربية</option>
+            <option value="ckb">🌐 کوردی</option>
+            <option value="en">🌐 English</option>
+          </select>
+        </div>
+
+        <button type="button" class="btn btn-dark" id="btnRefreshDash" onclick="closeNavDrawer(); loadShopData();">🔄 تحديث</button>
+        <button type="button" class="btn btn-red" id="btnLogoutDash" onclick="closeNavDrawer(); handleLogout();">خروج</button>
+      </aside>
     </div>
 
     <div id="verifyBanner" class="card hidden" style="border-color: var(--accent-gold);">
@@ -539,11 +677,11 @@
     <div class="grid-3" style="margin-bottom: 14px;">
       <div class="stat-box">
         <span id="lblStatRemaining" style="color: var(--text-muted); font-size: 0.84rem;">المتبقي الكلي على الزبائن</span>
-        <div class="val" id="totalDebtsVal" style="color: var(--accent-red);">0 د.ع</div>
+        <div class="val" id="totalDebtsVal" style="color: var(--accent-red);">••••••••</div>
       </div>
       <div class="stat-box">
         <span id="lblStatDebtPaid" style="color: var(--text-muted); font-size: 0.84rem;">إجمالي الديون والمسدد</span>
-        <div class="val" id="totalPaidAndIssuedVal" style="color: var(--accent-green); font-size: 0.98rem;">دين: 0 | مسدد: 0</div>
+        <div class="val" id="totalPaidAndIssuedVal" style="color: var(--accent-green); font-size: 0.98rem;">••••••••</div>
       </div>
       <div class="stat-box">
         <span id="lblStatCustomers" style="color: var(--text-muted); font-size: 0.84rem;">عدد الزبائن</span>
@@ -565,7 +703,12 @@
 
       <button type="button" class="launcher-btn owner-only" id="btnOpenAccountantPage" onclick="openDashSubpage('accountant')">
         <span class="ico">👤</span>
-        <span id="lblLauncherAccountant">المحاسبين والإعدادات</span>
+        <span id="lblLauncherAccountant">المحاسبين</span>
+      </button>
+
+      <button type="button" class="launcher-btn" id="btnOpenAppSettingsPage" onclick="openDashSubpage('appSettings')">
+        <span class="ico">⚙️</span>
+        <span id="lblLauncherAppSettings">إعدادات التطبيق</span>
       </button>
 
       <button type="button" class="launcher-btn" id="btnOpenSubPage" onclick="openDashSubpage('subscription')">
@@ -629,7 +772,6 @@
       </div>
 
       <div id="detailCustOverLimitWrap" style="margin-bottom: 10px;"></div>
-
       <div id="detailCustBreakdown" class="cust-breakdown" style="margin-bottom: 14px;"></div>
 
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -640,7 +782,7 @@
       </div>
     </div>
 
-    <!-- صفحة فرعية 4: المحاسبين والإعدادات -->
+    <!-- صفحة فرعية 4: المحاسبين وحذف المحل -->
     <div id="pageAccountantSettings" class="hidden owner-only">
       <div class="card">
         <div class="subpage-header">
@@ -667,7 +809,75 @@
       </div>
     </div>
 
-    <!-- صفحة فرعية 5: الاشتراك والتجديد -->
+    <!-- صفحة فرعية 5: إعدادات التطبيق (الثيم + تغيير الهاتف/الإيميل بتحقق مشدد) -->
+    <div id="pageAppSettings" class="hidden">
+      <div class="card">
+        <div class="subpage-header">
+          <h3 id="lblAppSettingsTitle" style="margin: 0;">⚙️ إعدادات التطبيق</h3>
+          <button type="button" class="btn btn-dark btn-sm" onclick="openDashSubpage('customersList')">📋 قائمة الزبائن</button>
+        </div>
+
+        <div class="input-group">
+          <label id="lblThemeSelect">المظهر / الثيم (ليلي، نهاري، أو تلقائي)</label>
+          <select id="themeModeSelect" onchange="setThemeMode(this.value)">
+            <option value="dark" id="optThemeDark">🌙 الوضع الليلي (داكن)</option>
+            <option value="light" id="optThemeLight">☀️ الوضع النهاري (فاتح)</option>
+            <option value="auto" id="optThemeAuto">🔄 تلقائي حسب الجهاز</option>
+          </select>
+        </div>
+
+        <div class="input-group" style="margin-bottom: 0;">
+          <label id="lblPrivacyToggleLabel">خصوصية المبالغ المالية</label>
+          <button type="button" class="btn btn-dark" id="btnTogglePrivacyInSettings" onclick="toggleAmountsPrivacy()">🔒 إخفاء المبالغ</button>
+        </div>
+      </div>
+
+      <div id="ownerContactSecurityCard" class="card owner-only" style="border-color: var(--accent-gold);">
+        <h3 id="lblContactChangeTitle" style="color: var(--accent-gold);">🛡️ تغيير رقم الواتساب أو البريد الإلكتروني (تحقق مشدد)</h3>
+        <p id="lblContactChangeDesc">لحماية حسابك من الفقدان أو التغيير غير المصرح به، يتطلب تغيير الرقم أو البريد كلمة المرور الحالية ورمز تحقق من 6 أرقام.</p>
+
+        <div class="drawer-info-box">
+          <div><span id="lblCurrentWa">رقم الواتساب الحالي:</span> <strong id="currentOwnerWaDisplay">—</strong></div>
+          <div style="margin-top: 4px;"><span id="lblCurrentEmail">البريد الحالي:</span> <strong id="currentOwnerEmailDisplay">—</strong></div>
+        </div>
+
+        <form id="contactChangeRequestForm" onsubmit="handleRequestContactChange(event)">
+          <div class="grid-2">
+            <div class="input-group" style="margin-bottom: 0;">
+              <label id="lblNewWa">رقم الواتساب الجديد</label>
+              <input type="tel" id="newOwnerWaInput" placeholder="077XXXXXXXX" />
+            </div>
+            <div class="input-group" style="margin-bottom: 0;">
+              <label id="lblNewEmail">البريد الإلكتروني الجديد</label>
+              <input type="email" id="newOwnerEmailInput" placeholder="new-owner@email.com" />
+            </div>
+            <div class="input-group" style="margin-bottom: 0;">
+              <label id="lblConfirmCurrentPass">كلمة المرور الحالية *</label>
+              <div class="password-wrap">
+                <input type="password" id="securityCurrentPassword" required placeholder="••••••••" />
+                <button type="button" class="eye-toggle-btn" onclick="togglePasswordVisibility('securityCurrentPassword', this)" aria-label="إظهار أو إخفاء كلمة المرور">👁️</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top: 12px;">
+            <button type="submit" id="btnSendContactOtp" class="btn btn-gold" style="margin-bottom: 0;">🔐 التحقق من كلمة المرور وإرسال رمز التغيير (6 أرقام)</button>
+          </div>
+        </form>
+
+        <div id="contactChangeOtpBox" class="hidden" style="margin-top: 14px; padding: 12px; border-radius: 10px; background: var(--bg-input); border: 1px dashed var(--accent-gold);">
+          <div style="font-size: 0.88rem; margin-bottom: 8px;">
+            رمز التحقق المشدد: <strong id="contactChangeOtpPreview" style="color: var(--accent-green); font-size: 1.05rem;">------</strong>
+          </div>
+          <form onsubmit="handleConfirmContactChange(event)" class="grid-2">
+            <input type="text" id="contactChangeOtpInput" maxlength="6" pattern="[0-9]{6}" required placeholder="اكتب الرمز المكون من 6 أرقام" />
+            <button type="submit" id="btnConfirmContactChange" class="btn btn-green" style="margin-bottom: 0;">تأكيد وتطبيق التغيير</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- صفحة فرعية 6: الاشتراك والتجديد -->
     <div id="pageSubscription" class="card hidden">
       <div class="subpage-header">
         <h3 style="color: var(--accent-gold); margin: 0;">💳 باقات الاشتراك وطرق الدفع</h3>
@@ -767,6 +977,7 @@
     signInWithPopup,
     GoogleAuthProvider,
     sendEmailVerification,
+    verifyBeforeUpdateEmail,
     sendPasswordResetEmail,
     EmailAuthProvider,
     reauthenticateWithCredential,
@@ -828,6 +1039,8 @@
       regWhatsapp: "رقم واتساب مالك المحل (إجباري للتحقق والاسترداد) *",
       regEmail: "البريد الإلكتروني الرسمي *",
       regPassword: "كلمة المرور (6 أحرف أو أرقام على الأقل) *",
+      disclaimerText: "إخلاء مسؤولية: تطبيق دفتر الديون يقدم خدمة رقمية لحفظ وتنظيم السجلات المالية للمحل فقط، ولا يُعد وسيطاً بين المحل والزبون أو جهة تحصيل، ولا نتحمل أي مسؤولية قانونية أو مالية في حال امتناع أو تأخر أي زبون عن تسديد الدين.",
+      acceptTerms: "أوافق على شروط الاستخدام وإخلاء المسؤولية",
       btnRegister: "إنشاء حساب المحل وإرسال رمز التحقق",
       recoverHint: "اختر وسيلة استرداد حسابك (تُرسل بيانات الاسترداد لصاحب المحل نفسه):",
       recEmailTab: "عبر الإيميل",
@@ -840,12 +1053,19 @@
       recSerialLabel: "الرقم التسلسلي للمحل (مثال: DF-1234)",
       recSerialWaLabel: "رقم واتساب صاحب المحل لتأكيد الملكية",
       btnRecId: "التحقق بالرقم التسلسلي وإرسال الاسترداد لصاحب المحل",
+      drawerTitle: "القائمة",
+      drawerSerialLabel: "الرقم المرجعي:",
+      drawerRoleLabel: "الصفة:",
+      drawerLangLabel: "اللغة / زمان / Language",
+      hideAmountsBtn: "🔒 إخفاء المبالغ",
+      showAmountsBtn: "👁️ إظهار المبالغ",
       statRemaining: "المتبقي الكلي على الزبائن",
       statDebtPaid: "إجمالي الديون والمسدد",
       statCustomers: "عدد الزبائن",
       launcherAddCustomer: "إضافة زبون",
       launcherCustomersList: "قائمة الزبائن",
-      launcherAccountant: "المحاسبين والإعدادات",
+      launcherAccountant: "المحاسبين",
+      launcherAppSettings: "إعدادات التطبيق",
       launcherSub: "الاشتراك والتجديد",
       addCustomerTitle: "➕ إضافة زبون جديد",
       custName: "اسم الزبون الثلاثي *",
@@ -874,7 +1094,22 @@
       cancelBtn: "إلغاء",
       currency: "د.ع",
       debtPrefix: "دين",
-      paidPrefix: "مسدد"
+      paidPrefix: "مسدد",
+      appSettingsTitle: "⚙️ إعدادات التطبيق",
+      themeSelectLabel: "المظهر / الثيم (ليلي، نهاري، أو تلقائي)",
+      themeDark: "🌙 الوضع الليلي (داكن)",
+      themeLight: "☀️ الوضع النهاري (فاتح)",
+      themeAuto: "🔄 تلقائي حسب الجهاز",
+      privacyLabel: "خصوصية المبالغ المالية",
+      contactChangeTitle: "🛡️ تغيير رقم الواتساب أو البريد الإلكتروني (تحقق مشدد)",
+      contactChangeDesc: "لحماية حسابك من الفقدان أو التغيير غير المصرح به، يتطلب تغيير الرقم أو البريد كلمة المرور الحالية ورمز تحقق من 6 أرقام.",
+      currentWaLabel: "رقم الواتساب الحالي:",
+      currentEmailLabel: "البريد الحالي:",
+      newWaLabel: "رقم الواتساب الجديد",
+      newEmailLabel: "البريد الإلكتروني الجديد",
+      confirmCurrentPassLabel: "كلمة المرور الحالية *",
+      btnSendContactOtp: "🔐 التحقق من كلمة المرور وإرسال رمز التغيير (6 أرقام)",
+      btnConfirmContactChange: "تأكيد وتطبيق التغيير"
     },
     ckb: {
       dir: "rtl",
@@ -897,6 +1132,8 @@
       regWhatsapp: "ژمارەی وەتساپی خاوەنی دوکان (پێویستە بۆ پشتڕاستکردنەوە) *",
       regEmail: "ئیمەیڵی فەرمی *",
       regPassword: "وشەی نهێنی (لانیکەم ٦ پیت یان ژمارە) *",
+      disclaimerText: "بەرپرسیارێتی نەگرتنە ئەستۆ: ئەپی دەفتەری قەرزەکان تەنها خزمەتگوزارییە بۆ پاراستن و ڕێکخستنی تۆماری دارایی دوکان، و نابێتە نێوەندگیر لە نێوان دوکان و کڕیار، و هیچ بەرپرسیارێتییەک هەڵناگرێت ئەگەر کڕیارێک قەرز نەداتەوە.",
+      acceptTerms: "ڕەزامەندم لەسەر مەرجەکانی بەکارهێنان و نەگرتنە ئەستۆی بەرپرسیارێتی",
       btnRegister: "دروستکردنی هەژمار و ناردنی کۆد",
       recoverHint: "ڕێگای گەڕاندنەوەی هەژمارەکەت هەڵبژێرە (زانیارییەکان بۆ خاوەنی دوکان دەنێردرێن):",
       recEmailTab: "بە ئیمەیڵ",
@@ -909,12 +1146,19 @@
       recSerialLabel: "ژمارەی زنجیرەیی دوکان (نموونە: DF-1234)",
       recSerialWaLabel: "ژمارەی وەتساپی خاوەنی دوکان بۆ دڵنیابوونەوە",
       btnRecId: "پشتڕاستکردنەوە بە ID و ناردن بۆ وەتساپ",
+      drawerTitle: "لیستە",
+      drawerSerialLabel: "ژمارەی مەرجەع:",
+      drawerRoleLabel: "پلە:",
+      drawerLangLabel: "اللغة / زمان / Language",
+      hideAmountsBtn: "🔒 شاردنەوەی بڕەکان",
+      showAmountsBtn: "👁️ پیشاندانی بڕەکان",
       statRemaining: "کۆی ماوەی قەرز لەسەر کڕیاران",
       statDebtPaid: "کۆی قەرز و پارەی دراو",
       statCustomers: "ژمارەی کڕیاران",
       launcherAddCustomer: "زیادکردنی کڕیار",
       launcherCustomersList: "لیستی کڕیاران",
-      launcherAccountant: "ژمێریار و ڕێکخستن",
+      launcherAccountant: "ژمێریاران",
+      launcherAppSettings: "ڕێکخستنی ئەپ",
       launcherSub: "بەشداری و نوێکردنەوە",
       addCustomerTitle: "➕ زیادکردنی کڕیاری نوێ",
       custName: "ناوی سیانی کڕیار *",
@@ -943,7 +1187,22 @@
       cancelBtn: "پاشگەزبوونەوە",
       currency: "د.ع",
       debtPrefix: "قەرز",
-      paidPrefix: "دراو"
+      paidPrefix: "دراو",
+      appSettingsTitle: "⚙️ ڕێکخستنی ئەپ",
+      themeSelectLabel: "شێوازی ڕووکار (شەو، ڕۆژ، یان خۆکار)",
+      themeDark: "🌙 دۆخی شەو (تاریک)",
+      themeLight: "☀️ دۆخی ڕۆژ (ڕووناک)",
+      themeAuto: "🔄 خۆکار بەپێی ئامێر",
+      privacyLabel: "تایبەتمەندی بڕە پارەکان",
+      contactChangeTitle: "🛡️ گۆڕینی ژمارەی وەتساپ یان ئیمەیڵ (پشتڕاستکردنەوەی توند)",
+      contactChangeDesc: "بۆ پاراستنی هەژمارەکەت لە لەدەستدان، گۆڕینی ژمارە یان ئیمەیڵ پێویستی بە وشەی نهێنی ئێستا و کۆدی ٦ ژمارەیی هەیە.",
+      currentWaLabel: "ژمارەی وەتساپی ئێستا:",
+      currentEmailLabel: "ئیمەیڵی ئێستا:",
+      newWaLabel: "ژمارەی وەتساپی نوێ",
+      newEmailLabel: "ئیمەیڵی نوێ",
+      confirmCurrentPassLabel: "وشەی نهێنی ئێستا *",
+      btnSendContactOtp: "🔐 دڵنیابوونەوە لە وشەی نهێنی و ناردنی کۆد (٦ ژمارە)",
+      btnConfirmContactChange: "پشتڕاستکردنەوە و جێبەجێکردن"
     },
     en: {
       dir: "ltr",
@@ -966,6 +1225,8 @@
       regWhatsapp: "Owner WhatsApp Number (Required for verification) *",
       regEmail: "Official Email Address *",
       regPassword: "Password (At least 6 characters) *",
+      disclaimerText: "Disclaimer: Debt Ledger provides a digital service for storing and organizing shop financial records only. We are not an intermediary or collection agency between the shop and customers, and we bear no legal or financial responsibility if any customer refuses or delays debt payment.",
+      acceptTerms: "I agree to the Terms of Use and Disclaimer",
       btnRegister: "Create Shop Account & Send Code",
       recoverHint: "Choose a recovery method (recovery details are sent to the shop owner):",
       recEmailTab: "By Email",
@@ -978,12 +1239,19 @@
       recSerialLabel: "Shop Serial ID (e.g. DF-1234)",
       recSerialWaLabel: "Owner WhatsApp Number to Verify",
       btnRecId: "Verify by Serial ID & Send to Owner WhatsApp",
+      drawerTitle: "Menu",
+      drawerSerialLabel: "Reference ID:",
+      drawerRoleLabel: "Role:",
+      drawerLangLabel: "اللغة / زمان / Language",
+      hideAmountsBtn: "🔒 Hide Amounts",
+      showAmountsBtn: "👁️ Show Amounts",
       statRemaining: "Total Remaining Balance",
       statDebtPaid: "Total Issued Debt & Paid",
       statCustomers: "Customers Count",
       launcherAddCustomer: "Add Customer",
       launcherCustomersList: "Customers List",
-      launcherAccountant: "Accountants & Settings",
+      launcherAccountant: "Accountants",
+      launcherAppSettings: "App Settings",
       launcherSub: "Subscription & Renewal",
       addCustomerTitle: "➕ Add New Customer",
       custName: "Customer Full Name *",
@@ -1012,7 +1280,22 @@
       cancelBtn: "Cancel",
       currency: "IQD",
       debtPrefix: "Debt",
-      paidPrefix: "Paid"
+      paidPrefix: "Paid",
+      appSettingsTitle: "⚙️ App Settings",
+      themeSelectLabel: "Theme Mode (Dark, Light, or Auto)",
+      themeDark: "🌙 Dark Mode",
+      themeLight: "☀️ Light Mode",
+      themeAuto: "🔄 Auto (Device)",
+      privacyLabel: "Financial Amounts Privacy",
+      contactChangeTitle: "🛡️ Change WhatsApp or Email (Strict Verification)",
+      contactChangeDesc: "To protect your account from loss or unauthorized changes, updating your phone or email requires your current password and a 6-digit verification code.",
+      currentWaLabel: "Current WhatsApp:",
+      currentEmailLabel: "Current Email:",
+      newWaLabel: "New WhatsApp Number",
+      newEmailLabel: "New Email Address",
+      confirmCurrentPassLabel: "Current Password *",
+      btnSendContactOtp: "🔐 Verify Password & Send Code (6 Digits)",
+      btnConfirmContactChange: "Confirm & Apply Change"
     }
   };
 
@@ -1034,6 +1317,71 @@
   }
 
   let currentLang = detectDeviceLanguage();
+  let hideAmounts = localStorage.getItem("df_hide_amounts") !== "false";
+  let currentThemeMode = localStorage.getItem("df_theme_mode") || "dark";
+
+  function applyResolvedTheme(mode) {
+    let resolved = mode;
+    if (mode === "auto") {
+      resolved = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    }
+    document.documentElement.setAttribute("data-theme", resolved);
+  }
+
+  window.setThemeMode = (mode) => {
+    currentThemeMode = ["dark", "light", "auto"].includes(mode) ? mode : "dark";
+    localStorage.setItem("df_theme_mode", currentThemeMode);
+    const sel = document.getElementById("themeModeSelect");
+    if (sel) sel.value = currentThemeMode;
+    applyResolvedTheme(currentThemeMode);
+  };
+
+  if (window.matchMedia) {
+    window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
+      if (currentThemeMode === "auto") applyResolvedTheme("auto");
+    });
+  }
+
+  function formatMoneyValue(numVal, suffix = "") {
+    if (hideAmounts) return "••••••••";
+    return `${Number(numVal || 0).toLocaleString()}${suffix ? " " + suffix : ""}`;
+  }
+
+  function updatePrivacyButtonsText() {
+    const t = I18N[currentLang] || I18N.ar;
+    const label = hideAmounts ? t.showAmountsBtn : t.hideAmountsBtn;
+    const topBtn = document.getElementById("btnTogglePrivacy");
+    const settingsBtn = document.getElementById("btnTogglePrivacyInSettings");
+    if (topBtn) topBtn.textContent = label;
+    if (settingsBtn) settingsBtn.textContent = label;
+  }
+
+  window.toggleAmountsPrivacy = () => {
+    hideAmounts = !hideAmounts;
+    localStorage.setItem("df_hide_amounts", String(hideAmounts));
+    updatePrivacyButtonsText();
+    if (currentShopId) {
+      renderCustomers();
+      if (selectedCustomerId) openCustomerDetailPage(selectedCustomerId);
+    }
+  };
+
+  window.openNavDrawer = () => {
+    document.getElementById("navDrawerBackdrop").classList.add("open");
+    document.getElementById("navDrawerBackdrop").style.display = "block";
+  };
+
+  window.closeNavDrawer = () => {
+    const backdrop = document.getElementById("navDrawerBackdrop");
+    backdrop.classList.remove("open");
+    backdrop.style.display = "none";
+  };
+
+  window.handleDrawerBackdropClick = (e) => {
+    if (e.target && e.target.id === "navDrawerBackdrop") {
+      closeNavDrawer();
+    }
+  };
 
   window.setAppLanguage = (lang) => {
     if (!I18N[lang]) lang = "ar";
@@ -1074,6 +1422,8 @@
     setText("lblRegWhatsapp", t.regWhatsapp);
     setText("lblRegEmail", t.regEmail);
     setText("lblRegPassword", t.regPassword);
+    setText("disclaimerTextBox", t.disclaimerText);
+    setText("lblAcceptTerms", t.acceptTerms);
     setText("btnSubmitRegister", t.btnRegister);
 
     setText("lblRecoverHint", t.recoverHint);
@@ -1088,6 +1438,11 @@
     setText("lblRecSerialWa", t.recSerialWaLabel);
     setText("btnRecId", t.btnRecId);
 
+    setText("drawerTitleText", t.drawerTitle);
+    setText("drawerSerialLabel", t.drawerSerialLabel);
+    setText("drawerRoleLabel", t.drawerRoleLabel);
+    setText("drawerLangLabel", t.drawerLangLabel);
+
     setText("lblStatRemaining", t.statRemaining);
     setText("lblStatDebtPaid", t.statDebtPaid);
     setText("lblStatCustomers", t.statCustomers);
@@ -1095,6 +1450,7 @@
     setText("lblLauncherAddCustomer", t.launcherAddCustomer);
     setText("lblLauncherCustomersList", t.launcherCustomersList);
     setText("lblLauncherAccountant", t.launcherAccountant);
+    setText("lblLauncherAppSettings", t.launcherAppSettings);
     setText("lblLauncherSub", t.launcherSub);
 
     setText("lblAddCustomerTitle", t.addCustomerTitle);
@@ -1115,6 +1471,24 @@
     setText("btnConfirmTx", t.confirmBtn);
     setText("btnCancelTx", t.cancelBtn);
 
+    setText("lblAppSettingsTitle", t.appSettingsTitle);
+    setText("lblThemeSelect", t.themeSelectLabel);
+    setText("optThemeDark", t.themeDark);
+    setText("optThemeLight", t.themeLight);
+    setText("optThemeAuto", t.themeAuto);
+    setText("lblPrivacyToggleLabel", t.privacyLabel);
+    setText("lblContactChangeTitle", t.contactChangeTitle);
+    setText("lblContactChangeDesc", t.contactChangeDesc);
+    setText("lblCurrentWa", t.currentWaLabel);
+    setText("lblCurrentEmail", t.currentEmailLabel);
+    setText("lblNewWa", t.newWaLabel);
+    setText("lblNewEmail", t.newEmailLabel);
+    setText("lblConfirmCurrentPass", t.confirmCurrentPassLabel);
+    setText("btnSendContactOtp", t.btnSendContactOtp);
+    setText("btnConfirmContactChange", t.btnConfirmContactChange);
+
+    updatePrivacyButtonsText();
+
     if (currentShopData) {
       document.getElementById("dashRoleBadge").textContent =
         currentUserRole === "owner" ? t.roleOwner : t.roleAccountant;
@@ -1132,12 +1506,13 @@
   let selectedCustomerId = null;
   let pendingOtpCode = null;
   let pendingShopUid = null;
+  let pendingContactChange = null;
 
   window.openDashSubpage = (subpage) => {
-    ["pageAddCustomer", "pageCustomersList", "pageCustomerDetail", "pageAccountantSettings", "pageSubscription"]
+    ["pageAddCustomer", "pageCustomersList", "pageCustomerDetail", "pageAccountantSettings", "pageAppSettings", "pageSubscription"]
       .forEach(id => document.getElementById(id).classList.add("hidden"));
 
-    ["btnOpenAddCustomerPage", "btnOpenCustomersListPage", "btnOpenAccountantPage", "btnOpenSubPage"]
+    ["btnOpenAddCustomerPage", "btnOpenCustomersListPage", "btnOpenAccountantPage", "btnOpenAppSettingsPage", "btnOpenSubPage"]
       .forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.remove("active");
@@ -1156,9 +1531,102 @@
       document.getElementById("pageAccountantSettings").classList.remove("hidden");
       const btn = document.getElementById("btnOpenAccountantPage");
       if (btn) btn.classList.add("active");
+    } else if (subpage === "appSettings") {
+      document.getElementById("pageAppSettings").classList.remove("hidden");
+      document.getElementById("btnOpenAppSettingsPage").classList.add("active");
+      refreshContactSecurityInfo();
     } else if (subpage === "subscription") {
       document.getElementById("pageSubscription").classList.remove("hidden");
       document.getElementById("btnOpenSubPage").classList.add("active");
+    }
+  };
+
+  function refreshContactSecurityInfo() {
+    const waEl = document.getElementById("currentOwnerWaDisplay");
+    const mailEl = document.getElementById("currentOwnerEmailDisplay");
+    if (waEl) waEl.textContent = (currentShopData && currentShopData.ownerWhatsapp) ? `+${currentShopData.ownerWhatsapp}` : "—";
+    if (mailEl) mailEl.textContent = (auth.currentUser && auth.currentUser.email) || (currentShopData && currentShopData.email) || "—";
+  }
+
+  window.handleRequestContactChange = async (e) => {
+    e.preventDefault();
+    if (currentUserRole !== "owner" || !auth.currentUser) {
+      showAlert("تغيير بيانات الاتصال متاح لمالك المحل فقط.", "error");
+      return;
+    }
+
+    const rawNewWa = document.getElementById("newOwnerWaInput").value.trim();
+    const newEmail = document.getElementById("newOwnerEmailInput").value.trim();
+    const currentPass = document.getElementById("securityCurrentPassword").value;
+
+    const normalizedWa = rawNewWa ? normalizeIraqPhone(rawNewWa) : "";
+    if (rawNewWa && normalizedWa.length < 12) {
+      showAlert("رقم الواتساب الجديد غير صحيح.", "error");
+      return;
+    }
+    if (!normalizedWa && !newEmail) {
+      showAlert("أدخل رقم واتساب جديد أو بريد إلكتروني جديد لتحديثه.", "error");
+      return;
+    }
+
+    try {
+      const cred = EmailAuthProvider.credential(auth.currentUser.email, currentPass);
+      await reauthenticateWithCredential(auth.currentUser, cred);
+
+      const otp = String(Math.floor(100000 + Math.random() * 900000));
+      pendingContactChange = {
+        newWhatsapp: normalizedWa || (currentShopData && currentShopData.ownerWhatsapp) || "",
+        newEmail: newEmail || "",
+        otp
+      };
+
+      document.getElementById("contactChangeOtpPreview").textContent = otp;
+      document.getElementById("contactChangeOtpInput").value = "";
+      document.getElementById("contactChangeOtpBox").classList.remove("hidden");
+
+      if (currentShopData && currentShopData.ownerWhatsapp) {
+        const msg = encodeURIComponent(
+          `رمز التحقق المشدد لتغيير بيانات الحساب (${currentShopData.shopName} - ${currentShopData.serialId}) هو: ${otp}`
+        );
+        window.open(`https://wa.me/${currentShopData.ownerWhatsapp}?text=${msg}`, "_blank");
+      }
+
+      showAlert("تم التحقق من كلمة المرور وإرسال رمز التحقق من 6 أرقام.", "success");
+    } catch (err) {
+      showAlert(translateFirebaseError(err, "فشل التحقق من كلمة المرور الحالية"), "error");
+    }
+  };
+
+  window.handleConfirmContactChange = async (e) => {
+    e.preventDefault();
+    if (!pendingContactChange || currentUserRole !== "owner" || !auth.currentUser) return;
+
+    const enteredOtp = document.getElementById("contactChangeOtpInput").value.trim();
+    if (enteredOtp !== pendingContactChange.otp) {
+      showAlert("رمز التحقق غير مطابق. تأكد من إدخال الرمز الصحيح.", "error");
+      return;
+    }
+
+    try {
+      const shopRef = doc(db, "shops", currentShopId);
+      const updates = { ownerWhatsapp: pendingContactChange.newWhatsapp };
+
+      if (pendingContactChange.newEmail && pendingContactChange.newEmail !== auth.currentUser.email) {
+        await verifyBeforeUpdateEmail(auth.currentUser, pendingContactChange.newEmail);
+        updates.pendingEmail = pendingContactChange.newEmail;
+        showAlert("تم تحديث رقم الواتساب وإرسال رابط تأكيد إلى البريد الإلكتروني الجديد.", "success");
+      } else {
+        showAlert("تم تحديث رقم الواتساب بنجاح وحماية الحساب.", "success");
+      }
+
+      await updateDoc(shopRef, updates);
+      pendingContactChange = null;
+      document.getElementById("contactChangeOtpBox").classList.add("hidden");
+      document.getElementById("contactChangeRequestForm").reset();
+      await loadShopData();
+      refreshContactSecurityInfo();
+    } catch (err) {
+      showAlert(translateFirebaseError(err, "تعذر إتمام تغيير البيانات"), "error");
     }
   };
 
@@ -1175,7 +1643,7 @@
     const totalDebt = Number(cust.totalDebt !== undefined ? cust.totalDebt : balance);
     const totalPaid = Number(cust.totalPaid || 0);
     const creditLimit = Number(cust.creditLimit || 0);
-    const limitText = creditLimit > 0 ? `${creditLimit.toLocaleString()} ${t.currency}` : t.unlimited;
+    const limitText = creditLimit > 0 ? formatMoneyValue(creditLimit, t.currency) : t.unlimited;
     const overLimit = creditLimit > 0 && balance > creditLimit;
 
     document.getElementById("detailCustName").textContent = cust.name;
@@ -1185,9 +1653,9 @@
       : "";
 
     document.getElementById("detailCustBreakdown").innerHTML = `
-      <span>${t.totalDebtLabel}: <b style="color:var(--text-main);">${totalDebt.toLocaleString()} ${t.currency}</b></span>
-      <span>${t.paidLabel}: <b style="color:var(--accent-green);">${totalPaid.toLocaleString()} ${t.currency}</b></span>
-      <span>${t.remainingLabel}: <b style="color:${balance > 0 ? 'var(--accent-red)' : 'var(--accent-green)'};">${balance.toLocaleString()} ${t.currency}</b></span>
+      <span>${t.totalDebtLabel}: <b style="color:var(--text-main);">${formatMoneyValue(totalDebt, t.currency)}</b></span>
+      <span>${t.paidLabel}: <b style="color:var(--accent-green);">${formatMoneyValue(totalPaid, t.currency)}</b></span>
+      <span>${t.remainingLabel}: <b style="color:${balance > 0 ? 'var(--accent-red)' : 'var(--accent-green)'};">${formatMoneyValue(balance, t.currency)}</b></span>
       <span>${t.limitLabel}: <b style="color:var(--accent-gold);">${limitText}</b></span>
     `;
 
@@ -1310,6 +1778,7 @@
           ownerWhatsapp: "",
           email: user.email || "",
           waVerified: false,
+          termsAccepted: true,
           subscriptionStatus: "trial",
           createdAt: serverTimestamp()
         });
@@ -1338,6 +1807,12 @@
     const rawWa = document.getElementById("regWhatsapp").value.trim();
     const email = document.getElementById("regEmail").value.trim();
     const password = document.getElementById("regPassword").value;
+    const acceptedTerms = document.getElementById("regAcceptTerms").checked;
+
+    if (!acceptedTerms) {
+      showAlert("يرجى الموافقة على شروط الاستخدام وإخلاء المسؤولية قبل إنشاء الحساب.", "error");
+      return;
+    }
 
     const ownerWhatsapp = normalizeIraqPhone(rawWa);
     if (ownerWhatsapp.length < 12) {
@@ -1368,6 +1843,7 @@
         email,
         waVerificationCode: waOtp,
         waVerified: false,
+        termsAccepted: true,
         subscriptionStatus: "trial",
         createdAt: serverTimestamp()
       });
@@ -1622,6 +2098,7 @@
       document.getElementById("dashShopName").textContent = currentShopData.shopName;
       document.getElementById("dashSerialBadge").textContent = currentShopData.serialId;
       document.getElementById("dashRoleBadge").textContent = currentUserRole === "owner" ? t.roleOwner : t.roleAccountant;
+      refreshContactSecurityInfo();
 
       if (!user.emailVerified && currentUserRole === "owner") {
         document.getElementById("verifyBanner").classList.remove("hidden");
@@ -1698,8 +2175,10 @@
       totalPaidAll += paid;
     });
 
-    document.getElementById("totalDebtsVal").textContent = `${totalBalance.toLocaleString()} ${t.currency}`;
-    document.getElementById("totalPaidAndIssuedVal").textContent = `${t.debtPrefix}: ${totalIssuedDebt.toLocaleString()} | ${t.paidPrefix}: ${totalPaidAll.toLocaleString()}`;
+    document.getElementById("totalDebtsVal").textContent = formatMoneyValue(totalBalance, t.currency);
+    document.getElementById("totalPaidAndIssuedVal").textContent = hideAmounts
+      ? "••••••••"
+      : `${t.debtPrefix}: ${totalIssuedDebt.toLocaleString()} | ${t.paidPrefix}: ${totalPaidAll.toLocaleString()}`;
     document.getElementById("totalCustomersVal").textContent = customersCache.length;
 
     if (filtered.length === 0) {
@@ -1718,7 +2197,7 @@
           <strong style="font-size:1.02rem;">${c.name}</strong>
           ${overLimit ? `<span class="badge" style="background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid var(--accent-red); margin-right:6px;">${t.overLimitBadge}</span>` : ""}
           <div style="color:var(--text-muted); font-size:0.84rem; margin-top:2px;">
-            📞 ${c.phone} • ${t.remainingLabel}: <b style="color:${balance > 0 ? 'var(--accent-red)' : 'var(--accent-green)'};">${balance.toLocaleString()} ${t.currency}</b>
+            📞 ${c.phone} • ${t.remainingLabel}: <b style="color:${balance > 0 ? 'var(--accent-red)' : 'var(--accent-green)'};">${formatMoneyValue(balance, t.currency)}</b>
           </div>
         </div>
         <button type="button" class="btn btn-blue btn-sm" onclick="openCustomerDetailPage('${c.id}')">${t.openProfileBtn}</button>
@@ -1935,6 +2414,7 @@
     await signOut(auth);
   };
 
+  setThemeMode(currentThemeMode);
   setAppLanguage(currentLang);
 
   onAuthStateChanged(auth, async (user) => {
