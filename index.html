@@ -323,40 +323,46 @@
     .badge-green { background: rgba(16, 185, 129, 0.15); color: var(--accent-green); border: 1px solid rgba(16, 185, 129, 0.4); }
     .badge-blue { background: rgba(59, 130, 246, 0.15); color: var(--accent-blue); border: 1px solid rgba(59, 130, 246, 0.4); }
 
+    @keyframes alertPopIn {
+      from { opacity: 0; transform: translate(-50%, -44%) scale(0.96); }
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+
     .alert {
       position: fixed;
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
       z-index: 2500;
-      max-width: 440px;
-      width: calc(100% - 32px);
-      padding: 14px 16px;
+      max-width: 420px;
+      width: calc(100% - 36px);
+      padding: 12px 15px;
       border-radius: 14px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 700;
       display: none;
       word-break: break-word;
       text-align: center;
-      background: rgba(17, 18, 21, 0.82);
+      background: rgba(17, 18, 21, 0.88);
       color: #f5f5f7;
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
-      cursor: pointer;
+      pointer-events: none;
+      animation: alertPopIn 0.16s ease-out;
     }
     .alert-error {
-      background: rgba(127, 29, 29, 0.78);
+      background: rgba(127, 29, 29, 0.84);
       border: 1px solid rgba(239, 68, 68, 0.88);
       color: #fecaca;
     }
     .alert-success {
-      background: rgba(6, 78, 59, 0.78);
+      background: rgba(6, 78, 59, 0.84);
       border: 1px solid rgba(16, 185, 129, 0.88);
       color: #a7f3d0;
     }
     .alert-info {
-      background: rgba(30, 58, 138, 0.78);
+      background: rgba(30, 58, 138, 0.84);
       border: 1px solid rgba(59, 130, 246, 0.88);
       color: #bfdbfe;
     }
@@ -607,7 +613,7 @@
   </div>
 
 <div class="container">
-  <div id="globalAlert" class="alert" onclick="this.style.display='none'"></div>
+  <div id="globalAlert" class="alert"></div>
 
   <!-- شريط تثبيت التطبيق على الموبايل (يختفي تلقائياً بعد التثبيت) -->
   <div id="pwaInstallBanner" class="install-banner hidden">
@@ -1246,7 +1252,6 @@
     return digits;
   }
 
-  // تحويل رقم الهاتف أو الإيميل إلى بريد مصادقة صالح لـ Firebase Auth بدون إجبار المستخدم على امتلاك بريد إلكتروني
   function resolveAuthIdentifier(rawInput, fallbackPhone = "") {
     const trimmed = (rawInput || "").trim();
     if (trimmed.includes("@")) {
@@ -1350,8 +1355,8 @@
     }
     showAlert(
       autoWhatsappNotify
-        ? "تم تفعيل إرسال إشعار واتساب تلقائياً بعد كل حركة مالية."
-        : "تم إيقاف إرسال إشعار واتساب التلقائي بعد الحركات المالية.",
+        ? "تم تفعيل إشعار واتساب التلقائي."
+        : "تم إيقاف إشعار واتساب التلقائي.",
       "info"
     );
   };
@@ -1486,7 +1491,7 @@
       `السلام عليكم فريق عمل دفتر الديون،\nأحب أشارككم ملاحظاتي وأفكاري لتطوير البرنامج:\n• المحل: ${shopName}\n• الرقم المرجعي: ${serialId}\n• ملاحظتي / فكرتي: `
     );
     window.open(`https://wa.me/${ADMIN_SUBSCRIPTION_WHATSAPP}?text=${msg}`, "_blank");
-    showAlert("تم فتح واتساب لإرسال ملاحظاتك وأفكارك إلى فريق التطوير.", "info");
+    showAlert("تم فتح واتساب لإرسال الملاحظات.", "info");
   };
 
   if ("serviceWorker" in navigator) {
@@ -1532,7 +1537,7 @@
     document.getElementById("pwaInstallBanner").classList.add("hidden");
     document.getElementById("btnInstallAuth").classList.add("hidden");
     document.getElementById("btnDrawerInstallApp").classList.add("hidden");
-    showAlert("تم تثبيت تطبيق دفتر الديون على جهازك بنجاح!", "success");
+    showAlert("تم تثبيت التطبيق بنجاح!", "success");
   });
 
   window.dismissPwaBanner = () => {
@@ -1558,7 +1563,7 @@
       return;
     }
 
-    showAlert("افتح قائمة المتصفح (⋮) واختر 'تثبيت التطبيق' أو 'الإضافة إلى الشاشة الرئيسية'.", "info");
+    showAlert("افتح قائمة المتصفح واختر تثبيت التطبيق.", "info");
   };
 
   const I18N = {
@@ -1654,7 +1659,7 @@
       confirmCurrentPassLabel: "كلمة المرور الحالية *",
       btnSendContactOtp: "🔐 التحقق من كلمة المرور وإرسال رمز التغيير (6 أرقام)",
       btnConfirmContactChange: "تأكيد وتطبيق التغيير",
-      backAgainExit: "اضغط رجوع مرة أخرى للخروج من التطبيق"
+      backAgainExit: "اضغط رجوع مرة أخرى للخروج"
     },
     ckb: {
       dir: "rtl",
@@ -1748,7 +1753,7 @@
       confirmCurrentPassLabel: "وشەی نهێنی ئێستا *",
       btnSendContactOtp: "🔐 دڵنیابوونەوە لە وشەی نهێنی و ناردنی کۆد (٦ ژمارە)",
       btnConfirmContactChange: "پشتڕاستکردنەوە و جێبەجێکردن",
-      backAgainExit: "بۆ دەرچوون لە ئەپ جارێکی تر گەڕانەوە دابگرە"
+      backAgainExit: "بۆ دەرچوون جارێکی تر گەڕانەوە دابگرە"
     },
     en: {
       dir: "ltr",
@@ -1842,7 +1847,7 @@
       confirmCurrentPassLabel: "Current Password *",
       btnSendContactOtp: "🔐 Verify Password & Send Code (6 Digits)",
       btnConfirmContactChange: "Confirm & Apply Change",
-      backAgainExit: "Press back again to exit the app"
+      backAgainExit: "Press back again to exit"
     }
   };
 
@@ -1896,6 +1901,7 @@
   }
 
   function hideSubpageDom(subpage) {
+    hideAlertNow();
     ["pageHome", "pageAddCustomer", "pageCustomersList", "pageCustomerDetail", "pageAccountantSettings", "pageAppSettings", "pageSubscription"]
       .forEach(id => {
         const el = document.getElementById(id);
@@ -1955,7 +1961,7 @@
       }
 
       const now = Date.now();
-      if (now - exitArmedAt < 3000) {
+      if (now - exitArmedAt < 1800) {
         if (window.history.length > 2) {
           window.history.go(-(window.history.length - 1));
         }
@@ -1965,7 +1971,7 @@
       exitArmedAt = now;
       pushNavHistory("home-arm");
       const t = I18N[currentLang] || I18N.ar;
-      showAlert(t.backAgainExit, "info");
+      showAlert(t.backAgainExit, "info", 1400);
     } finally {
       setTimeout(() => {
         isHandlingPopstate = false;
@@ -1999,7 +2005,6 @@
     return `${Number(numVal || 0).toLocaleString()}${suffix ? " " + suffix : ""}`;
   }
 
-  // تحديد جانب خروج القائمة الجانبية تفاعلياً بحسب مكان زر القائمة الفعلي على الشاشة
   function dockDrawerToButtonSide() {
     const panel = document.getElementById("navDrawerPanel");
     const btn = document.getElementById("btnOpenNavDrawer");
@@ -2023,6 +2028,7 @@
       e.preventDefault();
       e.stopPropagation();
     }
+    hideAlertNow();
     ensureHistoryGuard();
     dockDrawerToButtonSide();
     const backdrop = document.getElementById("navDrawerBackdrop");
@@ -2247,7 +2253,7 @@
         window.open(`https://wa.me/${currentShopData.ownerWhatsapp}?text=${msg}`, "_blank");
       }
 
-      showAlert("تم التحقق من كلمة المرور وإرسال رمز التحقق من 6 أرقام.", "success");
+      showAlert("تم التحقق وإرسال رمز التحقق.", "success");
     } catch (err) {
       showAlert(translateFirebaseError(err, "فشل التحقق من كلمة المرور الحالية"), "error");
     }
@@ -2259,7 +2265,7 @@
 
     const enteredOtp = document.getElementById("contactChangeOtpInput").value.trim();
     if (enteredOtp !== pendingContactChange.otp) {
-      showAlert("رمز التحقق غير مطابق. تأكد من إدخال الرمز الصحيح.", "error");
+      showAlert("رمز التحقق غير مطابق.", "error");
       return;
     }
 
@@ -2271,9 +2277,9 @@
         await verifyBeforeUpdateEmail(auth.currentUser, pendingContactChange.newEmail);
         updates.pendingEmail = pendingContactChange.newEmail;
         updates.email = pendingContactChange.newEmail;
-        showAlert("تم تحديث رقم الهاتف وإرسال تأكيد إلى البريد الإلكتروني الجديد.", "success");
+        showAlert("تم تحديث البيانات وإرسال التأكيد.", "success");
       } else {
-        showAlert("تم تحديث رقم الهاتف بنجاح وحماية الحساب.", "success");
+        showAlert("تم تحديث رقم الهاتف بنجاح.", "success");
       }
 
       await updateDoc(shopRef, updates);
@@ -2407,29 +2413,53 @@
       return `رفض Firebase مفتاح API (${code || "invalid-api-key"}). راجع قيود المفتاح في Google Cloud أو تأكد من تفعيل Authentication في مشروع auoob-4364f.`;
     }
     if (code === "permission-denied" || rawMsg.includes("Missing or insufficient permissions")) {
-      return "تم الاتصال بـ Firebase لكن قواعد Firestore تمنع القراءة أو الكتابة. افتح Firestore Rules في مشروع auoob-4364f واسمح للمستخدم المسجل.";
+      return "قواعد Firestore تمنع القراءة أو الكتابة. راجع Firestore Rules في مشروع auoob-4364f.";
     }
-    if (code === "auth/email-already-in-use") return "رقم الهاتف أو البريد الإلكتروني مسجل مسبقاً. جرّب تسجيل الدخول أو استرداد الحساب.";
+    if (code === "auth/email-already-in-use") return "رقم الهاتف أو البريد الإلكتروني مسجل مسبقاً.";
     if (code === "auth/invalid-credential" || code === "auth/user-not-found" || code === "auth/wrong-password") {
       return "رقم الهاتف / البريد الإلكتروني أو كلمة المرور غير صحيحة.";
     }
-    if (code === "auth/weak-password") return "كلمة المرور ضعيفة، يجب أن تكون 6 أحرف أو أرقام على الأقل.";
+    if (code === "auth/weak-password") return "كلمة المرور يجب أن تكون 6 أحرف أو أرقام على الأقل.";
     if (code === "auth/operation-not-allowed") return "طريقة الدخول هذه غير مفعّلة في Firebase Authentication.";
-    if (code === "auth/popup-blocked") return "المتصفح منع نافذة تسجيل الدخول المنبثقة. اسمح بالنوافذ المنبثقة وحاول مجدداً.";
+    if (code === "auth/popup-blocked") return "المتصفح منع نافذة الدخول المنبثقة.";
     return `${fallbackPrefix} [${code || "error"}]: ${rawMsg}`;
   }
 
   let alertTimer = null;
-  window.showAlert = (msg, type = "info") => {
+
+  function hideAlertNow() {
     const el = document.getElementById("globalAlert");
+    if (alertTimer) {
+      clearTimeout(alertTimer);
+      alertTimer = null;
+    }
+    if (el) {
+      el.style.display = "none";
+      el.textContent = "";
+    }
+  }
+
+  window.showAlert = (msg, type = "info", durationMs = 1700) => {
+    const el = document.getElementById("globalAlert");
+    if (!el) return;
+    if (alertTimer) {
+      clearTimeout(alertTimer);
+      alertTimer = null;
+    }
+    el.style.display = "none";
     el.className = `alert alert-${type}`;
     el.textContent = msg;
+    void el.offsetWidth;
     el.style.display = "block";
-    if (alertTimer) clearTimeout(alertTimer);
-    alertTimer = setTimeout(() => { el.style.display = "none"; }, 5000);
+
+    const safeDuration = Math.max(900, Math.min(Number(durationMs) || 1700, 2400));
+    alertTimer = setTimeout(() => {
+      hideAlertNow();
+    }, safeDuration);
   };
 
   window.switchAuthTab = (tab) => {
+    hideAlertNow();
     ["loginForm", "registerForm", "recoverBox", "otpVerificationBox"].forEach(id => document.getElementById(id).classList.add("hidden"));
     ["tabLoginBtn", "tabRegisterBtn", "tabRecoverBtn"].forEach(id => document.getElementById(id).classList.remove("active"));
 
@@ -2446,6 +2476,7 @@
   };
 
   window.switchRecoverMode = (mode) => {
+    hideAlertNow();
     ["recoverEmailForm", "recoverWaForm", "recoverIdForm"].forEach(id => document.getElementById(id).classList.add("hidden"));
     ["recTabEmail", "recTabWa", "recTabId"].forEach(id => document.getElementById(id).classList.remove("active"));
 
@@ -2497,7 +2528,7 @@
       if (user.email) {
         localStorage.setItem("df_saved_email", user.email);
       }
-      showAlert("تم تسجيل الدخول عبر Google بنجاح.", "success");
+      showAlert("تم تسجيل الدخول عبر Google.", "success");
     } catch (err) {
       showAlert(translateFirebaseError(err, "تعذر تسجيل الدخول عبر Google"), "error");
     }
@@ -2514,22 +2545,21 @@
     const acceptedTerms = document.getElementById("regAcceptTerms").checked;
 
     if (!acceptedTerms) {
-      showAlert("يرجى الموافقة على شروط الاستخدام وإخلاء المسؤولية قبل إنشاء الحساب.", "error");
+      showAlert("يرجى الموافقة على شروط الاستخدام أولاً.", "error");
       return;
     }
 
     const ownerWhatsapp = normalizeIraqPhone(rawWa);
     if (ownerWhatsapp.length < 10) {
-      showAlert("يرجى إدخال رقم هاتف صحيح لمالك المحل (مثال: 07700000000).", "error");
+      showAlert("أدخل رقم هاتف صحيح لمالك المحل.", "error");
       return;
     }
 
-    // الاعتماد على رقم الهاتف مباشرة دون الحاجة لبريد إلكتروني، مع دعم البريد الاختياري إذا أدخله المستخدم
     const authEmail = optionalEmail ? optionalEmail.toLowerCase() : `${ownerWhatsapp}@phone.daftar.local`;
 
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.textContent = "جاري إنشاء الحساب وإرسال الرمز...";
+      submitBtn.textContent = "جاري إنشاء الحساب...";
     }
 
     try {
@@ -2595,7 +2625,7 @@
       document.getElementById("otpCodeInput").value = "";
       document.getElementById("otpCodeInput").focus();
 
-      showAlert(`تم إنشاء الحساب (${serialId})! اكتب رمز التحقق المكون من 6 أرقام لإتمام التسجيل.`, "success");
+      showAlert(`تم إنشاء الحساب (${serialId}).`, "success");
     } catch (err) {
       showAlert(translateFirebaseError(err, "حدث خطأ أثناء إنشاء الحساب"), "error");
     } finally {
@@ -2617,7 +2647,7 @@
     ].filter(Boolean).map(String);
 
     if (!validCodes.length || !validCodes.includes(enteredCode)) {
-      showAlert("رمز التحقق غير صحيح. تأكد من كتابة الرمز المكون من 6 أرقام بشكل صحيح.", "error");
+      showAlert("رمز التحقق غير صحيح.", "error");
       return;
     }
 
@@ -2637,7 +2667,7 @@
       ensureHistoryGuard();
       hideSubpageDom("home");
       await loadShopData();
-      showAlert("تم تأكيد رمز التحقق بنجاح! أهلاً بك في لوحة تحكم المحل.", "success");
+      showAlert("تم تفعيل الحساب بنجاح.", "success");
     } catch (err) {
       pendingOtpCode = null;
       pendingEmailOtpCode = null;
@@ -2662,7 +2692,7 @@
       } catch (_) {}
     }
 
-    showAlert(`تم توليد رمز تحقق جديد من 6 أرقام: ${newCode}`, "success");
+    showAlert(`رمز جديد: ${newCode}`, "success");
   };
 
   window.handleLogin = async (e) => {
@@ -2672,7 +2702,7 @@
     const resolved = resolveAuthIdentifier(rawIdentifier);
 
     if (!resolved.authEmail) {
-      showAlert("يرجى إدخال رقم هاتف أو بريد إلكتروني صحيح.", "error");
+      showAlert("أدخل رقم هاتف أو بريد إلكتروني صحيح.", "error");
       return;
     }
 
@@ -2688,7 +2718,7 @@
 
   window.handleQuickLogin = async () => {
     if (!isWebAuthnAvailable()) {
-      showAlert("المتصفح لا يدعم تسجيل الدخول بالبصمة أو Face ID.", "error");
+      showAlert("المتصفح لا يدعم البصمة أو Face ID.", "error");
       return;
     }
 
@@ -2697,7 +2727,7 @@
     const encodedToken = localStorage.getItem(BIOMETRIC_SECRET_STORAGE_KEY);
 
     if (!savedCredId) {
-      showAlert("البصمة أو Face ID غير مسجلة بعد على هذا الجهاز. سجل دخول مرة واحدة ثم فعّل البصمة من الإعدادات.", "info");
+      showAlert("البصمة غير مفعّلة بعد على هذا الجهاز.", "info");
       return;
     }
 
@@ -2719,7 +2749,7 @@
       });
 
       if (!assertion || !assertion.rawId) {
-        showAlert("لم يتم التحقق من البصمة أو Face ID.", "error");
+        showAlert("لم يتم التحقق من البصمة.", "error");
         return;
       }
 
@@ -2734,12 +2764,12 @@
       ensureHistoryGuard();
       hideSubpageDom("home");
       await loadShopData();
-      showAlert("تم الدخول السريع بنجاح.", "success");
+      showAlert("تم الدخول السريع.", "success");
     } catch (err) {
       if (err && err.name === "NotAllowedError") {
-        showAlert("تم إلغاء التحقق بالبصمة أو Face ID.", "info");
+        showAlert("تم إلغاء البصمة.", "info");
       } else {
-        showAlert(`فشل التحقق بالبصمة / Face ID: ${(err && err.message) || "خطأ"}`, "error");
+        showAlert(`فشل التحقق: ${(err && err.message) || "خطأ"}`, "error");
       }
     }
   };
@@ -2749,7 +2779,7 @@
     const email = document.getElementById("recEmailInput").value.trim();
     try {
       await sendPasswordResetEmail(auth, email);
-      showAlert("تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني. تفقد البريد الوارد أو Spam.", "success");
+      showAlert("تم إرسال رابط الاسترداد للإيميل.", "success");
     } catch (err) {
       showAlert(translateFirebaseError(err, "تعذر الإرسال"), "error");
     }
@@ -2762,7 +2792,7 @@
       const q = query(collection(db, "shops"), where("ownerWhatsapp", "==", waPhone));
       const snap = await getDocs(q);
       if (snap.empty) {
-        showAlert("هذا الرقم غير مسجل لأي محل في النظام.", "error");
+        showAlert("هذا الرقم غير مسجل.", "error");
         return;
       }
       const shop = snap.docs[0].data();
@@ -2773,7 +2803,7 @@
         `طلب استرداد حساب دفتر الديون\nالمحل: ${shop.shopName}\nالرقم التسلسلي: ${shop.serialId}\nرقم الهاتف المسجل: +${shop.ownerWhatsapp}\nرمز الاسترداد: ${recoveryCode}`
       );
       window.open(`https://wa.me/${shop.ownerWhatsapp}?text=${text}`, "_blank");
-      showAlert("تم تجهيز رسالة الاسترداد وإرسالها إلى رقم واتساب صاحب المحل المسجل.", "success");
+      showAlert("تم تجهيز رمز الاسترداد للواتساب.", "success");
     } catch (err) {
       showAlert(translateFirebaseError(err, "حدث خطأ أثناء البحث برقم الواتساب"), "error");
     }
@@ -2792,7 +2822,7 @@
       );
       const snap = await getDocs(q);
       if (snap.empty) {
-        showAlert("الرقم التسلسلي أو رقم الواتساب غير متطابق مع أي محل مسجل.", "error");
+        showAlert("الرقم التسلسلي أو الهاتف غير متطابق.", "error");
         return;
       }
       const shop = snap.docs[0].data();
@@ -2800,7 +2830,7 @@
         `تأكيد استرداد الحساب بالرقم التسلسلي (${shop.serialId})\nالمحل: ${shop.shopName}\nرقم الهاتف المسجل للدخول: +${shop.ownerWhatsapp}`
       );
       window.open(`https://wa.me/${shop.ownerWhatsapp}?text=${text}`, "_blank");
-      showAlert(`تم التحقق من الرقم التسلسلي (${shop.serialId}) وإرسال بيانات الاسترداد لواتساب صاحب المحل.`, "success");
+      showAlert(`تم التحقق (${shop.serialId}).`, "success");
     } catch (err) {
       showAlert(translateFirebaseError(err, "حدث خطأ أثناء الاسترداد بالرقم التسلسلي"), "error");
     }
@@ -2814,7 +2844,7 @@
         await updateDoc(doc(db, "shops", currentShopId), { emailVerificationCode: newCode });
       } catch (_) {}
     }
-    showAlert(`رمز التحقق المكون من 6 أرقام هو: ${newCode}`, "success");
+    showAlert(`رمز التحقق: ${newCode}`, "success");
   };
 
   window.sendWhatsappVerificationToOwner = () => {
@@ -2832,9 +2862,9 @@
     const verified = Boolean(shopSnap.exists() && shopSnap.data().emailOtpVerified);
     if (verified) {
       document.getElementById("verifyBanner").classList.add("hidden");
-      showAlert("تم تأكيد التحقق برمز الـ 6 أرقام بنجاح!", "success");
+      showAlert("تم تأكيد التحقق.", "success");
     } else {
-      showAlert("لم يتم تأكيد رمز التحقق المكون من 6 أرقام بعد.", "info");
+      showAlert("لم يتم التأكيد بعد.", "info");
     }
   };
 
@@ -2854,7 +2884,7 @@
         `السلام عليكم فريق عمل دفتر الديون،\nأطلب تفعيل / تجديد الاشتراك الشهري للمحل:\n• اسم المحل: ${currentShopData.shopName}\n• الرقم المرجعي التسلسلي: ${currentShopData.serialId}\n• رقم هاتف المحل: +${currentShopData.ownerWhatsapp}`
       );
       window.open(`https://wa.me/${ADMIN_SUBSCRIPTION_WHATSAPP}?text=${msg}`, "_blank");
-      showAlert("تم تسجيل طلب الاشتراك وتوجيه الإشعار إلى الإدارة متضمناً اسم المحل والرقم التسلسلي.", "success");
+      showAlert("تم إرسال طلب الاشتراك.", "success");
     } catch (err) {
       showAlert(translateFirebaseError(err, "حدث خطأ أثناء إرسال طلب الاشتراك"), "error");
     }
@@ -2877,7 +2907,7 @@
 
       const shopSnap = await getDoc(doc(db, "shops", currentShopId));
       if (!shopSnap.exists()) {
-        showAlert("لم يتم العثور على بيانات هذا المحل (ربما تم حذفه).", "error");
+        showAlert("لم يتم العثور على بيانات المحل.", "error");
         return;
       }
 
@@ -2961,7 +2991,7 @@
     if (!cust) return;
     const phoneDigits = normalizeIraqPhone(cust.phone);
     if (phoneDigits.length < 10) {
-      showAlert("رقم هاتف الزبون غير مكتمل أو غير صالح لفتح واتساب.", "error");
+      showAlert("رقم هاتف الزبون غير صالح.", "error");
       return;
     }
     const msg = encodedMsg || buildWhatsappCustomerMessage(cust);
@@ -3062,7 +3092,7 @@
       }
 
       e.target.reset();
-      showAlert("تمت إضافة الزبون بنجاح.", "success");
+      showAlert("تمت إضافة الزبون.", "success");
       await fetchCustomers();
       openCustomerDetailPage(docRef.id);
     } catch (err) {
@@ -3071,6 +3101,7 @@
   };
 
   window.openTxModal = (custId, custName, type) => {
+    hideAlertNow();
     ensureHistoryGuard();
     document.getElementById("txCustomerId").value = custId;
     document.getElementById("txType").value = type;
@@ -3138,9 +3169,9 @@
       if (selectedCustomerId === custId) openCustomerDetailPage(custId);
 
       if (type === "debt" && creditLimit > 0 && newBal > creditLimit) {
-        showAlert(`تم تسجيل الدين، لكن رصيد الزبون (${newBal.toLocaleString()} د.ع) تجاوز الحد الائتماني (${creditLimit.toLocaleString()} د.ع)!`, "info");
+        showAlert("تم التسجيل (تجاوز الحد).", "info");
       } else {
-        showAlert("تم تسجيل الحركة المالية وتحديث إجمالي الدين والمسدد والمتبقي.", "success");
+        showAlert("تم تسجيل الحركة.", "success");
       }
 
       const phoneDigits = normalizeIraqPhone(cust.phone);
@@ -3154,9 +3185,10 @@
 
   window.openDeleteCustomerModal = (custId, custName) => {
     if (currentUserRole !== "owner") {
-      showAlert("عذراً، صلاحية حذف الزبائن مخصصة لمالك المحل فقط.", "error");
+      showAlert("صلاحية الحذف للمالك فقط.", "error");
       return;
     }
+    hideAlertNow();
     ensureHistoryGuard();
     document.getElementById("delCustId").value = custId;
     document.getElementById("delCustText").textContent = `هل أنت متأكد من حذف الزبون (${custName})؟ أدخل كلمة مرور مالك المحل للتأكيد:`;
@@ -3178,7 +3210,7 @@
       transactionsCache = transactionsCache.filter(tx => tx.customerId !== custId);
       closeModal("deleteCustomerModal", true);
       if (selectedCustomerId === custId) selectedCustomerId = null;
-      showAlert("تم حذف الزبون بعد التحقق من كلمة المرور.", "success");
+      showAlert("تم حذف الزبون.", "success");
       await fetchCustomers();
       openDashSubpage("customersList");
     } catch (err) {
@@ -3195,7 +3227,7 @@
     const resolved = resolveAuthIdentifier(rawIdentifier);
 
     if (!resolved.authEmail) {
-      showAlert("يرجى إدخال رقم هاتف أو بريد إلكتروني صحيح للمحاسب.", "error");
+      showAlert("أدخل رقم هاتف أو بريد صحيح.", "error");
       return;
     }
 
@@ -3216,7 +3248,7 @@
 
       await signOut(secondaryAuth);
       e.target.reset();
-      showAlert(`تم إنشاء حساب المحاسب (${name}) بصلاحيات مقيدة بنجاح.`, "success");
+      showAlert(`تم إضافة المحاسب (${name}).`, "success");
       await fetchAccountants();
     } catch (err) {
       showAlert(translateFirebaseError(err, "تعذر إضافة المحاسب"), "error");
@@ -3240,6 +3272,7 @@
 
   window.openDeleteShopModal = () => {
     if (currentUserRole !== "owner") return;
+    hideAlertNow();
     ensureHistoryGuard();
     document.getElementById("delShopPassword").value = "";
     document.getElementById("deleteShopModal").style.display = "flex";
@@ -3266,7 +3299,7 @@
 
       closeModal("deleteShopModal", true);
       localStorage.removeItem("df_saved_email");
-      showAlert("تم حذف المحل والحساب نهائياً من النظام.", "success");
+      showAlert("تم حذف الحساب.", "success");
     } catch (err) {
       showAlert(translateFirebaseError(err, "فشل حذف الحساب"), "error");
     }
@@ -3275,6 +3308,7 @@
   window.closeModal = (id, syncHistory = false) => {
     const el = document.getElementById(id);
     if (!el || el.style.display === "none") return;
+    hideAlertNow();
     el.style.display = "none";
     if (syncHistory && !isHandlingPopstate) {
       history.back();
@@ -3282,6 +3316,7 @@
   };
 
   window.handleLogout = async () => {
+    hideAlertNow();
     await signOut(auth);
   };
 
