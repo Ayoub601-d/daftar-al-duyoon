@@ -29,7 +29,7 @@
     }
 
     .container {
-      max-width: 960px;
+      max-width: 980px;
       margin: 0 auto;
       padding: 16px;
     }
@@ -113,7 +113,7 @@
     .btn-gold { background: var(--accent-gold); color: #000; }
     .btn-red { background: var(--accent-red); }
     .btn-dark { background: #23262d; border: 1px solid var(--border-color); }
-    .btn-sm { width: auto; padding: 7px 12px; font-size: 0.85rem; margin-bottom: 0; }
+    .btn-sm { width: auto; padding: 7px 12px; font-size: 0.84rem; margin-bottom: 0; }
 
     .tabs {
       display: flex;
@@ -168,6 +168,12 @@
       gap: 12px;
     }
 
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
     .stat-box {
       background: var(--bg-input);
       border: 1px solid var(--border-color);
@@ -175,19 +181,33 @@
       padding: 14px;
       text-align: center;
     }
-    .stat-box .val { font-size: 1.35rem; font-weight: 800; color: var(--text-main); margin-top: 4px; }
+    .stat-box .val { font-size: 1.25rem; font-weight: 800; color: var(--text-main); margin-top: 4px; }
 
     .customer-item {
       background: var(--bg-input);
       border: 1px solid var(--border-color);
       border-radius: 12px;
       padding: 14px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .cust-breakdown {
+      display: flex;
       gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      font-size: 0.85rem;
+    }
+    .cust-breakdown span {
+      background: #111215;
+      border: 1px solid var(--border-color);
+      padding: 4px 8px;
+      border-radius: 8px;
     }
 
     .modal-backdrop {
@@ -204,7 +224,7 @@
       background: var(--bg-card);
       border: 1px solid var(--border-color);
       border-radius: 14px;
-      max-width: 460px;
+      max-width: 480px;
       width: 100%;
       padding: 20px;
     }
@@ -338,7 +358,7 @@
         </form>
       </div>
 
-      <!-- 4. استرداد الحساب الثلاثي (لصاحب المحل نفسه) -->
+      <!-- 4. استرداد الحساب الثلاثي -->
       <div id="recoverBox" class="hidden">
         <p style="color: var(--text-main); font-weight: 600;">اختر وسيلة استرداد حسابك (تُرسل بيانات الاسترداد لصاحب المحل نفسه):</p>
         <div class="tabs">
@@ -405,10 +425,14 @@
       </div>
     </div>
 
-    <div class="grid-2" style="margin-bottom: 16px;">
+    <div class="grid-3" style="margin-bottom: 16px;">
       <div class="stat-box">
-        <span style="color: var(--text-muted); font-size: 0.85rem;">إجمالي الديون الكلية</span>
+        <span style="color: var(--text-muted); font-size: 0.85rem;">المتبقي الكلي على الزبائن</span>
         <div class="val" id="totalDebtsVal" style="color: var(--accent-red);">0 د.ع</div>
+      </div>
+      <div class="stat-box">
+        <span style="color: var(--text-muted); font-size: 0.85rem;">إجمالي الديون والمسدد</span>
+        <div class="val" id="totalPaidAndIssuedVal" style="color: var(--accent-green); font-size: 1rem;">دين: 0 | مسدد: 0</div>
       </div>
       <div class="stat-box">
         <span style="color: var(--text-muted); font-size: 0.85rem;">عدد الزبائن</span>
@@ -426,10 +450,25 @@
       <div class="card">
         <h3>➕ إضافة زبون جديد</h3>
         <form onsubmit="handleAddCustomer(event)" class="grid-2">
-          <input type="text" id="custName" required placeholder="اسم الزبون الثلاثي" />
-          <input type="tel" id="custPhone" required placeholder="رقم هاتف الزبون" />
-          <input type="number" id="custInitialDebt" min="0" placeholder="الدين الافتتاحي (اختياري)" />
-          <button type="submit" class="btn btn-green" style="margin-bottom: 0;">حفظ الزبون</button>
+          <div class="input-group" style="margin-bottom:0;">
+            <label>اسم الزبون الثلاثي *</label>
+            <input type="text" id="custName" required placeholder="مثال: علي حسين كاظم" />
+          </div>
+          <div class="input-group" style="margin-bottom:0;">
+            <label>رقم هاتف / واتساب الزبون *</label>
+            <input type="tel" id="custPhone" required placeholder="077XXXXXXXX" />
+          </div>
+          <div class="input-group" style="margin-bottom:0;">
+            <label>الدين الافتتاحي (اختياري)</label>
+            <input type="number" id="custInitialDebt" min="0" placeholder="0" />
+          </div>
+          <div class="input-group" style="margin-bottom:0;">
+            <label>الحد الائتماني للزبون (0 = مفتوح)</label>
+            <input type="number" id="custCreditLimit" min="0" placeholder="مثال: 250000" />
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <button type="submit" class="btn btn-green" style="margin-bottom: 0;">حفظ الزبون</button>
+          </div>
         </form>
       </div>
 
@@ -1041,6 +1080,37 @@
     renderCustomers();
   }
 
+  function buildWhatsappCustomerMessage(cust, txDetails = null) {
+    const shopName = (currentShopData && currentShopData.shopName) || "المحل";
+    const totalDebt = Number(cust.totalDebt || cust.balance || 0);
+    const totalPaid = Number(cust.totalPaid || 0);
+    const balance = Number(cust.balance || 0);
+    const creditLimit = Number(cust.creditLimit || 0);
+
+    if (txDetails) {
+      const actionText = txDetails.type === "debt" ? "إضافة دين جديد" : "تسديد دفعة";
+      return encodeURIComponent(
+        `مرحباً ${cust.name}،\nإشعار حركة مالية من (${shopName}):\n• نوع الحركة: ${actionText}\n• المبلغ: ${Number(txDetails.amount || 0).toLocaleString()} د.ع\n• الملاحظة: ${txDetails.note || "لا توجد"}\n------------------\n• إجمالي الديون: ${totalDebt.toLocaleString()} د.ع\n• إجمالي المسدد: ${totalPaid.toLocaleString()} د.ع\n• المتبقي بذمتك: ${balance.toLocaleString()} د.ع${creditLimit > 0 ? `\n• الحد الائتماني: ${creditLimit.toLocaleString()} د.ع` : ""}`
+      );
+    }
+
+    return encodeURIComponent(
+      `مرحباً ${cust.name}،\nتذكير ودي من (${shopName}) بخصوص رصيد حسابك:\n• إجمالي الديون: ${totalDebt.toLocaleString()} د.ع\n• إجمالي المسدد: ${totalPaid.toLocaleString()} د.ع\n• المتبقي بذمتك حالياً: ${balance.toLocaleString()} د.ع\nنرجو مراجعتنا أو التسديد بالوقت المناسب، وشكراً لتعاملكم.`
+    );
+  }
+
+  window.sendWhatsappToCustomer = (custId, encodedMsg = null) => {
+    const cust = customersCache.find(c => c.id === custId);
+    if (!cust) return;
+    const phoneDigits = normalizeIraqPhone(cust.phone);
+    if (phoneDigits.length < 10) {
+      showAlert("رقم هاتف الزبون غير مكتمل أو غير صالح لفتح واتساب.", "error");
+      return;
+    }
+    const msg = encodedMsg || buildWhatsappCustomerMessage(cust);
+    window.open(`https://wa.me/${phoneDigits}?text=${msg}`, "_blank");
+  };
+
   window.renderCustomers = () => {
     const listEl = document.getElementById("customersList");
     const term = (document.getElementById("searchCustomerInput").value || "").trim().toLowerCase();
@@ -1048,9 +1118,20 @@
       (c.name || "").toLowerCase().includes(term) || (c.phone || "").includes(term)
     );
 
-    let totalDebt = 0;
-    customersCache.forEach(c => { totalDebt += Number(c.balance || 0); });
-    document.getElementById("totalDebtsVal").textContent = `${totalDebt.toLocaleString()} د.ع`;
+    let totalBalance = 0;
+    let totalIssuedDebt = 0;
+    let totalPaidAll = 0;
+    customersCache.forEach(c => {
+      const bal = Number(c.balance || 0);
+      const issued = Number(c.totalDebt !== undefined ? c.totalDebt : bal);
+      const paid = Number(c.totalPaid || 0);
+      totalBalance += bal;
+      totalIssuedDebt += issued;
+      totalPaidAll += paid;
+    });
+
+    document.getElementById("totalDebtsVal").textContent = `${totalBalance.toLocaleString()} د.ع`;
+    document.getElementById("totalPaidAndIssuedVal").textContent = `دين: ${totalIssuedDebt.toLocaleString()} | مسدد: ${totalPaidAll.toLocaleString()}`;
     document.getElementById("totalCustomersVal").textContent = customersCache.length;
 
     if (filtered.length === 0) {
@@ -1058,22 +1139,36 @@
       return;
     }
 
-    listEl.innerHTML = filtered.map(c => `
+    listEl.innerHTML = filtered.map(c => {
+      const balance = Number(c.balance || 0);
+      const totalDebt = Number(c.totalDebt !== undefined ? c.totalDebt : balance);
+      const totalPaid = Number(c.totalPaid || 0);
+      const creditLimit = Number(c.creditLimit || 0);
+      const limitText = creditLimit > 0 ? `${creditLimit.toLocaleString()} د.ع` : "مفتوح";
+      const overLimit = creditLimit > 0 && balance > creditLimit;
+
+      return `
       <div class="customer-item">
-        <div>
+        <div style="flex: 1; min-width: 240px;">
           <strong style="font-size:1.05rem;">${c.name}</strong>
-          <div style="color:var(--text-muted); font-size:0.85rem;">📞 ${c.phone}</div>
-          <div style="margin-top:4px; font-weight:800; color:${Number(c.balance) > 0 ? 'var(--accent-red)' : 'var(--accent-green)'};">
-            الرصيد المتبقي: ${Number(c.balance || 0).toLocaleString()} د.ع
+          ${overLimit ? `<span class="badge" style="background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid var(--accent-red); margin-right:6px;">تجاوز الحد الائتماني</span>` : ""}
+          <div style="color:var(--text-muted); font-size:0.85rem; margin-top:2px;">📞 ${c.phone}</div>
+          <div class="cust-breakdown">
+            <span>إجمالي الدين: <b style="color:var(--text-main);">${totalDebt.toLocaleString()} د.ع</b></span>
+            <span>المسدد: <b style="color:var(--accent-green);">${totalPaid.toLocaleString()} د.ع</b></span>
+            <span>المتبقي: <b style="color:${balance > 0 ? 'var(--accent-red)' : 'var(--accent-green)'};">${balance.toLocaleString()} د.ع</b></span>
+            <span>الحد الائتماني: <b style="color:var(--accent-gold);">${limitText}</b></span>
           </div>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button class="btn btn-red btn-sm" onclick="openTxModal('${c.id}', '${c.name}', 'debt')">+ تسجيل دين</button>
           <button class="btn btn-green btn-sm" onclick="openTxModal('${c.id}', '${c.name}', 'pay')">- تسديد دفعة</button>
+          <button class="btn btn-blue btn-sm" onclick="sendWhatsappToCustomer('${c.id}')">📲 تذكير واتساب</button>
           ${currentUserRole === "owner" ? `<button class="btn btn-dark btn-sm" onclick="openDeleteCustomerModal('${c.id}', '${c.name}')">🗑️ حذف</button>` : ""}
         </div>
       </div>
-    `).join("");
+    `;
+    }).join("");
   };
 
   window.handleAddCustomer = async (e) => {
@@ -1081,16 +1176,20 @@
     const name = document.getElementById("custName").value.trim();
     const phone = document.getElementById("custPhone").value.trim();
     const initialDebt = Number(document.getElementById("custInitialDebt").value || 0);
+    const creditLimit = Number(document.getElementById("custCreditLimit").value || 0);
 
     try {
       await addDoc(collection(db, "shops", currentShopId, "customers"), {
         name,
         phone,
         balance: initialDebt,
+        totalDebt: initialDebt,
+        totalPaid: 0,
+        creditLimit,
         createdAt: serverTimestamp()
       });
       e.target.reset();
-      showAlert("تمت إضافة الزبون بنجاح.", "success");
+      showAlert("تمت إضافة الزبون وتفاصيل حسابه والحد الائتماني بنجاح.", "success");
       await fetchCustomers();
     } catch (err) {
       showAlert(translateFirebaseError(err, "خطأ في إضافة الزبون"), "error");
@@ -1118,10 +1217,20 @@
     if (!cust) return;
 
     const currentBal = Number(cust.balance || 0);
+    const currentIssuedDebt = Number(cust.totalDebt !== undefined ? cust.totalDebt : currentBal);
+    const currentPaid = Number(cust.totalPaid || 0);
+    const creditLimit = Number(cust.creditLimit || 0);
+
     const newBal = type === "debt" ? currentBal + amount : Math.max(0, currentBal - amount);
+    const newIssuedDebt = type === "debt" ? currentIssuedDebt + amount : currentIssuedDebt;
+    const newPaid = type === "pay" ? currentPaid + amount : currentPaid;
 
     try {
-      await updateDoc(doc(db, "shops", currentShopId, "customers", custId), { balance: newBal });
+      await updateDoc(doc(db, "shops", currentShopId, "customers", custId), {
+        balance: newBal,
+        totalDebt: newIssuedDebt,
+        totalPaid: newPaid
+      });
       await addDoc(collection(db, "shops", currentShopId, "transactions"), {
         customerId: custId,
         customerName: cust.name,
@@ -1131,9 +1240,23 @@
         byRole: currentUserRole,
         createdAt: serverTimestamp()
       });
+
+      const updatedCust = { ...cust, balance: newBal, totalDebt: newIssuedDebt, totalPaid: newPaid };
+      const encodedReceipt = buildWhatsappCustomerMessage(updatedCust, { type, amount, note });
+
       closeModal("txModal");
-      showAlert("تم تسجيل الحركة المالية وتحديث رصيد الزبون.", "success");
       await fetchCustomers();
+
+      if (type === "debt" && creditLimit > 0 && newBal > creditLimit) {
+        showAlert(`تم تسجيل الدين، لكن رصيد الزبون (${newBal.toLocaleString()} د.ع) تجاوز الحد الائتماني (${creditLimit.toLocaleString()} د.ع)!`, "info");
+      } else {
+        showAlert("تم تسجيل الحركة المالية وتحديث إجمالي الدين والمسدد والمتبقي.", "success");
+      }
+
+      const phoneDigits = normalizeIraqPhone(cust.phone);
+      if (phoneDigits.length >= 10) {
+        window.open(`https://wa.me/${phoneDigits}?text=${encodedReceipt}`, "_blank");
+      }
     } catch (err) {
       showAlert(translateFirebaseError(err, "خطأ أثناء تسجيل العملية"), "error");
     }
