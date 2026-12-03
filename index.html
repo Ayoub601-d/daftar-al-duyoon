@@ -761,7 +761,6 @@
       </div>
 
       <div class="header-right-actions">
-        <button type="button" class="btn btn-dark btn-sm" id="btnTogglePrivacy" onclick="toggleAmountsPrivacy()" title="إخفاء أو إظهار المبالغ">👁️ إظهار المبالغ</button>
         <button type="button" class="btn btn-dark hamburger-btn" id="btnOpenNavDrawer" onclick="openNavDrawer(event)" aria-label="القائمة">☰</button>
       </div>
     </div>
@@ -813,11 +812,11 @@
       <div class="grid-3" style="margin-bottom: 12px;">
         <div class="stat-box">
           <span id="lblStatRemaining" style="color: var(--text-muted); font-size: 0.78rem;">المتبقي الكلي على الزبائن</span>
-          <div class="val" id="totalDebtsVal" style="color: var(--accent-red);">••••••••</div>
+          <div class="val" id="totalDebtsVal" style="color: var(--accent-red);">0 د.ع</div>
         </div>
         <div class="stat-box">
           <span id="lblStatDebtPaid" style="color: var(--text-muted); font-size: 0.78rem;">إجمالي الديون والمسدد</span>
-          <div class="val" id="totalPaidAndIssuedVal" style="color: var(--accent-green); font-size: 0.88rem;">••••••••</div>
+          <div class="val" id="totalPaidAndIssuedVal" style="color: var(--accent-green); font-size: 0.88rem;">دين: 0 | مسدد: 0</div>
         </div>
         <div class="stat-box">
           <span id="lblStatCustomers" style="color: var(--text-muted); font-size: 0.78rem;">عدد الزبائن</span>
@@ -970,7 +969,7 @@
 
         <div class="drawer-info-box" style="margin-top: 12px; margin-bottom: 0;">
           <div style="font-weight: 800; color: var(--accent-gold); margin-bottom: 4px;">🔐 الدخول السريع بالبصمة / Face ID</div>
-          <div id="biometricStatusText" style="color: var(--text-muted); margin-bottom: 8px;">جارٍ فحص حالة البصمة / Face ID على هذا الجهاز...</div>
+          <div id="biometricStatusText" style="color: var(--text-muted); margin-bottom: 8px;">البصمة / Face ID جاهزة للربط على هذا الجهاز.</div>
           <button type="button" class="btn btn-blue btn-sm" onclick="registerBiometricPasskey()">👆 تفعيل / تحديث البصمة أو Face ID لهذا الحساب</button>
         </div>
       </div>
@@ -1172,7 +1171,7 @@
 
   setTimeout(() => {
     window.dismissSplashScreen();
-  }, 2200);
+  }, 1800);
 
   const firebaseConfig = {
     apiKey: "AIzaSyAbRuZeqkG9BMcQHENjk3RlgIf5mOpiEic",
@@ -1247,7 +1246,7 @@
     );
   };
 
-  async function refreshBiometricStatusUi() {
+  function refreshBiometricStatusUi() {
     const statusEl = document.getElementById("biometricStatusText");
     if (!statusEl) return;
     const savedCredId = localStorage.getItem(BIOMETRIC_CRED_STORAGE_KEY);
@@ -1255,20 +1254,6 @@
 
     if (!isWebAuthnAvailable()) {
       statusEl.textContent = "هذا المتصفح أو الجهاز لا يدعم البصمة / Face ID عبر الويب.";
-      return;
-    }
-
-    let platformAvailable = true;
-    try {
-      if (PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
-        platformAvailable = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-      }
-    } catch (_) {
-      platformAvailable = true;
-    }
-
-    if (!platformAvailable) {
-      statusEl.textContent = "لم يتم اكتشاف مستشعر بصمة أو Face ID مفعّل على الجهاز.";
       return;
     }
 
@@ -1313,7 +1298,7 @@
             userVerification: "required",
             residentKey: "preferred"
           },
-          timeout: 60000,
+          timeout: 25000,
           attestation: "none"
         }
       });
@@ -1329,13 +1314,13 @@
       if (typedPass) {
         localStorage.setItem(BIOMETRIC_SECRET_STORAGE_KEY, window.btoa(unescape(encodeURIComponent(typedPass))));
       }
-      await refreshBiometricStatusUi();
-      showAlert("تم تفعيل البصمة / Face ID للدخول السريع بنجاح!", "success");
+      refreshBiometricStatusUi();
+      showAlert("تم تفعيل البصمة / Face ID بنجاح!", "success");
     } catch (err) {
       if (err && err.name === "NotAllowedError") {
         showAlert("تم إلغاء طلب البصمة أو Face ID.", "info");
       } else {
-        showAlert(`تعذر تسجيل البصمة / Face ID: ${(err && err.message) || "خطأ غير متوقع"}`, "error");
+        showAlert(`تعذر تسجيل البصمة / Face ID: ${(err && err.message) || "خطأ"}`, "error");
       }
     }
   };
@@ -1509,8 +1494,6 @@
       drawerHomeBtn: "🏠 الصفحة الرئيسية",
       drawerSettingsBtn: "⚙️ إعدادات التطبيق",
       feedbackBtn: "💬 أرسل ملاحظاتك وأفكارك",
-      hideAmountsBtn: "🔒 إخفاء المبالغ",
-      showAmountsBtn: "👁️ إظهار المبالغ",
       statRemaining: "المتبقي الكلي على الزبائن",
       statDebtPaid: "إجمالي الديون والمسدد",
       statCustomers: "عدد الزبائن",
@@ -1604,8 +1587,6 @@
       drawerHomeBtn: "🏠 پەڕەی سەرەکی",
       drawerSettingsBtn: "⚙️ ڕێکخستنی ئەپ",
       feedbackBtn: "💬 تێبینی و بیرۆکەکانت بنێرە",
-      hideAmountsBtn: "🔒 شاردنەوەی بڕەکان",
-      showAmountsBtn: "👁️ پیشاندانی بڕەکان",
       statRemaining: "کۆی ماوەی قەرز لەسەر کڕیاران",
       statDebtPaid: "کۆی قەرز و پارەی دراو",
       statCustomers: "ژمارەی کڕیاران",
@@ -1699,8 +1680,6 @@
       drawerHomeBtn: "🏠 Home",
       drawerSettingsBtn: "⚙️ App Settings",
       feedbackBtn: "💬 Send Feedback & Ideas",
-      hideAmountsBtn: "🔒 Hide Amounts",
-      showAmountsBtn: "👁️ Show Amounts",
       statRemaining: "Total Remaining Balance",
       statDebtPaid: "Total Issued Debt & Paid",
       statCustomers: "Customers Count",
@@ -1772,7 +1751,6 @@
   }
 
   let currentLang = detectDeviceLanguage();
-  let hideAmounts = localStorage.getItem("df_hide_amounts") !== "false";
   let currentThemeMode = localStorage.getItem("df_theme_mode") || "dark";
 
   let currentActiveSubpage = "home";
@@ -1905,26 +1883,8 @@
   }
 
   function formatMoneyValue(numVal, suffix = "") {
-    if (hideAmounts) return "••••••••";
     return `${Number(numVal || 0).toLocaleString()}${suffix ? " " + suffix : ""}`;
   }
-
-  function updatePrivacyButtonsText() {
-    const t = I18N[currentLang] || I18N.ar;
-    const label = hideAmounts ? t.showAmountsBtn : t.hideAmountsBtn;
-    const topBtn = document.getElementById("btnTogglePrivacy");
-    if (topBtn) topBtn.textContent = label;
-  }
-
-  window.toggleAmountsPrivacy = () => {
-    hideAmounts = !hideAmounts;
-    localStorage.setItem("df_hide_amounts", String(hideAmounts));
-    updatePrivacyButtonsText();
-    if (currentShopId) {
-      renderCustomers();
-      if (selectedCustomerId) openCustomerDetailPage(selectedCustomerId);
-    }
-  };
 
   window.openNavDrawer = (e) => {
     if (e) {
@@ -2068,8 +2028,6 @@
     setText("lblConfirmCurrentPass", t.confirmCurrentPassLabel);
     setText("btnSendContactOtp", t.btnSendContactOtp);
     setText("btnConfirmContactChange", t.btnConfirmContactChange);
-
-    updatePrivacyButtonsText();
 
     if (currentShopData) {
       document.getElementById("dashRoleBadge").textContent =
@@ -2290,7 +2248,7 @@
     el.textContent = msg;
     el.style.display = "block";
     if (alertTimer) clearTimeout(alertTimer);
-    alertTimer = setTimeout(() => { el.style.display = "none"; }, 8000);
+    alertTimer = setTimeout(() => { el.style.display = "none"; }, 5000);
   };
 
   window.switchAuthTab = (tab) => {
@@ -2567,7 +2525,7 @@
             }
           ],
           userVerification: "required",
-          timeout: 60000
+          timeout: 25000
         }
       });
 
@@ -2586,7 +2544,7 @@
       ensureHistoryGuard();
       hideSubpageDom("home");
       await loadShopData();
-      showAlert("تم التحقق بالبصمة / Face ID والدخول إلى صفحة المحل بنجاح!", "success");
+      showAlert("تم الدخول السريع بنجاح.", "success");
     } catch (err) {
       if (err && err.name === "NotAllowedError") {
         showAlert("تم إلغاء التحقق بالبصمة أو Face ID.", "info");
@@ -2716,15 +2674,15 @@
     const user = auth.currentUser;
     if (!user) return;
 
+    currentShopId = user.uid;
+    currentUserRole = "owner";
+
     try {
       const userDoc = await getDoc(doc(db, "users", user.uid));
       if (userDoc.exists()) {
         const uData = userDoc.data();
-        currentShopId = uData.shopId;
-        currentUserRole = uData.role || "owner";
-      } else {
-        currentShopId = user.uid;
-        currentUserRole = "owner";
+        if (uData.shopId) currentShopId = uData.shopId;
+        if (uData.role) currentUserRole = uData.role;
       }
 
       const shopSnap = await getDoc(doc(db, "shops", currentShopId));
@@ -2767,9 +2725,14 @@
   };
 
   async function fetchCustomers() {
-    const snap = await getDocs(collection(db, "shops", currentShopId, "customers"));
-    customersCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderCustomers();
+    if (!currentShopId) return;
+    try {
+      const snap = await getDocs(collection(db, "shops", currentShopId, "customers"));
+      customersCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderCustomers();
+    } catch (err) {
+      showAlert(translateFirebaseError(err, "تعذر جلب قائمة الزبائن من قاعدة البيانات"), "error");
+    }
   }
 
   function buildWhatsappCustomerMessage(cust, txDetails = null) {
@@ -2806,7 +2769,7 @@
   window.renderCustomers = () => {
     const t = I18N[currentLang] || I18N.ar;
     const listEl = document.getElementById("customersList");
-    const term = (document.getElementById("searchCustomerInput").value || "").trim().toLowerCase();
+    const term = ((document.getElementById("searchCustomerInput") && document.getElementById("searchCustomerInput").value) || "").trim().toLowerCase();
     const filtered = customersCache.filter(c =>
       (c.name || "").toLowerCase().includes(term) || (c.phone || "").includes(term)
     );
@@ -2824,9 +2787,8 @@
     });
 
     document.getElementById("totalDebtsVal").textContent = formatMoneyValue(totalBalance, t.currency);
-    document.getElementById("totalPaidAndIssuedVal").textContent = hideAmounts
-      ? "••••••••"
-      : `${t.debtPrefix}: ${totalIssuedDebt.toLocaleString()} | ${t.paidPrefix}: ${totalPaidAll.toLocaleString()}`;
+    document.getElementById("totalPaidAndIssuedVal").textContent =
+      `${t.debtPrefix}: ${totalIssuedDebt.toLocaleString()} | ${t.paidPrefix}: ${totalPaidAll.toLocaleString()}`;
     document.getElementById("totalCustomersVal").textContent = customersCache.length;
 
     if (filtered.length === 0) {
@@ -2856,6 +2818,7 @@
 
   window.handleAddCustomer = async (e) => {
     e.preventDefault();
+    if (!currentShopId && auth.currentUser) currentShopId = auth.currentUser.uid;
     const name = document.getElementById("custName").value.trim();
     const phone = document.getElementById("custPhone").value.trim();
     const initialDebt = Number(document.getElementById("custInitialDebt").value || 0);
@@ -3085,16 +3048,20 @@
       const otpBoxVisible = pendingOtpCode && !document.getElementById("otpVerificationBox").classList.contains("hidden");
       if (otpBoxVisible) return;
 
+      currentShopId = user.uid;
       document.getElementById("authSection").classList.add("hidden");
       document.getElementById("dashboardSection").classList.remove("hidden");
       ensureHistoryGuard();
       hideSubpageDom("home");
       await loadShopData();
-      await refreshBiometricStatusUi();
+      refreshBiometricStatusUi();
     } else {
+      currentShopId = null;
+      currentShopData = null;
+      customersCache = [];
       document.getElementById("authSection").classList.remove("hidden");
       document.getElementById("dashboardSection").classList.add("hidden");
-      await refreshBiometricStatusUi();
+      refreshBiometricStatusUi();
     }
   });
 </script>
