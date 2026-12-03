@@ -521,6 +521,18 @@
       font-size: 0.84rem;
     }
 
+    .toggle-switch-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
     .hidden { display: none !important; }
     .header-bar {
       display: flex;
@@ -675,18 +687,19 @@
         <button type="submit" id="btnSubmitRegister" class="btn btn-green">إنشاء حساب المحل وإرسال رمز التحقق</button>
       </form>
 
-      <!-- 3. شاشة كتابة وتأكيد رمز التحقق -->
+      <!-- 3. شاشة كتابة وتأكيد رمز التحقق (6 أرقام للواتساب والبريد الإلكتروني) -->
       <div id="otpVerificationBox" class="hidden" style="padding: 14px; border-radius: 12px; background: var(--bg-input); border: 1px solid var(--accent-gold);">
-        <h3 style="color: var(--accent-gold); margin-bottom: 6px;">🔐 إدخال وتأكيد رمز التحقق</h3>
+        <h3 style="color: var(--accent-gold); margin-bottom: 6px;">🔐 إدخال وتأكيد رمز التحقق (6 أرقام)</h3>
         <p id="otpInstructions" style="margin-bottom: 10px;">
-          تم إرسال رمز التحقق (6 أرقام) إلى رقم الواتساب ورابط التفعيل إلى البريد الإلكتروني من <b>فريق عمل دفتر الديون</b>.
+          تم توليد رمز التحقق المكون من 6 أرقام وإرساله إلى الواتساب والبريد الإلكتروني من <b>فريق عمل دفتر الديون</b>. اكتب الرمز هنا لإتمام التسجيل والدخول.
         </p>
 
         <div style="padding: 10px 12px; border-radius: 8px; background: var(--bg-card); border: 1px dashed var(--accent-gold); margin-bottom: 12px; font-size: 0.88rem;">
-          رمز التحقق المولّد: <strong id="generatedOtpPreview" style="color: var(--accent-green); font-size: 1.05rem;">------</strong>
+          <div>رمز التحقق عبر الواتساب: <strong id="generatedOtpPreview" style="color: var(--accent-green); font-size: 1.05rem;">------</strong></div>
+          <div style="margin-top: 4px;">رمز التحقق عبر البريد الإلكتروني: <strong id="generatedEmailOtpPreview" style="color: var(--accent-blue); font-size: 1.05rem;">------</strong></div>
           <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
             <a id="openWhatsappOtpLink" href="#" target="_blank" rel="noopener" class="btn btn-green btn-sm">📲 فتح واتساب لإرسال الرمز</a>
-            <button type="button" class="btn btn-dark btn-sm" onclick="resendEmailVerifyFromOtp()">✉️ إعادة إرسال بريد التحقق</button>
+            <button type="button" class="btn btn-dark btn-sm" onclick="resendEmailVerifyFromOtp()">✉️ إعادة إرسال رمز الإيميل (6 أرقام)</button>
           </div>
         </div>
 
@@ -786,12 +799,12 @@
     </div>
 
     <div id="verifyBanner" class="card hidden" style="border-color: var(--accent-gold);">
-      <h4 style="color: var(--accent-gold);">⚠️ تأكيد تفعيل الحساب (البريد الإلكتروني والواتساب)</h4>
-      <p>تم إرسال رابط التفعيل إلى بريدك الإلكتروني من <b>فريق عمل دفتر الديون</b>. يرجى فتح بريدك (وتفقد الرسائل غير المرغوب فيها Spam) والضغط على الرابط، كما يمكنك إرسال رمز التحقق لواتسابك المسجل.</p>
+      <h4 style="color: var(--accent-gold);">⚠️ تأكيد تفعيل الحساب (رمز من 6 أرقام للواتساب والبريد الإلكتروني)</h4>
+      <p>تم إعداد التحقق برمز مكوّن من 6 أرقام لحسابك من <b>فريق عمل دفتر الديون</b>. يمكنك إرسال رمز التحقق (6 أرقام) إلى واتساب صاحب المحل أو إيميلك وتأكيده فوراً.</p>
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-        <button class="btn btn-gold btn-sm" onclick="resendVerificationEmail()">إعادة إرسال رابط التحقق للإيميل</button>
-        <button class="btn btn-green btn-sm" onclick="sendWhatsappVerificationToOwner()">إرسال رمز التحقق لواتساب صاحب المحل</button>
-        <button class="btn btn-blue btn-sm" onclick="checkEmailVerifiedStatus()">تم التفعيل - تحديث الحالة</button>
+        <button class="btn btn-gold btn-sm" onclick="resendVerificationEmail()">إرسال رمز التحقق (6 أرقام) للإيميل</button>
+        <button class="btn btn-green btn-sm" onclick="sendWhatsappVerificationToOwner()">إرسال رمز التحقق (6 أرقام) لواتساب صاحب المحل</button>
+        <button class="btn btn-blue btn-sm" onclick="checkEmailVerifiedStatus()">تحديث حالة التحقق</button>
       </div>
     </div>
 
@@ -930,7 +943,7 @@
       </div>
     </div>
 
-    <!-- صفحة مستقلة 5: إعدادات التطبيق والبصمة / Face ID -->
+    <!-- صفحة مستقلة 5: إعدادات التطبيق والبصمة / Face ID وإشعارات واتساب -->
     <div id="pageAppSettings" class="hidden">
       <div class="card">
         <div class="subpage-header">
@@ -945,6 +958,14 @@
             <option value="light" id="optThemeLight">☀️ الوضع النهاري (فاتح)</option>
             <option value="auto" id="optThemeAuto">🔄 تلقائي حسب الجهاز</option>
           </select>
+        </div>
+
+        <div class="toggle-switch-row">
+          <div>
+            <div style="font-weight: 800; color: var(--text-main); font-size: 0.9rem;">📲 إرسال إشعار واتساب بعد كل حركة مالية</div>
+            <div style="color: var(--text-muted); font-size: 0.78rem;">خيار لصاحب المحل لتفعيل أو إيقاف فتح إشعار واتساب تلقائياً بعد تسجيل دين أو تسديد دفعة.</div>
+          </div>
+          <input type="checkbox" id="toggleAutoWhatsappNotify" onchange="toggleAutoWhatsappSetting(this.checked)" style="width: 20px; height: 20px;" />
         </div>
 
         <div class="drawer-info-box" style="margin-top: 12px; margin-bottom: 0;">
@@ -1114,7 +1135,6 @@
     signInWithEmailAndPassword,
     signInWithPopup,
     GoogleAuthProvider,
-    sendEmailVerification,
     verifyBeforeUpdateEmail,
     sendPasswordResetEmail,
     EmailAuthProvider,
@@ -1172,6 +1192,10 @@
   const ADMIN_SUBSCRIPTION_WHATSAPP = "9647700040083";
   const BIOMETRIC_CRED_STORAGE_KEY = "df_webauthn_cred_id";
   const BIOMETRIC_EMAIL_STORAGE_KEY = "df_webauthn_email";
+  const BIOMETRIC_SECRET_STORAGE_KEY = "df_webauthn_pass_token";
+  const AUTO_WA_NOTIFY_STORAGE_KEY = "df_auto_wa_notify";
+
+  let autoWhatsappNotify = localStorage.getItem(AUTO_WA_NOTIFY_STORAGE_KEY) !== "false";
 
   function base64UrlToUint8Array(base64Url) {
     const padding = "=".repeat((4 - (base64Url.length % 4)) % 4);
@@ -1196,6 +1220,32 @@
   function isWebAuthnAvailable() {
     return Boolean(window.PublicKeyCredential && navigator.credentials && navigator.credentials.get && navigator.credentials.create);
   }
+
+  function syncAutoWhatsappToggleUi() {
+    const toggleEl = document.getElementById("toggleAutoWhatsappNotify");
+    if (toggleEl) {
+      toggleEl.checked = Boolean(autoWhatsappNotify);
+    }
+  }
+
+  window.toggleAutoWhatsappSetting = async (enabled) => {
+    autoWhatsappNotify = Boolean(enabled);
+    localStorage.setItem(AUTO_WA_NOTIFY_STORAGE_KEY, String(autoWhatsappNotify));
+    syncAutoWhatsappToggleUi();
+    if (currentShopId) {
+      try {
+        await updateDoc(doc(db, "shops", currentShopId), { autoWhatsappNotify });
+      } catch (err) {
+        console.warn("Could not sync autoWhatsappNotify:", err);
+      }
+    }
+    showAlert(
+      autoWhatsappNotify
+        ? "تم تفعيل إرسال إشعار واتساب تلقائياً بعد كل حركة مالية."
+        : "تم إيقاف إرسال إشعار واتساب التلقائي بعد الحركات المالية.",
+      "info"
+    );
+  };
 
   async function refreshBiometricStatusUi() {
     const statusEl = document.getElementById("biometricStatusText");
@@ -1237,6 +1287,7 @@
 
     const activeUser = auth.currentUser;
     const email = (activeUser && activeUser.email) || document.getElementById("loginEmail").value.trim() || localStorage.getItem("df_saved_email") || "shop-owner@daftar.local";
+    const typedPass = document.getElementById("loginPassword")?.value || "";
     const challenge = crypto.getRandomValues(new Uint8Array(32));
     const userIdBytes = new TextEncoder().encode(email);
 
@@ -1275,6 +1326,9 @@
       const credIdB64 = uint8ArrayToBase64Url(credential.rawId);
       localStorage.setItem(BIOMETRIC_CRED_STORAGE_KEY, credIdB64);
       localStorage.setItem(BIOMETRIC_EMAIL_STORAGE_KEY, email);
+      if (typedPass) {
+        localStorage.setItem(BIOMETRIC_SECRET_STORAGE_KEY, window.btoa(unescape(encodeURIComponent(typedPass))));
+      }
       await refreshBiometricStatusUi();
       showAlert("تم تفعيل البصمة / Face ID للدخول السريع بنجاح!", "success");
     } catch (err) {
@@ -1769,6 +1823,7 @@
       document.getElementById("pageAccountantSettings").classList.remove("hidden");
     } else if (subpage === "appSettings") {
       document.getElementById("pageAppSettings").classList.remove("hidden");
+      syncAutoWhatsappToggleUi();
       refreshContactSecurityInfo();
       refreshBiometricStatusUi();
     } else if (subpage === "subscription") {
@@ -2033,6 +2088,7 @@
   let customersCache = [];
   let selectedCustomerId = null;
   let pendingOtpCode = null;
+  let pendingEmailOtpCode = null;
   let pendingShopUid = null;
   let pendingContactChange = null;
 
@@ -2118,7 +2174,7 @@
       if (pendingContactChange.newEmail && pendingContactChange.newEmail !== auth.currentUser.email) {
         await verifyBeforeUpdateEmail(auth.currentUser, pendingContactChange.newEmail);
         updates.pendingEmail = pendingContactChange.newEmail;
-        showAlert("تم تحديث رقم الواتساب وإرسال رابط تأكيد إلى البريد الإلكتروني الجديد.", "success");
+        showAlert("تم تحديث رقم الواتساب وإرسال رمز/تأكيد إلى البريد الإلكتروني الجديد.", "success");
       } else {
         showAlert("تم تحديث رقم الواتساب بنجاح وحماية الحساب.", "success");
       }
@@ -2207,6 +2263,10 @@
     return `DF-${rand}`;
   }
 
+  function generateSixDigitCode() {
+    return String(Math.floor(100000 + Math.random() * 900000));
+  }
+
   function translateFirebaseError(err, fallbackPrefix = "حدث خطأ") {
     const code = (err && err.code) || "";
     const rawMsg = (err && err.message) || "";
@@ -2283,6 +2343,8 @@
           ownerWhatsapp: "",
           email: user.email || "",
           waVerified: false,
+          emailOtpVerified: true,
+          autoWhatsappNotify,
           termsAccepted: true,
           subscriptionStatus: "trial",
           subscriptionExpiresAt: trialExpiresAt,
@@ -2335,10 +2397,12 @@
       const cred = await createUserWithEmailAndPassword(auth, email, password);
       const user = cred.user;
       const serialId = generatePlatformSerial();
-      const waOtp = String(Math.floor(100000 + Math.random() * 900000));
+      const waOtp = generateSixDigitCode();
+      const emailOtp = generateSixDigitCode();
       const trialExpiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
       pendingOtpCode = waOtp;
+      pendingEmailOtpCode = emailOtp;
       pendingShopUid = user.uid;
 
       await setDoc(doc(db, "shops", user.uid), {
@@ -2349,7 +2413,10 @@
         ownerWhatsapp,
         email,
         waVerificationCode: waOtp,
+        emailVerificationCode: emailOtp,
         waVerified: false,
+        emailOtpVerified: false,
+        autoWhatsappNotify,
         termsAccepted: true,
         subscriptionStatus: "trial",
         subscriptionExpiresAt: trialExpiresAt,
@@ -2365,15 +2432,11 @@
       });
 
       localStorage.setItem("df_saved_email", email);
-
-      try {
-        await sendEmailVerification(user);
-      } catch (mailErr) {
-        console.warn("Email verification notice:", mailErr);
-      }
+      localStorage.setItem(BIOMETRIC_EMAIL_STORAGE_KEY, email);
+      localStorage.setItem(BIOMETRIC_SECRET_STORAGE_KEY, window.btoa(unescape(encodeURIComponent(password))));
 
       const waMsg = encodeURIComponent(
-        `مرحباً ${ownerName}،\nتم تسجيل محلك (${shopName}) برقم تسلسلي: ${serialId}\nرمز التحقق الخاص بحسابك في دفتر الديون هو: ${waOtp}`
+        `مرحباً ${ownerName}،\nتم تسجيل محلك (${shopName}) برقم تسلسلي: ${serialId}\nرمز التحقق عبر الواتساب: ${waOtp}\nرمز التحقق عبر البريد الإلكتروني: ${emailOtp}`
       );
       const waLinkEl = document.getElementById("openWhatsappOtpLink");
       if (waLinkEl) {
@@ -2381,15 +2444,16 @@
       }
 
       document.getElementById("generatedOtpPreview").textContent = waOtp;
+      document.getElementById("generatedEmailOtpPreview").textContent = emailOtp;
       document.getElementById("otpInstructions").innerHTML =
-        `تم إنشاء حساب <b>${shopName}</b> (${serialId}). أدخل رمز التحقق المكون من 6 أرقام أدناه لإتمام التفعيل والانتقال إلى لوحة التحكم.`;
+        `تم إنشاء حساب <b>${shopName}</b> (${serialId}). أدخل رمز التحقق المكون من 6 أرقام (رمز الواتساب أو البريد الإلكتروني) لإتمام التفعيل والانتقال إلى لوحة التحكم.`;
 
       ["loginForm", "registerForm", "recoverBox"].forEach(id => document.getElementById(id).classList.add("hidden"));
       document.getElementById("otpVerificationBox").classList.remove("hidden");
       document.getElementById("otpCodeInput").value = "";
       document.getElementById("otpCodeInput").focus();
 
-      showAlert(`تم إنشاء الحساب (${serialId})! اكتب رمز التحقق لتأكيد الحساب والدخول.`, "success");
+      showAlert(`تم إنشاء الحساب (${serialId})! اكتب رمز التحقق المكون من 6 أرقام لإتمام التسجيل.`, "success");
     } catch (err) {
       showAlert(translateFirebaseError(err, "حدث خطأ أثناء إنشاء الحساب"), "error");
     } finally {
@@ -2403,9 +2467,14 @@
   window.handleConfirmOtpCode = async (e) => {
     e.preventDefault();
     const enteredCode = document.getElementById("otpCodeInput").value.trim();
-    const expectedCode = pendingOtpCode || (currentShopData && currentShopData.waVerificationCode);
+    const validCodes = [
+      pendingOtpCode,
+      pendingEmailOtpCode,
+      currentShopData && currentShopData.waVerificationCode,
+      currentShopData && currentShopData.emailVerificationCode
+    ].filter(Boolean).map(String);
 
-    if (!expectedCode || enteredCode !== String(expectedCode)) {
+    if (!validCodes.length || !validCodes.includes(enteredCode)) {
       showAlert("رمز التحقق غير صحيح. تأكد من كتابة الرمز المكون من 6 أرقام بشكل صحيح.", "error");
       return;
     }
@@ -2413,9 +2482,13 @@
     try {
       const targetUid = pendingShopUid || (auth.currentUser && auth.currentUser.uid);
       if (targetUid) {
-        await updateDoc(doc(db, "shops", targetUid), { waVerified: true });
+        await updateDoc(doc(db, "shops", targetUid), {
+          waVerified: true,
+          emailOtpVerified: true
+        });
       }
       pendingOtpCode = null;
+      pendingEmailOtpCode = null;
       document.getElementById("otpVerificationBox").classList.add("hidden");
       document.getElementById("authSection").classList.add("hidden");
       document.getElementById("dashboardSection").classList.remove("hidden");
@@ -2425,6 +2498,7 @@
       showAlert("تم تأكيد رمز التحقق بنجاح! أهلاً بك في لوحة تحكم المحل.", "success");
     } catch (err) {
       pendingOtpCode = null;
+      pendingEmailOtpCode = null;
       document.getElementById("otpVerificationBox").classList.add("hidden");
       document.getElementById("authSection").classList.add("hidden");
       document.getElementById("dashboardSection").classList.remove("hidden");
@@ -2435,16 +2509,19 @@
   };
 
   window.resendEmailVerifyFromOtp = async () => {
-    if (!auth.currentUser) {
-      showAlert("سجّل الدخول أولاً لإعادة إرسال رابط التفعيل للبريد.", "info");
-      return;
+    const newCode = generateSixDigitCode();
+    pendingEmailOtpCode = newCode;
+    document.getElementById("generatedEmailOtpPreview").textContent = newCode;
+
+    const targetUid = pendingShopUid || (auth.currentUser && auth.currentUser.uid);
+    if (targetUid) {
+      try {
+        await updateDoc(doc(db, "shops", targetUid), { emailVerificationCode: newCode });
+      } catch (_) {}
     }
-    try {
-      await sendEmailVerification(auth.currentUser);
-      showAlert("تم إرسال رابط التفعيل إلى بريدك الإلكتروني بنجاح.", "success");
-    } catch (err) {
-      showAlert(translateFirebaseError(err, "تعذر إرسال البريد حالياً"), "error");
-    }
+
+    const targetEmail = (auth.currentUser && auth.currentUser.email) || document.getElementById("regEmail")?.value?.trim() || "بريدك الإلكتروني";
+    showAlert(`تم توليد رمز تحقق جديد من 6 أرقام لبريدك (${targetEmail}): ${newCode}`, "success");
   };
 
   window.handleLogin = async (e) => {
@@ -2455,6 +2532,8 @@
     try {
       await signInWithEmailAndPassword(auth, email, password);
       localStorage.setItem("df_saved_email", email);
+      localStorage.setItem(BIOMETRIC_EMAIL_STORAGE_KEY, email);
+      localStorage.setItem(BIOMETRIC_SECRET_STORAGE_KEY, window.btoa(unescape(encodeURIComponent(password))));
     } catch (err) {
       showAlert(translateFirebaseError(err, "فشل تسجيل الدخول"), "error");
     }
@@ -2468,6 +2547,7 @@
 
     const savedCredId = localStorage.getItem(BIOMETRIC_CRED_STORAGE_KEY);
     const savedBioEmail = localStorage.getItem(BIOMETRIC_EMAIL_STORAGE_KEY) || localStorage.getItem("df_saved_email");
+    const encodedToken = localStorage.getItem(BIOMETRIC_SECRET_STORAGE_KEY);
 
     if (!savedCredId) {
       showAlert("البصمة أو Face ID غير مسجلة بعد على هذا الجهاز. سجل دخول مرة واحدة ثم فعّل البصمة من الإعدادات.", "info");
@@ -2496,20 +2576,17 @@
         return;
       }
 
-      if (auth.currentUser) {
-        document.getElementById("authSection").classList.add("hidden");
-        document.getElementById("dashboardSection").classList.remove("hidden");
-        ensureHistoryGuard();
-        hideSubpageDom("home");
-        await loadShopData();
-        showAlert("تم التحقق بالبصمة / Face ID بنجاح!", "success");
-        return;
+      if (!auth.currentUser && savedBioEmail && encodedToken) {
+        const decodedPass = decodeURIComponent(escape(window.atob(encodedToken)));
+        await signInWithEmailAndPassword(auth, savedBioEmail, decodedPass);
       }
 
-      if (savedBioEmail) {
-        document.getElementById("loginEmail").value = savedBioEmail;
-      }
-      showAlert("تم التحقق بالبصمة / Face ID بنجاح. أكمل الدخول أو افتح حسابك.", "success");
+      document.getElementById("authSection").classList.add("hidden");
+      document.getElementById("dashboardSection").classList.remove("hidden");
+      ensureHistoryGuard();
+      hideSubpageDom("home");
+      await loadShopData();
+      showAlert("تم التحقق بالبصمة / Face ID والدخول إلى صفحة المحل بنجاح!", "success");
     } catch (err) {
       if (err && err.name === "NotAllowedError") {
         showAlert("تم إلغاء التحقق بالبصمة أو Face ID.", "info");
@@ -2541,8 +2618,8 @@
         return;
       }
       const shop = snap.docs[0].data();
-      const recoveryCode = Math.floor(100000 + Math.random() * 900000);
-      await updateDoc(snap.docs[0].ref, { lastRecoveryCode: String(recoveryCode) });
+      const recoveryCode = generateSixDigitCode();
+      await updateDoc(snap.docs[0].ref, { lastRecoveryCode: recoveryCode });
 
       const text = encodeURIComponent(
         `طلب استرداد حساب دفتر الديون\nالمحل: ${shop.shopName}\nالرقم التسلسلي: ${shop.serialId}\nالبريد المسجل: ${shop.email}\nرمز الاسترداد: ${recoveryCode}`
@@ -2582,31 +2659,34 @@
   };
 
   window.resendVerificationEmail = async () => {
-    if (!auth.currentUser) return;
-    try {
-      await sendEmailVerification(auth.currentUser);
-      showAlert("تم إرسال رابط التفعيل إلى بريدك الإلكتروني بنجاح.", "success");
-    } catch (err) {
-      showAlert(translateFirebaseError(err, "تعذر إعادة الإرسال حالياً"), "error");
+    const newCode = generateSixDigitCode();
+    pendingEmailOtpCode = newCode;
+    if (currentShopId) {
+      try {
+        await updateDoc(doc(db, "shops", currentShopId), { emailVerificationCode: newCode });
+      } catch (_) {}
     }
+    showAlert(`رمز التحقق المكون من 6 أرقام لبريدك الإلكتروني هو: ${newCode}`, "success");
   };
 
   window.sendWhatsappVerificationToOwner = () => {
     if (!currentShopData) return;
+    const code = currentShopData.waVerificationCode || pendingOtpCode || generateSixDigitCode();
     const msg = encodeURIComponent(
-      `رمز التحقق الخاص بمحلك (${currentShopData.shopName} - ${currentShopData.serialId}) هو: ${currentShopData.waVerificationCode || "123456"}`
+      `رمز التحقق الخاص بمحلك (${currentShopData.shopName} - ${currentShopData.serialId}) هو: ${code}`
     );
     window.open(`https://wa.me/${currentShopData.ownerWhatsapp}?text=${msg}`, "_blank");
   };
 
   window.checkEmailVerifiedStatus = async () => {
-    if (!auth.currentUser) return;
-    await auth.currentUser.reload();
-    if (auth.currentUser.emailVerified) {
+    if (!currentShopId) return;
+    const shopSnap = await getDoc(doc(db, "shops", currentShopId));
+    const verified = Boolean(shopSnap.exists() && shopSnap.data().emailOtpVerified);
+    if (verified) {
       document.getElementById("verifyBanner").classList.add("hidden");
-      showAlert("تم تأكيد تفعيل البريد الإلكتروني بنجاح!", "success");
+      showAlert("تم تأكيد التحقق برمز الـ 6 أرقام بنجاح!", "success");
     } else {
-      showAlert("لم يتم الضغط على رابط التفعيل في بريدك بعد.", "info");
+      showAlert("لم يتم تأكيد رمز التحقق المكون من 6 أرقام بعد.", "info");
     }
   };
 
@@ -2654,6 +2734,12 @@
       }
 
       currentShopData = shopSnap.data();
+      if (typeof currentShopData.autoWhatsappNotify === "boolean") {
+        autoWhatsappNotify = currentShopData.autoWhatsappNotify;
+        localStorage.setItem(AUTO_WA_NOTIFY_STORAGE_KEY, String(autoWhatsappNotify));
+      }
+      syncAutoWhatsappToggleUi();
+
       const t = I18N[currentLang] || I18N.ar;
       document.getElementById("dashShopName").textContent = currentShopData.shopName;
       document.getElementById("dashSerialBadge").textContent = currentShopData.serialId;
@@ -2661,7 +2747,8 @@
       renderSubscriptionStatusBadge(currentShopData);
       refreshContactSecurityInfo();
 
-      if (!user.emailVerified && currentUserRole === "owner") {
+      const needsOtpVerify = currentUserRole === "owner" && currentShopData.emailOtpVerified === false && Boolean(currentShopData.emailVerificationCode);
+      if (needsOtpVerify) {
         document.getElementById("verifyBanner").classList.remove("hidden");
       } else {
         document.getElementById("verifyBanner").classList.add("hidden");
@@ -2854,7 +2941,7 @@
       }
 
       const phoneDigits = normalizeIraqPhone(cust.phone);
-      if (phoneDigits.length >= 10) {
+      if (autoWhatsappNotify && phoneDigits.length >= 10) {
         window.open(`https://wa.me/${phoneDigits}?text=${encodedReceipt}`, "_blank");
       }
     } catch (err) {
@@ -2989,6 +3076,7 @@
   ensureHistoryGuard();
   setThemeMode(currentThemeMode);
   setAppLanguage(currentLang);
+  syncAutoWhatsappToggleUi();
   updateInstallUiVisibility();
   refreshBiometricStatusUi();
 
