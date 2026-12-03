@@ -670,7 +670,7 @@
       <aside class="drawer-panel">
         <div class="subpage-header" style="margin-bottom: 10px; padding-bottom: 8px;">
           <h3 id="drawerTitleText" style="margin: 0;">القائمة</h3>
-          <button type="button" class="btn btn-dark btn-sm" onclick="closeNavDrawer()">✕</button>
+          <button type="button" class="btn btn-dark btn-sm" onclick="closeNavDrawer(true)">✕</button>
         </div>
 
         <div class="drawer-info-box">
@@ -678,8 +678,8 @@
           <div style="margin-top: 5px;"><span id="drawerRoleLabel" style="color: var(--text-muted);">الصفة:</span> <strong id="dashRoleBadge" style="color: var(--accent-blue);">مالك المحل (حساب رئيسي)</strong></div>
         </div>
 
-        <button type="button" class="btn btn-blue" onclick="closeNavDrawer(); openDashSubpage('home');">🏠 الصفحة الرئيسية</button>
-        <button type="button" class="btn btn-dark" id="btnDrawerAppSettings" onclick="closeNavDrawer(); openDashSubpage('appSettings');">⚙️ إعدادات التطبيق</button>
+        <button type="button" class="btn btn-blue" onclick="closeNavDrawer(true); openDashSubpage('home');">🏠 الصفحة الرئيسية</button>
+        <button type="button" class="btn btn-dark" id="btnDrawerAppSettings" onclick="closeNavDrawer(true); openDashSubpage('appSettings');">⚙️ إعدادات التطبيق</button>
 
         <div class="input-group" style="margin-top: 8px;">
           <label id="drawerLangLabel">اللغة / زمان / Language</label>
@@ -690,8 +690,8 @@
           </select>
         </div>
 
-        <button type="button" class="btn btn-dark" id="btnRefreshDash" onclick="closeNavDrawer(); loadShopData();">🔄 تحديث</button>
-        <button type="button" class="btn btn-red" id="btnLogoutDash" onclick="closeNavDrawer(); handleLogout();">خروج</button>
+        <button type="button" class="btn btn-dark" id="btnRefreshDash" onclick="closeNavDrawer(true); loadShopData();">🔄 تحديث</button>
+        <button type="button" class="btn btn-red" id="btnLogoutDash" onclick="closeNavDrawer(true); handleLogout();">خروج</button>
       </aside>
     </div>
 
@@ -945,7 +945,7 @@
       </div>
       <div style="display: flex; gap: 8px;">
         <button type="submit" id="btnConfirmTx" class="btn btn-green">تأكيد العملية</button>
-        <button type="button" id="btnCancelTx" class="btn btn-dark" onclick="closeModal('txModal')">إلغاء</button>
+        <button type="button" id="btnCancelTx" class="btn btn-dark" onclick="closeModal('txModal', true)">إلغاء</button>
       </div>
     </form>
   </div>
@@ -967,7 +967,7 @@
       </div>
       <div style="display: flex; gap: 8px;">
         <button type="submit" class="btn btn-red">تأكيد الحذف النهائي</button>
-        <button type="button" class="btn btn-dark" onclick="closeModal('deleteCustomerModal')">إلغاء</button>
+        <button type="button" class="btn btn-dark" onclick="closeModal('deleteCustomerModal', true)">إلغاء</button>
       </div>
     </form>
   </div>
@@ -988,7 +988,7 @@
       </div>
       <div style="display: flex; gap: 8px;">
         <button type="submit" class="btn btn-red">حذف المحل نهائياً</button>
-        <button type="button" class="btn btn-dark" onclick="closeModal('deleteShopModal')">تراجع</button>
+        <button type="button" class="btn btn-dark" onclick="closeModal('deleteShopModal', true)">تراجع</button>
       </div>
     </form>
   </div>
@@ -1133,7 +1133,8 @@
       newEmailLabel: "البريد الإلكتروني الجديد",
       confirmCurrentPassLabel: "كلمة المرور الحالية *",
       btnSendContactOtp: "🔐 التحقق من كلمة المرور وإرسال رمز التغيير (6 أرقام)",
-      btnConfirmContactChange: "تأكيد وتطبيق التغيير"
+      btnConfirmContactChange: "تأكيد وتطبيق التغيير",
+      backAgainExit: "اضغط رجوع مرة أخرى للخروج من التطبيق"
     },
     ckb: {
       dir: "rtl",
@@ -1224,7 +1225,8 @@
       newEmailLabel: "ئیمەیڵی نوێ",
       confirmCurrentPassLabel: "وشەی نهێنی ئێستا *",
       btnSendContactOtp: "🔐 دڵنیابوونەوە لە وشەی نهێنی و ناردنی کۆد (٦ ژمارە)",
-      btnConfirmContactChange: "پشتڕاستکردنەوە و جێبەجێکردن"
+      btnConfirmContactChange: "پشتڕاستکردنەوە و جێبەجێکردن",
+      backAgainExit: "بۆ دەرچوون لە ئەپ جارێکی تر گەڕانەوە دابگرە"
     },
     en: {
       dir: "ltr",
@@ -1315,7 +1317,8 @@
       newEmailLabel: "New Email Address",
       confirmCurrentPassLabel: "Current Password *",
       btnSendContactOtp: "🔐 Verify Password & Send Code (6 Digits)",
-      btnConfirmContactChange: "Confirm & Apply Change"
+      btnConfirmContactChange: "Confirm & Apply Change",
+      backAgainExit: "Press back again to exit the app"
     }
   };
 
@@ -1339,6 +1342,109 @@
   let currentLang = detectDeviceLanguage();
   let hideAmounts = localStorage.getItem("df_hide_amounts") !== "false";
   let currentThemeMode = localStorage.getItem("df_theme_mode") || "dark";
+
+  // إدارة الرجوع من الجهاز (زر الرجوع الخلفي في الموبايل/المتصفح)
+  let currentActiveSubpage = "home";
+  let isHandlingPopstate = false;
+  let exitArmedAt = 0;
+
+  function ensureHistoryGuard() {
+    if (!history.state || !history.state.dfGuard) {
+      history.replaceState({ dfGuard: true, level: "home" }, "", window.location.href);
+    }
+  }
+
+  function pushNavHistory(levelName) {
+    if (isHandlingPopstate) return;
+    history.pushState({ dfGuard: true, level: levelName, ts: Date.now() }, "", window.location.href);
+  }
+
+  function isDrawerOpen() {
+    const backdrop = document.getElementById("navDrawerBackdrop");
+    return !!(backdrop && backdrop.classList.contains("open"));
+  }
+
+  function getOpenModalId() {
+    const modalIds = ["txModal", "deleteCustomerModal", "deleteShopModal"];
+    for (const id of modalIds) {
+      const el = document.getElementById(id);
+      if (el && el.style.display === "flex") return id;
+    }
+    return null;
+  }
+
+  function hideSubpageDom(subpage) {
+    ["pageHome", "pageAddCustomer", "pageCustomersList", "pageCustomerDetail", "pageAccountantSettings", "pageAppSettings", "pageSubscription"]
+      .forEach(id => document.getElementById(id).classList.add("hidden"));
+
+    if (subpage === "home") {
+      document.getElementById("pageHome").classList.remove("hidden");
+    } else if (subpage === "addCustomer") {
+      document.getElementById("pageAddCustomer").classList.remove("hidden");
+    } else if (subpage === "customersList") {
+      document.getElementById("pageCustomersList").classList.remove("hidden");
+    } else if (subpage === "customerDetail") {
+      document.getElementById("pageCustomerDetail").classList.remove("hidden");
+    } else if (subpage === "accountant" && currentUserRole === "owner") {
+      document.getElementById("pageAccountantSettings").classList.remove("hidden");
+    } else if (subpage === "appSettings") {
+      document.getElementById("pageAppSettings").classList.remove("hidden");
+      refreshContactSecurityInfo();
+    } else if (subpage === "subscription") {
+      document.getElementById("pageSubscription").classList.remove("hidden");
+    } else {
+      subpage = "home";
+      document.getElementById("pageHome").classList.remove("hidden");
+    }
+    currentActiveSubpage = subpage;
+  }
+
+  window.addEventListener("popstate", () => {
+    isHandlingPopstate = true;
+    try {
+      const openModal = getOpenModalId();
+      if (openModal) {
+        document.getElementById(openModal).style.display = "none";
+        pushNavHistory("modal-closed");
+        return;
+      }
+
+      if (isDrawerOpen()) {
+        const backdrop = document.getElementById("navDrawerBackdrop");
+        backdrop.classList.remove("open");
+        backdrop.style.display = "none";
+        pushNavHistory("drawer-closed");
+        return;
+      }
+
+      const dashVisible = !document.getElementById("dashboardSection").classList.contains("hidden");
+      if (dashVisible && currentActiveSubpage !== "home") {
+        const nextPage = currentActiveSubpage === "customerDetail" ? "customersList" : "home";
+        hideSubpageDom(nextPage);
+        if (nextPage !== "home") {
+          pushNavHistory(nextPage);
+        }
+        return;
+      }
+
+      const now = Date.now();
+      if (now - exitArmedAt < 3000) {
+        if (window.history.length > 2) {
+          window.history.go(-(window.history.length - 1));
+        }
+        return;
+      }
+
+      exitArmedAt = now;
+      pushNavHistory("home-arm");
+      const t = I18N[currentLang] || I18N.ar;
+      showAlert(t.backAgainExit, "info");
+    } finally {
+      setTimeout(() => {
+        isHandlingPopstate = false;
+      }, 0);
+    }
+  });
 
   function applyResolvedTheme(mode) {
     let resolved = mode;
@@ -1385,19 +1491,25 @@
   };
 
   window.openNavDrawer = () => {
+    ensureHistoryGuard();
     document.getElementById("navDrawerBackdrop").classList.add("open");
     document.getElementById("navDrawerBackdrop").style.display = "block";
+    pushNavHistory("drawer");
   };
 
-  window.closeNavDrawer = () => {
+  window.closeNavDrawer = (syncHistory = false) => {
     const backdrop = document.getElementById("navDrawerBackdrop");
+    if (!backdrop.classList.contains("open")) return;
     backdrop.classList.remove("open");
     backdrop.style.display = "none";
+    if (syncHistory && !isHandlingPopstate) {
+      history.back();
+    }
   };
 
   window.handleDrawerBackdropClick = (e) => {
     if (e.target && e.target.id === "navDrawerBackdrop") {
-      closeNavDrawer();
+      closeNavDrawer(true);
     }
   };
 
@@ -1525,24 +1637,11 @@
   let pendingContactChange = null;
 
   window.openDashSubpage = (subpage) => {
-    ["pageHome", "pageAddCustomer", "pageCustomersList", "pageCustomerDetail", "pageAccountantSettings", "pageAppSettings", "pageSubscription"]
-      .forEach(id => document.getElementById(id).classList.add("hidden"));
-
-    if (subpage === "home") {
-      document.getElementById("pageHome").classList.remove("hidden");
-    } else if (subpage === "addCustomer") {
-      document.getElementById("pageAddCustomer").classList.remove("hidden");
-    } else if (subpage === "customersList") {
-      document.getElementById("pageCustomersList").classList.remove("hidden");
-    } else if (subpage === "customerDetail") {
-      document.getElementById("pageCustomerDetail").classList.remove("hidden");
-    } else if (subpage === "accountant" && currentUserRole === "owner") {
-      document.getElementById("pageAccountantSettings").classList.remove("hidden");
-    } else if (subpage === "appSettings") {
-      document.getElementById("pageAppSettings").classList.remove("hidden");
-      refreshContactSecurityInfo();
-    } else if (subpage === "subscription") {
-      document.getElementById("pageSubscription").classList.remove("hidden");
+    ensureHistoryGuard();
+    const prevPage = currentActiveSubpage;
+    hideSubpageDom(subpage);
+    if (currentActiveSubpage !== "home" && currentActiveSubpage !== prevPage) {
+      pushNavHistory(currentActiveSubpage);
     }
   };
 
@@ -1916,7 +2015,8 @@
       document.getElementById("otpVerificationBox").classList.add("hidden");
       document.getElementById("authSection").classList.add("hidden");
       document.getElementById("dashboardSection").classList.remove("hidden");
-      openDashSubpage("home");
+      ensureHistoryGuard();
+      hideSubpageDom("home");
       await loadShopData();
       showAlert("تم تأكيد رمز التحقق بنجاح! أهلاً بك في لوحة تحكم المحل.", "success");
     } catch (err) {
@@ -1924,7 +2024,8 @@
       document.getElementById("otpVerificationBox").classList.add("hidden");
       document.getElementById("authSection").classList.add("hidden");
       document.getElementById("dashboardSection").classList.remove("hidden");
-      openDashSubpage("home");
+      ensureHistoryGuard();
+      hideSubpageDom("home");
       await loadShopData();
     }
   };
@@ -2240,6 +2341,7 @@
   };
 
   window.openTxModal = (custId, custName, type) => {
+    ensureHistoryGuard();
     document.getElementById("txCustomerId").value = custId;
     document.getElementById("txType").value = type;
     document.getElementById("txModalTitle").textContent = type === "debt" ? "تسجيل دين جديد" : "تحصيل / تسديد دفعة";
@@ -2247,6 +2349,7 @@
     document.getElementById("txAmount").value = "";
     document.getElementById("txNote").value = "";
     document.getElementById("txModal").style.display = "flex";
+    pushNavHistory("txModal");
   };
 
   window.handleTransactionSubmit = async (e) => {
@@ -2287,7 +2390,7 @@
       const updatedCust = { ...cust, balance: newBal, totalDebt: newIssuedDebt, totalPaid: newPaid };
       const encodedReceipt = buildWhatsappCustomerMessage(updatedCust, { type, amount, note });
 
-      closeModal("txModal");
+      closeModal("txModal", true);
       await fetchCustomers();
       if (selectedCustomerId === custId) openCustomerDetailPage(custId);
 
@@ -2311,10 +2414,12 @@
       showAlert("عذراً، صلاحية حذف الزبائن مخصصة لمالك المحل فقط.", "error");
       return;
     }
+    ensureHistoryGuard();
     document.getElementById("delCustId").value = custId;
     document.getElementById("delCustText").textContent = `هل أنت متأكد من حذف الزبون (${custName})؟ أدخل كلمة مرور مالك المحل للتأكيد:`;
     document.getElementById("delCustPassword").value = "";
     document.getElementById("deleteCustomerModal").style.display = "flex";
+    pushNavHistory("deleteCustomerModal");
   };
 
   window.confirmDeleteCustomer = async (e) => {
@@ -2327,7 +2432,7 @@
       const cred = EmailAuthProvider.credential(auth.currentUser.email, password);
       await reauthenticateWithCredential(auth.currentUser, cred);
       await deleteDoc(doc(db, "shops", currentShopId, "customers", custId));
-      closeModal("deleteCustomerModal");
+      closeModal("deleteCustomerModal", true);
       if (selectedCustomerId === custId) selectedCustomerId = null;
       showAlert("تم حذف الزبون بعد التحقق من كلمة المرور.", "success");
       await fetchCustomers();
@@ -2383,8 +2488,10 @@
 
   window.openDeleteShopModal = () => {
     if (currentUserRole !== "owner") return;
+    ensureHistoryGuard();
     document.getElementById("delShopPassword").value = "";
     document.getElementById("deleteShopModal").style.display = "flex";
+    pushNavHistory("deleteShopModal");
   };
 
   window.confirmDeleteShop = async (e) => {
@@ -2405,7 +2512,7 @@
       await deleteDoc(doc(db, "users", user.uid));
       await deleteUser(user);
 
-      closeModal("deleteShopModal");
+      closeModal("deleteShopModal", true);
       localStorage.removeItem("df_saved_email");
       showAlert("تم حذف المحل والحساب نهائياً من النظام.", "success");
     } catch (err) {
@@ -2413,14 +2520,20 @@
     }
   };
 
-  window.closeModal = (id) => {
-    document.getElementById(id).style.display = "none";
+  window.closeModal = (id, syncHistory = false) => {
+    const el = document.getElementById(id);
+    if (!el || el.style.display === "none") return;
+    el.style.display = "none";
+    if (syncHistory && !isHandlingPopstate) {
+      history.back();
+    }
   };
 
   window.handleLogout = async () => {
     await signOut(auth);
   };
 
+  ensureHistoryGuard();
   setThemeMode(currentThemeMode);
   setAppLanguage(currentLang);
 
@@ -2431,7 +2544,8 @@
 
       document.getElementById("authSection").classList.add("hidden");
       document.getElementById("dashboardSection").classList.remove("hidden");
-      openDashSubpage("home");
+      ensureHistoryGuard();
+      hideSubpageDom("home");
       await loadShopData();
     } else {
       document.getElementById("authSection").classList.remove("hidden");
