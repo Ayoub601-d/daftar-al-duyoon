@@ -467,12 +467,19 @@
       overflow-y: auto;
     }
 
+    /* إصلاح اتجاه وسلاسة القائمة الجانبية لتطابق dir="rtl" و dir="ltr" */
     .drawer-backdrop {
       position: fixed;
       inset: 0;
       background: rgba(0, 0, 0, 0.65);
       display: none;
       z-index: 1500;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .drawer-backdrop.open {
+      display: block;
+      opacity: 1;
     }
     .drawer-panel {
       position: fixed;
@@ -486,9 +493,11 @@
       overflow-y: auto;
       z-index: 1501;
       transition: transform 0.22s ease;
+      will-change: transform;
     }
     html[dir="rtl"] .drawer-panel {
       right: 0;
+      left: auto;
       transform: translateX(100%);
     }
     html[dir="rtl"] .drawer-backdrop.open .drawer-panel {
@@ -496,6 +505,7 @@
     }
     html[dir="ltr"] .drawer-panel {
       left: 0;
+      right: auto;
       transform: translateX(-100%);
     }
     html[dir="ltr"] .drawer-backdrop.open .drawer-panel {
@@ -739,16 +749,16 @@
 
       <div class="header-right-actions">
         <button type="button" class="btn btn-dark btn-sm" id="btnTogglePrivacy" onclick="toggleAmountsPrivacy()" title="إخفاء أو إظهار المبالغ">👁️ إظهار المبالغ</button>
-        <button type="button" class="btn btn-dark hamburger-btn" onclick="openNavDrawer()" aria-label="القائمة">☰</button>
+        <button type="button" class="btn btn-dark hamburger-btn" id="btnOpenNavDrawer" onclick="openNavDrawer(event)" aria-label="القائمة">☰</button>
       </div>
     </div>
 
     <!-- القائمة الجانبية المنزلقة -->
     <div id="navDrawerBackdrop" class="drawer-backdrop" onclick="handleDrawerBackdropClick(event)">
-      <aside class="drawer-panel">
+      <aside class="drawer-panel" onclick="event.stopPropagation()">
         <div class="subpage-header" style="margin-bottom: 10px; padding-bottom: 8px;">
           <h3 id="drawerTitleText" style="margin: 0;">القائمة</h3>
-          <button type="button" class="btn btn-dark btn-sm" onclick="closeNavDrawer(true)">✕</button>
+          <button type="button" class="btn btn-dark btn-sm" id="btnCloseNavDrawer" onclick="closeNavDrawer(true)">✕</button>
         </div>
 
         <div class="drawer-info-box">
@@ -756,9 +766,9 @@
           <div style="margin-top: 5px;"><span id="drawerRoleLabel" style="color: var(--text-muted);">الصفة:</span> <strong id="dashRoleBadge" style="color: var(--accent-blue);">مالك المحل (حساب رئيسي)</strong></div>
         </div>
 
-        <button type="button" class="btn btn-blue" onclick="closeNavDrawer(true); openDashSubpage('home');">🏠 الصفحة الرئيسية</button>
+        <button type="button" class="btn btn-blue" id="btnDrawerHome" onclick="navigateFromDrawer('home')">🏠 الصفحة الرئيسية</button>
         <button type="button" class="btn btn-gold hidden" id="btnDrawerInstallApp" onclick="closeNavDrawer(true); triggerPwaInstall();">📲 تثبيت التطبيق على الهاتف</button>
-        <button type="button" class="btn btn-dark" id="btnDrawerAppSettings" onclick="closeNavDrawer(true); openDashSubpage('appSettings');">⚙️ إعدادات التطبيق</button>
+        <button type="button" class="btn btn-dark" id="btnDrawerAppSettings" onclick="navigateFromDrawer('appSettings', event)">⚙️ إعدادات التطبيق</button>
         <button type="button" class="btn btn-green" id="btnDrawerWhatsappFeedback" onclick="closeNavDrawer(true); openWhatsappFeedback();">💬 أرسل ملاحظاتك وأفكارك</button>
 
         <div class="input-group" style="margin-top: 8px;">
@@ -1442,6 +1452,8 @@
       drawerSerialLabel: "الرقم المرجعي:",
       drawerRoleLabel: "الصفة:",
       drawerLangLabel: "اللغة / زمان / Language",
+      drawerHomeBtn: "🏠 الصفحة الرئيسية",
+      drawerSettingsBtn: "⚙️ إعدادات التطبيق",
       feedbackBtn: "💬 أرسل ملاحظاتك وأفكارك",
       hideAmountsBtn: "🔒 إخفاء المبالغ",
       showAmountsBtn: "👁️ إظهار المبالغ",
@@ -1535,6 +1547,8 @@
       drawerSerialLabel: "ژمارەی مەرجەع:",
       drawerRoleLabel: "پلە:",
       drawerLangLabel: "اللغة / زمان / Language",
+      drawerHomeBtn: "🏠 پەڕەی سەرەکی",
+      drawerSettingsBtn: "⚙️ ڕێکخستنی ئەپ",
       feedbackBtn: "💬 تێبینی و بیرۆکەکانت بنێرە",
       hideAmountsBtn: "🔒 شاردنەوەی بڕەکان",
       showAmountsBtn: "👁️ پیشاندانی بڕەکان",
@@ -1628,6 +1642,8 @@
       drawerSerialLabel: "Reference ID:",
       drawerRoleLabel: "Role:",
       drawerLangLabel: "اللغة / زمان / Language",
+      drawerHomeBtn: "🏠 Home",
+      drawerSettingsBtn: "⚙️ App Settings",
       feedbackBtn: "💬 Send Feedback & Ideas",
       hideAmountsBtn: "🔒 Hide Amounts",
       showAmountsBtn: "👁️ Show Amounts",
@@ -1736,7 +1752,10 @@
 
   function hideSubpageDom(subpage) {
     ["pageHome", "pageAddCustomer", "pageCustomersList", "pageCustomerDetail", "pageAccountantSettings", "pageAppSettings", "pageSubscription"]
-      .forEach(id => document.getElementById(id).classList.add("hidden"));
+      .forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("hidden");
+      });
 
     if (subpage === "home") {
       document.getElementById("pageHome").classList.remove("hidden");
@@ -1852,21 +1871,36 @@
     }
   };
 
-  window.openNavDrawer = () => {
+  window.openNavDrawer = (e) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
     ensureHistoryGuard();
-    document.getElementById("navDrawerBackdrop").classList.add("open");
-    document.getElementById("navDrawerBackdrop").style.display = "block";
+    const backdrop = document.getElementById("navDrawerBackdrop");
+    backdrop.style.display = "block";
+    void backdrop.offsetWidth;
+    backdrop.classList.add("open");
     pushNavHistory("drawer");
   };
 
   window.closeNavDrawer = (syncHistory = false) => {
     const backdrop = document.getElementById("navDrawerBackdrop");
-    if (!backdrop.classList.contains("open")) return;
+    if (!backdrop) return;
     backdrop.classList.remove("open");
     backdrop.style.display = "none";
     if (syncHistory && !isHandlingPopstate) {
       history.back();
     }
+  };
+
+  window.navigateFromDrawer = (subpage, e) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    closeNavDrawer(false);
+    openDashSubpage(subpage);
   };
 
   window.handleDrawerBackdropClick = (e) => {
@@ -1934,6 +1968,8 @@
     setText("drawerSerialLabel", t.drawerSerialLabel);
     setText("drawerRoleLabel", t.drawerRoleLabel);
     setText("drawerLangLabel", t.drawerLangLabel);
+    setText("btnDrawerHome", t.drawerHomeBtn);
+    setText("btnDrawerAppSettings", t.drawerSettingsBtn);
     setText("btnDrawerWhatsappFeedback", t.feedbackBtn);
 
     setText("lblStatRemaining", t.statRemaining);
