@@ -614,7 +614,7 @@
 
         <div class="action-row-2">
           <button type="submit" id="btnSubmitLogin" class="btn btn-green">تسجيل الدخول</button>
-          <button type="button" id="quickLoginBtn" class="btn btn-blue" onclick="handleQuickLogin()">⚡ دخول سريع</button>
+          <button type="button" id="quickLoginBtn" class="btn btn-blue" onclick="handleQuickLogin()">⚡ دخول سريع (بصمة / Face ID)</button>
         </div>
 
         <button type="button" id="googleLoginBtn" class="btn btn-google" onclick="handleGoogleLogin()">
@@ -920,7 +920,7 @@
       </div>
     </div>
 
-    <!-- صفحة مستقلة 5: إعدادات التطبيق -->
+    <!-- صفحة مستقلة 5: إعدادات التطبيق والبصمة / Face ID -->
     <div id="pageAppSettings" class="hidden">
       <div class="card">
         <div class="subpage-header">
@@ -928,13 +928,19 @@
           <button type="button" class="btn btn-dark btn-sm" onclick="openDashSubpage('home')">⬅️ الرئيسية</button>
         </div>
 
-        <div class="input-group" style="margin-bottom: 0;">
+        <div class="input-group">
           <label id="lblThemeSelect">المظهر / الثيم (ليلي، نهاري، أو تلقائي)</label>
           <select id="themeModeSelect" onchange="setThemeMode(this.value)">
             <option value="dark" id="optThemeDark">🌙 الوضع الليلي (داكن)</option>
             <option value="light" id="optThemeLight">☀️ الوضع النهاري (فاتح)</option>
             <option value="auto" id="optThemeAuto">🔄 تلقائي حسب الجهاز</option>
           </select>
+        </div>
+
+        <div class="drawer-info-box" style="margin-top: 12px; margin-bottom: 0;">
+          <div style="font-weight: 800; color: var(--accent-gold); margin-bottom: 4px;">🔐 الدخول السريع بالبصمة / Face ID</div>
+          <div id="biometricStatusText" style="color: var(--text-muted); margin-bottom: 8px;">جارٍ فحص حالة البصمة / Face ID على هذا الجهاز...</div>
+          <button type="button" class="btn btn-blue btn-sm" onclick="registerBiometricPasskey()">👆 تفعيل / تحديث البصمة أو Face ID لهذا الحساب</button>
         </div>
       </div>
 
@@ -1154,6 +1160,121 @@
   const googleProvider = new GoogleAuthProvider();
 
   const ADMIN_SUBSCRIPTION_WHATSAPP = "9647700040083";
+  const BIOMETRIC_CRED_STORAGE_KEY = "df_webauthn_cred_id";
+  const BIOMETRIC_EMAIL_STORAGE_KEY = "df_webauthn_email";
+
+  function base64UrlToUint8Array(base64Url) {
+    const padding = "=".repeat((4 - (base64Url.length % 4)) % 4);
+    const base64 = (base64Url + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const rawData = window.atob(base64);
+    const output = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) {
+      output[i] = rawData.charCodeAt(i);
+    }
+    return output;
+  }
+
+  function uint8ArrayToBase64Url(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = "";
+    for (let i = 0; i < bytes.length; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return window.btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function isWebAuthnAvailable() {
+    return Boolean(window.PublicKeyCredential && navigator.credentials && navigator.credentials.get && navigator.credentials.create);
+  }
+
+  async function refreshBiometricStatusUi() {
+    const statusEl = document.getElementById("biometricStatusText");
+    if (!statusEl) return;
+    const savedCredId = localStorage.getItem(BIOMETRIC_CRED_STORAGE_KEY);
+    const savedBioEmail = localStorage.getItem(BIOMETRIC_EMAIL_STORAGE_KEY);
+
+    if (!isWebAuthnAvailable()) {
+      statusEl.textContent = "هذا المتصفح أو الجهاز لا يدعم البصمة / Face ID عبر الويب.";
+      return;
+    }
+
+    let platformAvailable = true;
+    try {
+      if (PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
+        platformAvailable = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+      }
+    } catch (_) {
+      platformAvailable = true;
+    }
+
+    if (!platformAvailable) {
+      statusEl.textContent = "لم يتم اكتشاف مستشعر بصمة أو Face ID مفعّل على الجهاز.";
+      return;
+    }
+
+    if (savedCredId && savedBioEmail) {
+      statusEl.textContent = `مفعّل على هذا الجهاز للحساب: ${savedBioEmail}`;
+    } else {
+      statusEl.textContent = "البصمة / Face ID متاحة على الجهاز ولم تُربط بالحساب بعد.";
+    }
+  }
+
+  window.registerBiometricPasskey = async () => {
+    if (!isWebAuthnAvailable()) {
+      showAlert("المتصفح لا يدعم تسجيل البصمة أو Face ID.", "error");
+      return;
+    }
+
+    const activeUser = auth.currentUser;
+    const email = (activeUser && activeUser.email) || document.getElementById("loginEmail").value.trim() || localStorage.getItem("df_saved_email") || "shop-owner@daftar.local";
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const userIdBytes = new TextEncoder().encode(email);
+
+    try {
+      const credential = await navigator.credentials.create({
+        publicKey: {
+          challenge,
+          rp: {
+            name: "دفتر الديون",
+            id: window.location.hostname
+          },
+          user: {
+            id: userIdBytes,
+            name: email,
+            displayName: email
+          },
+          pubKeyCredParams: [
+            { type: "public-key", alg: -7 },
+            { type: "public-key", alg: -257 }
+          ],
+          authenticatorSelection: {
+            authenticatorAttachment: "platform",
+            userVerification: "required",
+            residentKey: "preferred"
+          },
+          timeout: 60000,
+          attestation: "none"
+        }
+      });
+
+      if (!credential || !credential.rawId) {
+        showAlert("لم تكتمل عملية تسجيل البصمة أو Face ID.", "error");
+        return;
+      }
+
+      const credIdB64 = uint8ArrayToBase64Url(credential.rawId);
+      localStorage.setItem(BIOMETRIC_CRED_STORAGE_KEY, credIdB64);
+      localStorage.setItem(BIOMETRIC_EMAIL_STORAGE_KEY, email);
+      await refreshBiometricStatusUi();
+      showAlert("تم تفعيل البصمة / Face ID للدخول السريع بنجاح!", "success");
+    } catch (err) {
+      if (err && err.name === "NotAllowedError") {
+        showAlert("تم إلغاء طلب البصمة أو Face ID.", "info");
+      } else {
+        showAlert(`تعذر تسجيل البصمة / Face ID: ${(err && err.message) || "خطأ غير متوقع"}`, "error");
+      }
+    }
+  };
 
   function parseShopDate(val) {
     if (!val) return null;
@@ -1295,7 +1416,7 @@
       email: "البريد الإلكتروني",
       password: "كلمة المرور",
       btnLogin: "تسجيل الدخول",
-      btnQuickLogin: "⚡ دخول سريع",
+      btnQuickLogin: "⚡ دخول سريع (بصمة / Face ID)",
       btnGoogleLogin: "G تسجيل الدخول عبر Google",
       forgotPass: "نسيت كلمة السر؟ استرداد الحساب",
       regShopName: "اسم المحل التجاري *",
@@ -1388,7 +1509,7 @@
       email: "ئیمەیڵ",
       password: "وشەی نهێنی",
       btnLogin: "چوونە ژوورەوە",
-      btnQuickLogin: "⚡ چوونە ژوورەوەی خێرا",
+      btnQuickLogin: "⚡ چوونە ژوورەوەی خێرا (پەنجەمۆر / Face ID)",
       btnGoogleLogin: "G چوونە ژوورەوە بە Google",
       forgotPass: "وشەی نهێنیت لەبیرچووە؟ گەڕاندنەوەی هەژمار",
       regShopName: "ناوی دوکان یان بازاڕ *",
@@ -1481,7 +1602,7 @@
       email: "Email Address",
       password: "Password",
       btnLogin: "Sign In",
-      btnQuickLogin: "⚡ Quick Sign In",
+      btnQuickLogin: "⚡ Quick Sign In (Biometric / Face ID)",
       btnGoogleLogin: "G Continue with Google",
       forgotPass: "Forgot password? Recover account",
       regShopName: "Shop / Business Name *",
@@ -1630,6 +1751,7 @@
     } else if (subpage === "appSettings") {
       document.getElementById("pageAppSettings").classList.remove("hidden");
       refreshContactSecurityInfo();
+      refreshBiometricStatusUi();
     } else if (subpage === "subscription") {
       document.getElementById("pageSubscription").classList.remove("hidden");
     } else {
@@ -2302,15 +2424,63 @@
     }
   };
 
-  window.handleQuickLogin = () => {
-    const savedEmail = localStorage.getItem("df_saved_email");
-    if (!savedEmail) {
-      showAlert("لا يوجد بريد محفوظ مسبقاً على هذا الجهاز. سجّل الدخول مرة واحدة أولاً.", "info");
+  window.handleQuickLogin = async () => {
+    if (!isWebAuthnAvailable()) {
+      showAlert("المتصفح لا يدعم تسجيل الدخول بالبصمة أو Face ID.", "error");
       return;
     }
-    document.getElementById("loginEmail").value = savedEmail;
-    document.getElementById("loginPassword").focus();
-    showAlert(`تم تعبئة بريدك المحفوظ (${savedEmail})، أدخل كلمة المرور للدخول فوراً.`, "info");
+
+    const savedCredId = localStorage.getItem(BIOMETRIC_CRED_STORAGE_KEY);
+    const savedBioEmail = localStorage.getItem(BIOMETRIC_EMAIL_STORAGE_KEY) || localStorage.getItem("df_saved_email");
+
+    if (!savedCredId) {
+      showAlert("البصمة أو Face ID غير مسجلة بعد على هذا الجهاز. سجل دخول مرة واحدة ثم فعّل البصمة من الإعدادات.", "info");
+      return;
+    }
+
+    try {
+      const challenge = crypto.getRandomValues(new Uint8Array(32));
+      const assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge,
+          rpId: window.location.hostname,
+          allowCredentials: [
+            {
+              id: base64UrlToUint8Array(savedCredId),
+              type: "public-key"
+            }
+          ],
+          userVerification: "required",
+          timeout: 60000
+        }
+      });
+
+      if (!assertion || !assertion.rawId) {
+        showAlert("لم يتم التحقق من البصمة أو Face ID.", "error");
+        return;
+      }
+
+      if (auth.currentUser) {
+        document.getElementById("authSection").classList.add("hidden");
+        document.getElementById("dashboardSection").classList.remove("hidden");
+        ensureHistoryGuard();
+        hideSubpageDom("home");
+        await loadShopData();
+        showAlert("تم التحقق بالبصمة / Face ID بنجاح!", "success");
+        return;
+      }
+
+      if (savedBioEmail) {
+        document.getElementById("loginEmail").value = savedBioEmail;
+      }
+      showAlert("تم التحقق بالبصمة / Face ID بنجاح. أكمل الدخول أو افتح حسابك.", "success");
+    } catch (err) {
+      if (err && err.name === "NotAllowedError") {
+        showAlert("تم إلغاء التحقق بالبصمة أو Face ID.", "info");
+      } else {
+        showAlert(`فشل التحقق بالبصمة / Face ID: ${(err && err.message) || "خطأ"}`, "error");
+      }
+    }
   };
 
   window.handleRecoverByEmail = async (e) => {
@@ -2784,6 +2954,7 @@
   setThemeMode(currentThemeMode);
   setAppLanguage(currentLang);
   updateInstallUiVisibility();
+  refreshBiometricStatusUi();
 
   onAuthStateChanged(auth, async (user) => {
     if (user) {
@@ -2795,9 +2966,11 @@
       ensureHistoryGuard();
       hideSubpageDom("home");
       await loadShopData();
+      await refreshBiometricStatusUi();
     } else {
       document.getElementById("authSection").classList.remove("hidden");
       document.getElementById("dashboardSection").classList.add("hidden");
+      await refreshBiometricStatusUi();
     }
   });
 </script>
