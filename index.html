@@ -2,8 +2,18 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>دفتر الديون - النظام السحابي لإدارة ديون المحلات</title>
+
+  <!-- إعدادات PWA وتثبيت التطبيق على أندرويد وآيفون -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#050505" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="دفتر الديون" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23050505'/%3E%3Crect x='24' y='24' width='464' height='464' rx='92' fill='none' stroke='%23f59e0b' stroke-width='16'/%3E%3Ctext x='256' y='295' font-size='210' font-weight='bold' text-anchor='middle' fill='%23f59e0b' font-family='sans-serif'%3E%D8%AF%3C/text%3E%3Ccircle cx='390' cy='122' r='34' fill='%2310b981'/%3E%3C/svg%3E" />
+
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -183,7 +193,6 @@
       font-size: 0.85rem;
     }
 
-    /* شبكة أزرار مربعة صغيرة بصف واحد بدون سكرول */
     .launcher-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
@@ -317,9 +326,24 @@
       color: #bfdbfe;
     }
 
+    .install-banner {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
     .auth-top-bar {
       display: flex;
-      justify-content: flex-end;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
       margin-bottom: 6px;
     }
     .lang-dropdown-select {
@@ -408,7 +432,6 @@
       overflow-y: auto;
     }
 
-    /* القائمة الجانبية للثلاث خطوط */
     .drawer-backdrop {
       position: fixed;
       inset: 0;
@@ -491,15 +514,29 @@
 <div class="container">
   <div id="globalAlert" class="alert" onclick="this.style.display='none'"></div>
 
+  <!-- شريط تثبيت التطبيق على الموبايل (يختفي تلقائياً بعد التثبيت) -->
+  <div id="pwaInstallBanner" class="install-banner hidden">
+    <div style="font-size: 0.84rem; font-weight: 700; color: var(--text-main);">
+      📲 ثبّت <b>دفتر الديون</b> كتطبيق على شاشة موبايلك للوصول السريع
+    </div>
+    <div style="display: flex; gap: 6px;">
+      <button type="button" class="btn btn-gold btn-sm" id="btnTriggerPwaInstall" onclick="triggerPwaInstall()">تثبيت التطبيق</button>
+      <button type="button" class="btn btn-dark btn-sm" onclick="dismissPwaBanner()">✕</button>
+    </div>
+  </div>
+
   <!-- شاشة المصادقة والدخول -->
   <div id="authSection">
     <div class="card" style="max-width: 460px; margin: 12px auto;">
       <div class="auth-top-bar">
-        <select id="languageSelectAuth" class="lang-dropdown-select" aria-label="Language" onchange="setAppLanguage(this.value)">
-          <option value="ar">🌐 العربية</option>
-          <option value="ckb">🌐 کوردی</option>
-          <option value="en">🌐 English</option>
-        </select>
+        <button type="button" class="btn btn-gold btn-sm hidden" id="btnInstallAuth" onclick="triggerPwaInstall()">📲 تثبيت التطبيق</button>
+        <div style="margin-inline-start: auto;">
+          <select id="languageSelectAuth" class="lang-dropdown-select" aria-label="Language" onchange="setAppLanguage(this.value)">
+            <option value="ar">🌐 العربية</option>
+            <option value="ckb">🌐 کوردی</option>
+            <option value="en">🌐 English</option>
+          </select>
+        </div>
       </div>
 
       <div style="text-align: center; margin-bottom: 12px;">
@@ -679,6 +716,7 @@
         </div>
 
         <button type="button" class="btn btn-blue" onclick="closeNavDrawer(true); openDashSubpage('home');">🏠 الصفحة الرئيسية</button>
+        <button type="button" class="btn btn-gold hidden" id="btnDrawerInstallApp" onclick="closeNavDrawer(true); triggerPwaInstall();">📲 تثبيت التطبيق على الهاتف</button>
         <button type="button" class="btn btn-dark" id="btnDrawerAppSettings" onclick="closeNavDrawer(true); openDashSubpage('appSettings');">⚙️ إعدادات التطبيق</button>
 
         <div class="input-group" style="margin-top: 8px;">
@@ -705,7 +743,7 @@
       </div>
     </div>
 
-    <!-- الشاشة الرئيسية: الملخص + أزرار مربعة صغيرة بصف واحد -->
+    <!-- الشاشة الرئيسية -->
     <div id="pageHome">
       <div class="grid-3" style="margin-bottom: 12px;">
         <div class="stat-box">
@@ -840,7 +878,7 @@
       </div>
     </div>
 
-    <!-- صفحة مستقلة 5: إعدادات التطبيق (الثيم + تغيير الهاتف/الإيميل بتحقق مشدد) -->
+    <!-- صفحة مستقلة 5: إعدادات التطبيق -->
     <div id="pageAppSettings" class="hidden">
       <div class="card">
         <div class="subpage-header">
@@ -924,6 +962,19 @@
         </button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- نافذة تعليمات التثبيت على الآيفون (iOS Safari) -->
+<div id="iosInstallModal" class="modal-backdrop">
+  <div class="modal">
+    <h3 style="color: var(--accent-gold);">📲 تثبيت دفتر الديون على الآيفون (iOS)</h3>
+    <p style="color: var(--text-main); line-height: 1.7;">
+      1. اضغط على زر <b>المشاركة (Share)</b> في شريط متصفح Safari بالأسفل (مربع يخرج منه سهم للأعلى).<br>
+      2. مرر القائمة للأسفل واختر <b>"إضافة إلى الصفحة الرئيسية" (Add to Home Screen)</b>.<br>
+      3. اضغط <b>"إضافة" (Add)</b> في الأعلى وستظهر أيقونة <b>دفتر الديون</b> على شاشة جهازك.
+    </p>
+    <button type="button" class="btn btn-gold" onclick="closeModal('iosInstallModal', true)">فهمت</button>
   </div>
 </div>
 
@@ -1042,6 +1093,80 @@
   const googleProvider = new GoogleAuthProvider();
 
   const ADMIN_SUBSCRIPTION_WHATSAPP = "9647700040083";
+
+  // تسجيل Service Worker لتفعيل PWA
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./service-worker.js").catch((err) => {
+        console.warn("SW registration note:", err);
+      });
+    });
+  }
+
+  // إدارة زر التثبيت الذكي (Android / Chrome + iOS Safari)
+  let deferredInstallPrompt = null;
+  const isStandaloneMode = () =>
+    window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  const isIosDevice = () =>
+    /iphone|ipad|ipod/i.test(window.navigator.userAgent || "");
+
+  function updateInstallUiVisibility() {
+    if (isStandaloneMode()) {
+      document.getElementById("pwaInstallBanner").classList.add("hidden");
+      document.getElementById("btnInstallAuth").classList.add("hidden");
+      document.getElementById("btnDrawerInstallApp").classList.add("hidden");
+      return;
+    }
+
+    const canShowInstall = Boolean(deferredInstallPrompt) || isIosDevice();
+    if (canShowInstall) {
+      document.getElementById("btnInstallAuth").classList.remove("hidden");
+      document.getElementById("btnDrawerInstallApp").classList.remove("hidden");
+      if (localStorage.getItem("df_pwa_banner_dismissed") !== "true") {
+        document.getElementById("pwaInstallBanner").classList.remove("hidden");
+      }
+    }
+  }
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    updateInstallUiVisibility();
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    document.getElementById("pwaInstallBanner").classList.add("hidden");
+    document.getElementById("btnInstallAuth").classList.add("hidden");
+    document.getElementById("btnDrawerInstallApp").classList.add("hidden");
+    showAlert("تم تثبيت تطبيق دفتر الديون على جهازك بنجاح!", "success");
+  });
+
+  window.dismissPwaBanner = () => {
+    localStorage.setItem("df_pwa_banner_dismissed", "true");
+    document.getElementById("pwaInstallBanner").classList.add("hidden");
+  };
+
+  window.triggerPwaInstall = async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice && choice.outcome === "accepted") {
+        deferredInstallPrompt = null;
+        document.getElementById("pwaInstallBanner").classList.add("hidden");
+      }
+      return;
+    }
+
+    if (isIosDevice() && !isStandaloneMode()) {
+      ensureHistoryGuard();
+      document.getElementById("iosInstallModal").style.display = "flex";
+      pushNavHistory("iosInstallModal");
+      return;
+    }
+
+    showAlert("افتح قائمة المتصفح (⋮) واختر 'تثبيت التطبيق' أو 'الإضافة إلى الشاشة الرئيسية'.", "info");
+  };
 
   const I18N = {
     ar: {
@@ -1343,7 +1468,6 @@
   let hideAmounts = localStorage.getItem("df_hide_amounts") !== "false";
   let currentThemeMode = localStorage.getItem("df_theme_mode") || "dark";
 
-  // إدارة الرجوع من الجهاز (زر الرجوع الخلفي في الموبايل/المتصفح)
   let currentActiveSubpage = "home";
   let isHandlingPopstate = false;
   let exitArmedAt = 0;
@@ -1365,7 +1489,7 @@
   }
 
   function getOpenModalId() {
-    const modalIds = ["txModal", "deleteCustomerModal", "deleteShopModal"];
+    const modalIds = ["txModal", "deleteCustomerModal", "deleteShopModal", "iosInstallModal"];
     for (const id of modalIds) {
       const el = document.getElementById(id);
       if (el && el.style.display === "flex") return id;
@@ -2536,6 +2660,7 @@
   ensureHistoryGuard();
   setThemeMode(currentThemeMode);
   setAppLanguage(currentLang);
+  updateInstallUiVisibility();
 
   onAuthStateChanged(auth, async (user) => {
     if (user) {
