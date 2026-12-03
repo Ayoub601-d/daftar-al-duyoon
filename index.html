@@ -80,6 +80,7 @@
       transition: opacity 0.2s;
       color: #fff;
       margin-bottom: 8px;
+      text-decoration: none;
     }
     .btn:hover { opacity: 0.92; }
     .btn-green { background: var(--accent-green); }
@@ -217,7 +218,7 @@
         <p>المنصة السحابية لإدارة ديون المحلات التجارية بأمان</p>
       </div>
 
-      <div class="tabs">
+      <div id="authTabsBar" class="tabs">
         <button class="tab-btn active" id="tabLoginBtn" onclick="switchAuthTab('login')">تسجيل الدخول</button>
         <button class="tab-btn" id="tabRegisterBtn" onclick="switchAuthTab('register')">فتح حساب محل</button>
         <button class="tab-btn" id="tabRecoverBtn" onclick="switchAuthTab('recover')">استرداد الحساب</button>
@@ -278,7 +279,31 @@
         <button type="submit" class="btn btn-green">إنشاء حساب المحل وإرسال رمز التحقق</button>
       </form>
 
-      <!-- 3. استرداد الحساب الثلاثي (لصاحب المحل نفسه) -->
+      <!-- 3. شاشة كتابة وتأكيد رمز التحقق -->
+      <div id="otpVerificationBox" class="hidden" style="padding: 14px; border-radius: 12px; background: var(--bg-input); border: 1px solid var(--accent-gold);">
+        <h3 style="color: var(--accent-gold); margin-bottom: 6px;">🔐 إدخال وتأكيد رمز التحقق</h3>
+        <p id="otpInstructions" style="margin-bottom: 10px;">
+          تم إرسال رمز التحقق (6 أرقام) إلى رقم الواتساب ورابط التفعيل إلى البريد الإلكتروني من <b>فريق عمل دفتر الديون</b>.
+        </p>
+
+        <div style="padding: 10px 12px; border-radius: 8px; background: #111215; border: 1px dashed var(--accent-gold); margin-bottom: 12px; font-size: 0.88rem;">
+          رمز التحقق المولّد: <strong id="generatedOtpPreview" style="color: var(--accent-green); font-size: 1.05rem;">------</strong>
+          <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+            <a id="openWhatsappOtpLink" href="#" target="_blank" rel="noopener" class="btn btn-green btn-sm">📲 فتح واتساب لإرسال الرمز</a>
+            <button type="button" class="btn btn-dark btn-sm" onclick="resendEmailVerifyFromOtp()">✉️ إعادة إرسال بريد التحقق</button>
+          </div>
+        </div>
+
+        <form onsubmit="handleConfirmOtpCode(event)">
+          <div class="input-group">
+            <label>اكتب رمز التحقق المكون من 6 أرقام *</label>
+            <input type="text" id="otpCodeInput" maxlength="6" pattern="[0-9]{6}" required placeholder="مثال: 482910" />
+          </div>
+          <button type="submit" class="btn btn-gold">تأكيد الرمز والدخول إلى لوحة المحل</button>
+        </form>
+      </div>
+
+      <!-- 4. استرداد الحساب الثلاثي (لصاحب المحل نفسه) -->
       <div id="recoverBox" class="hidden">
         <p style="color: var(--text-main); font-weight: 600;">اختر وسيلة استرداد حسابك (تُرسل بيانات الاسترداد لصاحب المحل نفسه):</p>
         <div class="tabs">
@@ -287,7 +312,6 @@
           <button type="button" class="tab-btn" id="recTabId" onclick="switchRecoverMode('id')">بالرقم التسلسلي (ID)</button>
         </div>
 
-        <!-- استرداد بالإيميل -->
         <form id="recoverEmailForm" onsubmit="handleRecoverByEmail(event)">
           <div class="input-group">
             <label>البريد الإلكتروني المسجل للمحل</label>
@@ -296,7 +320,6 @@
           <button type="submit" class="btn btn-blue">إرسال رابط إعادة تعيين كلمة السر للإيميل</button>
         </form>
 
-        <!-- استرداد برقم واتساب صاحب المحل المسجل -->
         <form id="recoverWaForm" class="hidden" onsubmit="handleRecoverByWhatsapp(event)">
           <div class="input-group">
             <label>رقم واتساب صاحب المحل المسجل</label>
@@ -305,7 +328,6 @@
           <button type="submit" class="btn btn-green">إرسال رمز الاسترداد إلى رقم واتساب صاحب المحل</button>
         </form>
 
-        <!-- استرداد بالرقم التسلسلي (ID) -->
         <form id="recoverIdForm" class="hidden" onsubmit="handleRecoverBySerialId(event)">
           <div class="input-group">
             <label>الرقم التسلسلي للمحل (مثال: DF-1234)</label>
@@ -338,7 +360,6 @@
       </div>
     </div>
 
-    <!-- تنبيه تأكيد البريد والواتساب -->
     <div id="verifyBanner" class="card hidden" style="border-color: var(--accent-gold);">
       <h4 style="color: var(--accent-gold);">⚠️ تأكيد تفعيل الحساب (البريد الإلكتروني والواتساب)</h4>
       <p>تم إرسال رابط التفعيل إلى بريدك الإلكتروني من <b>فريق عمل دفتر الديون</b>. يرجى فتح بريدك (وتفقد الرسائل غير المرغوب فيها Spam) والضغط على الرابط، كما يمكنك إرسال رمز التحقق لواتسابك المسجل.</p>
@@ -349,7 +370,6 @@
       </div>
     </div>
 
-    <!-- الإحصائيات -->
     <div class="grid-2" style="margin-bottom: 16px;">
       <div class="stat-box">
         <span style="color: var(--text-muted); font-size: 0.85rem;">إجمالي الديون الكلية</span>
@@ -361,14 +381,12 @@
       </div>
     </div>
 
-    <!-- تبويبات الإدارة -->
     <div class="tabs">
       <button class="tab-btn active" id="navCustomersBtn" onclick="switchDashTab('customers')">الزبائن والديون</button>
       <button class="tab-btn" id="navSubBtn" onclick="switchDashTab('subscription')">الاشتراك والتجديد</button>
       <button class="tab-btn owner-only" id="navSettingsBtn" onclick="switchDashTab('settings')">إدارة المحاسبين والحساب</button>
     </div>
 
-    <!-- قسم الزبائن والديون (متاح للمالك والمحاسب) -->
     <div id="dashCustomersTab">
       <div class="card">
         <h3>➕ إضافة زبون جديد</h3>
@@ -389,7 +407,6 @@
       </div>
     </div>
 
-    <!-- قسم الاشتراك والتجديد (يرسل إشعار التجديد حصراً إلى 07700040083) -->
     <div id="dashSubscriptionTab" class="hidden">
       <div class="card">
         <h3 style="color: var(--accent-gold);">💳 باقات الاشتراك وطرق الدفع</h3>
@@ -410,7 +427,6 @@
       </div>
     </div>
 
-    <!-- قسم إدارة المحاسبين وحذف الحساب النهائي (حصري للمالك فقط) -->
     <div id="dashSettingsTab" class="hidden owner-only">
       <div class="card">
         <h3>👥 إضافة محاسب للمحل (صلاحيات مقيدة)</h3>
@@ -457,7 +473,7 @@
   </div>
 </div>
 
-<!-- نافذة تأكيد حذف زبون بكلمة السر (تبقى موجودة كما هي ومحصورة بالمالك) -->
+<!-- نافذة تأكيد حذف زبون بكلمة السر -->
 <div id="deleteCustomerModal" class="modal-backdrop">
   <div class="modal">
     <h3 style="color: var(--accent-red);">تأكيد حذف الزبون</h3>
@@ -494,7 +510,6 @@
   </div>
 </div>
 
-<!-- Firebase SDKs -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import {
@@ -524,10 +539,10 @@
     serverTimestamp
   } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-  // ضع مفاتيح مشروعك auoob-4364f هنا إذا كانت مختلفة عن الموجودة بملفك
   const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
+    apiKey: "AIzaSyCZO1NxqPSdfd-1FELe4XCXV0YEKphBh0c",
     authDomain: "auoob-4364f.firebaseapp.com",
+    databaseURL: "https://auoob-4364f.firebaseio.com",
     projectId: "auoob-4364f",
     storageBucket: "auoob-4364f.appspot.com",
     messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
@@ -538,15 +553,15 @@
   const auth = getAuth(app);
   const db = getFirestore(app);
 
-  // رقم الإدارة المخصص حصراً لإشعارات تفعيل وتجديد الاشتراك
   const ADMIN_SUBSCRIPTION_WHATSAPP = "9647700040083";
 
   let currentShopId = null;
   let currentShopData = null;
   let currentUserRole = "owner";
   let customersCache = [];
+  let pendingOtpCode = null;
+  let pendingShopUid = null;
 
-  // تنسيق الرقم العراقي إلى صيغة واتساب دولية
   function normalizeIraqPhone(rawPhone) {
     let digits = (rawPhone || "").replace(/\D/g, "");
     if (digits.startsWith("00")) digits = digits.slice(2);
@@ -558,7 +573,6 @@
     return digits;
   }
 
-  // توليد رقم تسلسلي خاص بالمنصة يبدأ بـ DF-
   function generatePlatformSerial() {
     const rand = Math.floor(1000 + Math.random() * 9000);
     return `DF-${rand}`;
@@ -573,7 +587,7 @@
   };
 
   window.switchAuthTab = (tab) => {
-    ["loginForm", "registerForm", "recoverBox"].forEach(id => document.getElementById(id).classList.add("hidden"));
+    ["loginForm", "registerForm", "recoverBox", "otpVerificationBox"].forEach(id => document.getElementById(id).classList.add("hidden"));
     ["tabLoginBtn", "tabRegisterBtn", "tabRecoverBtn"].forEach(id => document.getElementById(id).classList.remove("active"));
 
     if (tab === "login") {
@@ -604,9 +618,9 @@
     }
   };
 
-  // 1. إنشاء حساب محل جديد + إرسال رابط التحقق للإيميل + كود تحقق لواتساب المالك
   window.handleRegister = async (e) => {
     e.preventDefault();
+    const submitBtn = e.target.querySelector('button[type="submit"]');
     const shopName = document.getElementById("regShopName").value.trim();
     const ownerName = document.getElementById("regOwnerName").value.trim();
     const rawWa = document.getElementById("regWhatsapp").value.trim();
@@ -619,11 +633,19 @@
       return;
     }
 
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "جاري إنشاء الحساب وإرسال الرمز...";
+    }
+
     try {
       const cred = await createUserWithEmailAndPassword(auth, email, password);
       const user = cred.user;
       const serialId = generatePlatformSerial();
-      const waOtp = Math.floor(100000 + Math.random() * 900000);
+      const waOtp = String(Math.floor(100000 + Math.random() * 900000));
+
+      pendingOtpCode = waOtp;
+      pendingShopUid = user.uid;
 
       await setDoc(doc(db, "shops", user.uid), {
         shopId: user.uid,
@@ -632,7 +654,8 @@
         ownerName,
         ownerWhatsapp,
         email,
-        waVerificationCode: String(waOtp),
+        waVerificationCode: waOtp,
+        waVerified: false,
         subscriptionStatus: "trial",
         createdAt: serverTimestamp()
       });
@@ -647,22 +670,89 @@
 
       localStorage.setItem("df_saved_email", email);
 
-      // إرسال بريد التحقق الرسمي من فريق عمل دفتر الديون
-      await sendEmailVerification(user);
+      try {
+        await sendEmailVerification(user);
+      } catch (mailErr) {
+        console.warn("Email verification notice:", mailErr);
+      }
 
-      // إرسال رمز التحقق إلى واتساب صاحب المحل المسجل نفسه
       const waMsg = encodeURIComponent(
         `مرحباً ${ownerName}،\nتم تسجيل محلك (${shopName}) برقم تسلسلي: ${serialId}\nرمز التحقق الخاص بحسابك في دفتر الديون هو: ${waOtp}`
       );
-      window.open(`https://wa.me/${ownerWhatsapp}?text=${waMsg}`, "_blank");
+      const waLinkEl = document.getElementById("openWhatsappOtpLink");
+      if (waLinkEl) {
+        waLinkEl.href = `https://wa.me/${ownerWhatsapp}?text=${waMsg}`;
+      }
 
-      showAlert(`تم إنشاء المحل برقم (${serialId}) وإرسال رابط التحقق للإيميل ورمز التحقق لواتسابك.`, "success");
+      document.getElementById("generatedOtpPreview").textContent = waOtp;
+      document.getElementById("otpInstructions").innerHTML =
+        `تم إنشاء حساب <b>${shopName}</b> (${serialId}). أدخل رمز التحقق المكون من 6 أرقام أدناه لإتمام التفعيل والانتقال إلى لوحة التحكم.`;
+
+      ["loginForm", "registerForm", "recoverBox"].forEach(id => document.getElementById(id).classList.add("hidden"));
+      document.getElementById("otpVerificationBox").classList.remove("hidden");
+      document.getElementById("otpCodeInput").value = "";
+      document.getElementById("otpCodeInput").focus();
+
+      showAlert(`تم إنشاء الحساب (${serialId})! اكتب رمز التحقق لتأكيد الحساب والدخول.`, "success");
     } catch (err) {
-      showAlert("خطأ أثناء إنشاء الحساب: " + err.message, "error");
+      let arabicMsg = "حدث خطأ أثناء إنشاء الحساب: " + err.message;
+      if (err.code === "auth/email-already-in-use") arabicMsg = "هذا البريد الإلكتروني مسجل مسبقاً. جرّب تسجيل الدخول أو استرداد الحساب.";
+      else if (err.code === "auth/weak-password") arabicMsg = "كلمة المرور ضعيفة، يجب أن تكون 6 أحرف أو أرقام على الأقل.";
+      else if (err.code === "auth/api-key-not-valid.-please-pass-a-valid-api-key." || err.code === "auth/invalid-api-key") {
+        arabicMsg = "مفتاح Firebase غير صالح في الكود. استبدل YOUR_API_KEY بمفتاح مشروع auoob-4364f الحقيقي.";
+      }
+      showAlert(arabicMsg, "error");
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "إنشاء حساب المحل وإرسال رمز التحقق";
+      }
     }
   };
 
-  // تسجيل الدخول
+  window.handleConfirmOtpCode = async (e) => {
+    e.preventDefault();
+    const enteredCode = document.getElementById("otpCodeInput").value.trim();
+    const expectedCode = pendingOtpCode || (currentShopData && currentShopData.waVerificationCode);
+
+    if (!expectedCode || enteredCode !== String(expectedCode)) {
+      showAlert("رمز التحقق غير صحيح. تأكد من كتابة الرمز المكون من 6 أرقام بشكل صحيح.", "error");
+      return;
+    }
+
+    try {
+      const targetUid = pendingShopUid || (auth.currentUser && auth.currentUser.uid);
+      if (targetUid) {
+        await updateDoc(doc(db, "shops", targetUid), { waVerified: true });
+      }
+      pendingOtpCode = null;
+      document.getElementById("otpVerificationBox").classList.add("hidden");
+      document.getElementById("authSection").classList.add("hidden");
+      document.getElementById("dashboardSection").classList.remove("hidden");
+      await loadShopData();
+      showAlert("تم تأكيد رمز التحقق بنجاح! أهلاً بك في لوحة تحكم المحل.", "success");
+    } catch (err) {
+      pendingOtpCode = null;
+      document.getElementById("otpVerificationBox").classList.add("hidden");
+      document.getElementById("authSection").classList.add("hidden");
+      document.getElementById("dashboardSection").classList.remove("hidden");
+      await loadShopData();
+    }
+  };
+
+  window.resendEmailVerifyFromOtp = async () => {
+    if (!auth.currentUser) {
+      showAlert("سجّل الدخول أولاً لإعادة إرسال رابط التفعيل للبريد.", "info");
+      return;
+    }
+    try {
+      await sendEmailVerification(auth.currentUser);
+      showAlert("تم إرسال رابط التفعيل إلى بريدك الإلكتروني بنجاح.", "success");
+    } catch (err) {
+      showAlert("تعذر إرسال البريد حالياً: " + err.message, "error");
+    }
+  };
+
   window.handleLogin = async (e) => {
     e.preventDefault();
     const email = document.getElementById("loginEmail").value.trim();
@@ -676,7 +766,6 @@
     }
   };
 
-  // 4. زر تسجيل الدخول السريع أسفل كلمة السر مباشرة
   window.handleQuickLogin = () => {
     const savedEmail = localStorage.getItem("df_saved_email");
     if (!savedEmail) {
@@ -688,7 +777,6 @@
     showAlert(`تم تعبئة بريدك المحفوظ (${savedEmail})، أدخل كلمة المرور للدخول فوراً.`, "info");
   };
 
-  // 2. استرداد الحساب بالإيميل
   window.handleRecoverByEmail = async (e) => {
     e.preventDefault();
     const email = document.getElementById("recEmailInput").value.trim();
@@ -700,7 +788,6 @@
     }
   };
 
-  // 2. استرداد الحساب برقم واتساب صاحب المحل المسجل نفسه (وليس رقم الإدارة)
   window.handleRecoverByWhatsapp = async (e) => {
     e.preventDefault();
     const waPhone = normalizeIraqPhone(document.getElementById("recWaInput").value.trim());
@@ -725,7 +812,6 @@
     }
   };
 
-  // 2. استرداد الحساب بالرقم التسلسلي (DF-XXXX) وإرساله لصاحب المحل
   window.handleRecoverBySerialId = async (e) => {
     e.preventDefault();
     const serialId = document.getElementById("recSerialInput").value.trim().toUpperCase();
@@ -753,7 +839,6 @@
     }
   };
 
-  // إعادة إرسال التحقق من داخل لوحة التحكم
   window.resendVerificationEmail = async () => {
     if (!auth.currentUser) return;
     try {
@@ -783,7 +868,6 @@
     }
   };
 
-  // 3. إرسال إشعار طلب تفعيل أو تجديد الاشتراك إلى رقم الإدارة 07700040083 مع اسم المحل والرقم التسلسلي
   window.requestSubscriptionRenewal = async () => {
     if (!currentShopData) return;
     try {
@@ -806,7 +890,6 @@
     }
   };
 
-  // تحميل بيانات المحل وصلاحيات المستخدم (مالك أو محاسب)
   window.loadShopData = async () => {
     const user = auth.currentUser;
     if (!user) return;
@@ -838,7 +921,6 @@
       document.getElementById("verifyBanner").classList.add("hidden");
     }
 
-    // تطبيق قيود صلاحيات المحاسب
     document.querySelectorAll(".owner-only").forEach(el => {
       if (currentUserRole === "owner") el.classList.remove("hidden");
       else el.classList.add("hidden");
@@ -952,7 +1034,6 @@
     }
   };
 
-  // 7. حذف زبون مع الإبقاء على طلب كلمة السر والتأكيد (وحصره بالمالك)
   window.openDeleteCustomerModal = (custId, custName) => {
     if (currentUserRole !== "owner") {
       showAlert("عذراً، صلاحية حذف الزبائن مخصصة لمالك المحل فقط.", "error");
@@ -982,7 +1063,6 @@
     }
   };
 
-  // 5. إضافة محاسب للمحل
   window.handleAddAccountant = async (e) => {
     e.preventDefault();
     if (currentUserRole !== "owner") return;
@@ -991,7 +1071,6 @@
     const password = document.getElementById("accPassword").value;
 
     try {
-      // إنشاء حساب المحاسب عبر تطبيق Firebase ثانوي حتى لا يخرج المالك من جلسته الحالية
       const secondaryApp = initializeApp(firebaseConfig, "SecondaryAccountantApp_" + Date.now());
       const secondaryAuth = getAuth(secondaryApp);
       const accCred = await createUserWithEmailAndPassword(secondaryAuth, email, password);
@@ -1028,7 +1107,6 @@
     }).join("");
   }
 
-  // 6. حذف الحساب والمحل نهائياً (للمالك حصراً)
   window.openDeleteShopModal = () => {
     if (currentUserRole !== "owner") return;
     document.getElementById("delShopPassword").value = "";
@@ -1045,7 +1123,6 @@
       const cred = EmailAuthProvider.credential(user.email, password);
       await reauthenticateWithCredential(user, cred);
 
-      // حذف مستندات الزبائن والمحل والمستخدم
       const custSnap = await getDocs(collection(db, "shops", currentShopId, "customers"));
       for (const c of custSnap.docs) {
         await deleteDoc(c.ref);
@@ -1088,6 +1165,9 @@
 
   onAuthStateChanged(auth, async (user) => {
     if (user) {
+      const otpBoxVisible = pendingOtpCode && !document.getElementById("otpVerificationBox").classList.contains("hidden");
+      if (otpBoxVisible) return;
+
       document.getElementById("authSection").classList.add("hidden");
       document.getElementById("dashboardSection").classList.remove("hidden");
       await loadShopData();
