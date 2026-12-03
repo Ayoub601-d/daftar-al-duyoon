@@ -446,6 +446,38 @@
       border-radius: 8px;
     }
 
+    .tx-history-section {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-color);
+    }
+    .tx-history-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .tx-history-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tx-history-time {
+      color: var(--accent-gold);
+      font-weight: 700;
+      direction: ltr;
+      display: inline-block;
+    }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -467,7 +499,7 @@
       overflow-y: auto;
     }
 
-    /* إصلاح اتجاه وسلاسة القائمة الجانبية لتطابق dir="rtl" و dir="ltr" */
+    /* قائمة جانبية تفاعلية تتبع موقع زر القائمة تلقائياً (يمين أو يسار) */
     .drawer-backdrop {
       position: fixed;
       inset: 0;
@@ -492,23 +524,23 @@
       padding: 16px;
       overflow-y: auto;
       z-index: 1501;
-      transition: transform 0.22s ease;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform;
     }
-    html[dir="rtl"] .drawer-panel {
+    .drawer-panel.dock-right {
       right: 0;
       left: auto;
       transform: translateX(100%);
     }
-    html[dir="rtl"] .drawer-backdrop.open .drawer-panel {
+    .drawer-backdrop.open .drawer-panel.dock-right {
       transform: translateX(0);
     }
-    html[dir="ltr"] .drawer-panel {
+    .drawer-panel.dock-left {
       left: 0;
       right: auto;
       transform: translateX(-100%);
     }
-    html[dir="ltr"] .drawer-backdrop.open .drawer-panel {
+    .drawer-backdrop.open .drawer-panel.dock-left {
       transform: translateX(0);
     }
 
@@ -613,7 +645,7 @@
         <button class="tab-btn" id="tabRecoverBtn" onclick="switchAuthTab('recover')">استرداد الحساب</button>
       </div>
 
-      <!-- 1. تسجيل الدخول -->
+      <!-- 1. تسجيل الدخول (برقم الهاتف أو البريد الإلكتروني) -->
       <form id="loginForm" onsubmit="handleLogin(event)">
         <div class="input-group">
           <label id="lblLoginRole">نوع الدخول</label>
@@ -623,8 +655,8 @@
           </select>
         </div>
         <div class="input-group">
-          <label id="lblLoginEmail">البريد الإلكتروني</label>
-          <input type="email" id="loginEmail" required placeholder="example@email.com" />
+          <label id="lblLoginEmail">رقم الهاتف أو البريد الإلكتروني</label>
+          <input type="text" id="loginEmail" required placeholder="077XXXXXXXX أو example@email.com" />
         </div>
         <div class="input-group">
           <label id="lblLoginPassword">كلمة المرور</label>
@@ -648,7 +680,7 @@
         </div>
       </form>
 
-      <!-- 2. إنشاء حساب محل جديد -->
+      <!-- 2. إنشاء حساب محل جديد (برقم الهاتف مباشرة بدون إيميل) -->
       <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
         <div class="input-group">
           <label id="lblRegShopName">اسم المحل التجاري *</label>
@@ -659,12 +691,12 @@
           <input type="text" id="regOwnerName" required placeholder="الاسم الكامل" />
         </div>
         <div class="input-group">
-          <label id="lblRegWhatsapp">رقم واتساب مالك المحل (إجباري للتحقق والاسترداد) *</label>
+          <label id="lblRegWhatsapp">رقم الهاتف / واتساب مالك المحل (للدخول والتحقق والاسترداد) *</label>
           <input type="tel" id="regWhatsapp" required placeholder="077XXXXXXXX" />
         </div>
         <div class="input-group">
-          <label id="lblRegEmail">البريد الإلكتروني الرسمي *</label>
-          <input type="email" id="regEmail" required placeholder="owner@email.com" />
+          <label id="lblRegEmail">البريد الإلكتروني (اختياري)</label>
+          <input type="email" id="regEmail" placeholder="اختياري - يمكن الاكتفاء برقم الهاتف" />
         </div>
         <div class="input-group">
           <label id="lblRegPassword">كلمة المرور (6 أحرف أو أرقام على الأقل) *</label>
@@ -691,15 +723,15 @@
       <div id="otpVerificationBox" class="hidden" style="padding: 14px; border-radius: 12px; background: var(--bg-input); border: 1px solid var(--accent-gold);">
         <h3 style="color: var(--accent-gold); margin-bottom: 6px;">🔐 إدخال وتأكيد رمز التحقق (6 أرقام)</h3>
         <p id="otpInstructions" style="margin-bottom: 10px;">
-          تم توليد رمز التحقق المكون من 6 أرقام وإرساله إلى الواتساب والبريد الإلكتروني من <b>فريق عمل دفتر الديون</b>. اكتب الرمز هنا لإتمام التسجيل والدخول.
+          تم توليد رمز التحقق المكون من 6 أرقام وإرساله إلى الواتساب من <b>فريق عمل دفتر الديون</b>. اكتب الرمز هنا لإتمام التسجيل والدخول.
         </p>
 
         <div style="padding: 10px 12px; border-radius: 8px; background: var(--bg-card); border: 1px dashed var(--accent-gold); margin-bottom: 12px; font-size: 0.88rem;">
           <div>رمز التحقق عبر الواتساب: <strong id="generatedOtpPreview" style="color: var(--accent-green); font-size: 1.05rem;">------</strong></div>
-          <div style="margin-top: 4px;">رمز التحقق عبر البريد الإلكتروني: <strong id="generatedEmailOtpPreview" style="color: var(--accent-blue); font-size: 1.05rem;">------</strong></div>
+          <div style="margin-top: 4px;">رمز التحقق الاحتياطي: <strong id="generatedEmailOtpPreview" style="color: var(--accent-blue); font-size: 1.05rem;">------</strong></div>
           <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
             <a id="openWhatsappOtpLink" href="#" target="_blank" rel="noopener" class="btn btn-green btn-sm">📲 فتح واتساب لإرسال الرمز</a>
-            <button type="button" class="btn btn-dark btn-sm" onclick="resendEmailVerifyFromOtp()">✉️ إعادة إرسال رمز الإيميل (6 أرقام)</button>
+            <button type="button" class="btn btn-dark btn-sm" onclick="resendEmailVerifyFromOtp()">✉️ توليد رمز جديد (6 أرقام)</button>
           </div>
         </div>
 
@@ -765,9 +797,9 @@
       </div>
     </div>
 
-    <!-- القائمة الجانبية المنزلقة -->
+    <!-- القائمة الجانبية التفاعلية -->
     <div id="navDrawerBackdrop" class="drawer-backdrop" onclick="handleDrawerBackdropClick(event)">
-      <aside class="drawer-panel" onclick="event.stopPropagation()">
+      <aside id="navDrawerPanel" class="drawer-panel dock-right" onclick="event.stopPropagation()">
         <div class="subpage-header" style="margin-bottom: 10px; padding-bottom: 8px;">
           <h3 id="drawerTitleText" style="margin: 0;">القائمة</h3>
           <button type="button" class="btn btn-dark btn-sm" id="btnCloseNavDrawer" onclick="closeNavDrawer(true)">✕</button>
@@ -798,10 +830,10 @@
     </div>
 
     <div id="verifyBanner" class="card hidden" style="border-color: var(--accent-gold);">
-      <h4 style="color: var(--accent-gold);">⚠️ تأكيد تفعيل الحساب (رمز من 6 أرقام للواتساب والبريد الإلكتروني)</h4>
-      <p>تم إعداد التحقق برمز مكوّن من 6 أرقام لحسابك من <b>فريق عمل دفتر الديون</b>. يمكنك إرسال رمز التحقق (6 أرقام) إلى واتساب صاحب المحل أو إيميلك وتأكيده فوراً.</p>
+      <h4 style="color: var(--accent-gold);">⚠️ تأكيد تفعيل الحساب (رمز من 6 أرقام للواتساب)</h4>
+      <p>تم إعداد التحقق برمز مكوّن من 6 أرقام لحسابك من <b>فريق عمل دفتر الديون</b>. يمكنك إرسال رمز التحقق (6 أرقام) إلى واتساب صاحب المحل وتأكيده فوراً.</p>
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-        <button class="btn btn-gold btn-sm" onclick="resendVerificationEmail()">إرسال رمز التحقق (6 أرقام) للإيميل</button>
+        <button class="btn btn-gold btn-sm" onclick="resendVerificationEmail()">توليد رمز التحقق (6 أرقام)</button>
         <button class="btn btn-green btn-sm" onclick="sendWhatsappVerificationToOwner()">إرسال رمز التحقق (6 أرقام) لواتساب صاحب المحل</button>
         <button class="btn btn-blue btn-sm" onclick="checkEmailVerifiedStatus()">تحديث حالة التحقق</button>
       </div>
@@ -894,7 +926,7 @@
       <div id="customersList"></div>
     </div>
 
-    <!-- صفحة مستقلة 3: صفحة الزبون الخاصة -->
+    <!-- صفحة مستقلة 3: صفحة الزبون الخاصة وسجل الحركات -->
     <div id="pageCustomerDetail" class="card hidden">
       <div class="subpage-header">
         <div>
@@ -913,6 +945,13 @@
         <button type="button" class="btn btn-blue btn-sm" id="detailBtnWa">📲 تذكير واتساب</button>
         <button type="button" class="btn btn-dark btn-sm owner-only" id="detailBtnDelete">🗑️ حذف</button>
       </div>
+
+      <div class="tx-history-section">
+        <h4 id="lblTxHistoryTitle" style="margin-bottom: 10px;">🕒 سجل الحركات المالية</h4>
+        <div id="customerTxHistoryList">
+          <p style="text-align: center;">جاري تحميل سجل الحركات...</p>
+        </div>
+      </div>
     </div>
 
     <!-- صفحة مستقلة 4: المحاسبين وحذف المحل -->
@@ -925,7 +964,7 @@
         <p>المحاسب يستطيع إضافة زبائن وتسجيل ديون وتحصيل دفعات فقط، ولا يمكنه حذف أي زبون أو حذف حساب المحل.</p>
         <form onsubmit="handleAddAccountant(event)" class="grid-2">
           <input type="text" id="accName" required placeholder="اسم المحاسب" />
-          <input type="email" id="accEmail" required placeholder="إيميل المحاسب" />
+          <input type="text" id="accEmail" required placeholder="رقم هاتف أو إيميل المحاسب" />
           <div class="password-wrap">
             <input type="password" id="accPassword" minlength="6" required placeholder="كلمة مرور المحاسب" />
             <button type="button" class="eye-toggle-btn" onclick="togglePasswordVisibility('accPassword', this)" aria-label="إظهار أو إخفاء كلمة المرور">👁️</button>
@@ -975,18 +1014,18 @@
       </div>
 
       <div id="ownerContactSecurityCard" class="card owner-only" style="border-color: var(--accent-gold);">
-        <h3 id="lblContactChangeTitle" style="color: var(--accent-gold);">🛡️ تغيير رقم الواتساب أو البريد الإلكتروني (تحقق مشدد)</h3>
+        <h3 id="lblContactChangeTitle" style="color: var(--accent-gold);">🛡️ تغيير رقم الهاتف / واتساب أو البريد الإلكتروني (تحقق مشدد)</h3>
         <p id="lblContactChangeDesc">لحماية حسابك من الفقدان أو التغيير غير المصرح به، يتطلب تغيير الرقم أو البريد كلمة المرور الحالية ورمز تحقق من 6 أرقام.</p>
 
         <div class="drawer-info-box">
-          <div><span id="lblCurrentWa">رقم الواتساب الحالي:</span> <strong id="currentOwnerWaDisplay">—</strong></div>
+          <div><span id="lblCurrentWa">رقم الهاتف / واتساب الحالي:</span> <strong id="currentOwnerWaDisplay">—</strong></div>
           <div style="margin-top: 4px;"><span id="lblCurrentEmail">البريد الحالي:</span> <strong id="currentOwnerEmailDisplay">—</strong></div>
         </div>
 
         <form id="contactChangeRequestForm" onsubmit="handleRequestContactChange(event)">
           <div class="grid-2">
             <div class="input-group" style="margin-bottom: 0;">
-              <label id="lblNewWa">رقم الواتساب الجديد</label>
+              <label id="lblNewWa">رقم الهاتف / واتساب الجديد</label>
               <input type="tel" id="newOwnerWaInput" placeholder="077XXXXXXXX" />
             </div>
             <div class="input-group" style="margin-bottom: 0;">
@@ -1195,6 +1234,77 @@
   const AUTO_WA_NOTIFY_STORAGE_KEY = "df_auto_wa_notify";
 
   let autoWhatsappNotify = localStorage.getItem(AUTO_WA_NOTIFY_STORAGE_KEY) !== "false";
+
+  function normalizeIraqPhone(rawPhone) {
+    let digits = (rawPhone || "").replace(/\D/g, "");
+    if (digits.startsWith("00")) digits = digits.slice(2);
+    if (digits.startsWith("07") && digits.length === 11) {
+      digits = "964" + digits.slice(1);
+    } else if (digits.startsWith("7") && digits.length === 10) {
+      digits = "964" + digits;
+    }
+    return digits;
+  }
+
+  // تحويل رقم الهاتف أو الإيميل إلى بريد مصادقة صالح لـ Firebase Auth بدون إجبار المستخدم على امتلاك بريد إلكتروني
+  function resolveAuthIdentifier(rawInput, fallbackPhone = "") {
+    const trimmed = (rawInput || "").trim();
+    if (trimmed.includes("@")) {
+      return {
+        authEmail: trimmed.toLowerCase(),
+        phoneDigits: normalizeIraqPhone(fallbackPhone),
+        isPhoneLogin: false
+      };
+    }
+    const phoneDigits = normalizeIraqPhone(trimmed || fallbackPhone);
+    return {
+      authEmail: phoneDigits ? `${phoneDigits}@phone.daftar.local` : "",
+      phoneDigits,
+      isPhoneLogin: true
+    };
+  }
+
+  function formatDateYMD(dateObj) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const d = String(dateObj.getDate()).padStart(2, "0");
+    return `${y}/${m}/${d}`;
+  }
+
+  function formatDayName(dateObj, lang) {
+    const locale = lang === "en" ? "en-US" : (lang === "ckb" ? "ckb-IQ" : "ar-IQ");
+    try {
+      return new Intl.DateTimeFormat(locale, { weekday: "long" }).format(dateObj);
+    } catch (_) {
+      const arDays = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+      return arDays[dateObj.getDay()];
+    }
+  }
+
+  function formatClockTime(dateObj, lang) {
+    const locale = lang === "en" ? "en-US" : "ar-IQ";
+    try {
+      return new Intl.DateTimeFormat(locale, {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true
+      }).format(dateObj);
+    } catch (_) {
+      return dateObj.toTimeString().slice(0, 8);
+    }
+  }
+
+  function extractTxDate(tx) {
+    if (!tx) return new Date();
+    if (tx.createdAt && typeof tx.createdAt.toDate === "function") return tx.createdAt.toDate();
+    if (tx.createdAt && tx.createdAt.seconds) return new Date(tx.createdAt.seconds * 1000);
+    if (tx.createdAtIso) {
+      const d = new Date(tx.createdAtIso);
+      if (!Number.isNaN(d.getTime())) return d;
+    }
+    return new Date();
+  }
 
   function base64UrlToUint8Array(base64Url) {
     const padding = "=".repeat((4 - (base64Url.length % 4)) % 4);
@@ -1462,7 +1572,7 @@
       loginRole: "نوع الدخول",
       roleOwner: "مالك المحل (حساب رئيسي)",
       roleAccountant: "محاسب المحل (صلاحيات مقيدة)",
-      email: "البريد الإلكتروني",
+      email: "رقم الهاتف أو البريد الإلكتروني",
       password: "كلمة المرور",
       btnLogin: "تسجيل الدخول",
       btnQuickLogin: "⚡ دخول سريع (بصمة / Face ID)",
@@ -1470,8 +1580,8 @@
       forgotPass: "نسيت كلمة السر؟ استرداد الحساب",
       regShopName: "اسم المحل التجاري *",
       regOwnerName: "اسم مالك المحل *",
-      regWhatsapp: "رقم واتساب مالك المحل (إجباري للتحقق والاسترداد) *",
-      regEmail: "البريد الإلكتروني الرسمي *",
+      regWhatsapp: "رقم الهاتف / واتساب مالك المحل (للدخول والتحقق والاسترداد) *",
+      regEmail: "البريد الإلكتروني (اختياري)",
       regPassword: "كلمة المرور (6 أحرف أو أرقام على الأقل) *",
       disclaimerText: "إخلاء مسؤولية: تطبيق دفتر الديون يقدم خدمة رقمية لحفظ وتنظيم السجلات المالية للمحل فقط، ولا يُعد وسيطاً بين المحل والزبون أو جهة تحصيل، ولا نتحمل أي مسؤولية قانونية أو مالية في حال امتناع أو تأخر أي زبون عن تسديد الدين.",
       acceptTerms: "أوافق على شروط الاستخدام وإخلاء المسؤولية",
@@ -1520,6 +1630,7 @@
       payBtn: "- تسديد دفعة",
       waReminderBtn: "📲 تذكير واتساب",
       deleteBtn: "🗑️ حذف",
+      txHistoryTitle: "🕒 سجل الحركات المالية",
       refreshBtn: "🔄 تحديث",
       logoutBtn: "خروج",
       txAmount: "المبلغ (بالدينار العراقي)",
@@ -1534,11 +1645,11 @@
       themeDark: "🌙 الوضع الليلي (داكن)",
       themeLight: "☀️ الوضع النهاري (فاتح)",
       themeAuto: "🔄 تلقائي حسب الجهاز",
-      contactChangeTitle: "🛡️ تغيير رقم الواتساب أو البريد الإلكتروني (تحقق مشدد)",
+      contactChangeTitle: "🛡️ تغيير رقم الهاتف / واتساب أو البريد الإلكتروني (تحقق مشدد)",
       contactChangeDesc: "لحماية حسابك من الفقدان أو التغيير غير المصرح به، يتطلب تغيير الرقم أو البريد كلمة المرور الحالية ورمز تحقق من 6 أرقام.",
-      currentWaLabel: "رقم الواتساب الحالي:",
+      currentWaLabel: "رقم الهاتف / واتساب الحالي:",
       currentEmailLabel: "البريد الحالي:",
-      newWaLabel: "رقم الواتساب الجديد",
+      newWaLabel: "رقم الهاتف / واتساب الجديد",
       newEmailLabel: "البريد الإلكتروني الجديد",
       confirmCurrentPassLabel: "كلمة المرور الحالية *",
       btnSendContactOtp: "🔐 التحقق من كلمة المرور وإرسال رمز التغيير (6 أرقام)",
@@ -1555,7 +1666,7 @@
       loginRole: "جۆری چوونە ژوورەوە",
       roleOwner: "خاوەنی دوکان (هەژماری سەرەکی)",
       roleAccountant: "ژمێریاری دوکان (دەسەڵاتی سنووردار)",
-      email: "ئیمەیڵ",
+      email: "ژمارەی مۆبایل یان ئیمەیڵ",
       password: "وشەی نهێنی",
       btnLogin: "چوونە ژوورەوە",
       btnQuickLogin: "⚡ چوونە ژوورەوەی خێرا (پەنجەمۆر / Face ID)",
@@ -1563,8 +1674,8 @@
       forgotPass: "وشەی نهێنیت لەبیرچووە؟ گەڕاندنەوەی هەژمار",
       regShopName: "ناوی دوکان یان بازاڕ *",
       regOwnerName: "ناوی خاوەنی دوکان *",
-      regWhatsapp: "ژمارەی وەتساپی خاوەنی دوکان (پێویستە بۆ پشتڕاستکردنەوە) *",
-      regEmail: "ئیمەیڵی فەرمی *",
+      regWhatsapp: "ژمارەی مۆبایل / وەتساپی خاوەنی دوکان *",
+      regEmail: "ئیمەیڵ (ئارەزوومەندانە)",
       regPassword: "وشەی نهێنی (لانیکەم ٦ پیت یان ژمارە) *",
       disclaimerText: "بەرپرسیارێتی نەگرتنە ئەستۆ: ئەپی دەفتەری قەرزەکان تەنها خزمەتگوزارییە بۆ پاراستن و ڕێکخستنی تۆماری دارایی دوکان، و نابێتە نێوەندگیر لە نێوان دوکان و کڕیار، و هیچ بەرپرسیارێتییەک هەڵناگرێت ئەگەر کڕیارێک قەرز نەداتەوە.",
       acceptTerms: "ڕەزامەندم لەسەر مەرجەکانی بەکارهێنان و نەگرتنە ئەستۆی بەرپرسیارێتی",
@@ -1613,6 +1724,7 @@
       payBtn: "- وەرگرتنی پارە",
       waReminderBtn: "📲 وەبیرهێنەرەوەی وەتساپ",
       deleteBtn: "🗑️ سڕینەوە",
+      txHistoryTitle: "🕒 تۆماری مامەڵە داراییەکان",
       refreshBtn: "🔄 نوێکردنەوە",
       logoutBtn: "دەرچوون",
       txAmount: "بڕی پارە (بە دیناری عێراقی)",
@@ -1627,11 +1739,11 @@
       themeDark: "🌙 دۆخی شەو (تاریک)",
       themeLight: "☀️ دۆخی ڕۆژ (ڕووناک)",
       themeAuto: "🔄 خۆکار بەپێی ئامێر",
-      contactChangeTitle: "🛡️ گۆڕینی ژمارەی وەتساپ یان ئیمەیڵ (پشتڕاستکردنەوەی توند)",
-      contactChangeDesc: "بۆ پاراستنی هەژمارەکەت لە لەدەستدان، گۆڕینی ژمارە یان ئیمەیڵ پێویستی بە وشەی نهێنی ئێستا و کۆدی ٦ ژمارەیی هەیە.",
-      currentWaLabel: "ژمارەی وەتساپی ئێستا:",
+      contactChangeTitle: "🛡️ گۆڕینی ژمارەی مۆبایل / وەتساپ یان ئیمەیڵ",
+      contactChangeDesc: "بۆ پاراستنی هەژمارەکەت، گۆڕینی ژمارە یان ئیمەیڵ پێویستی بە وشەی نهێنی ئێستا و کۆدی ٦ ژمارەیی هەیە.",
+      currentWaLabel: "ژمارەی مۆبایل / وەتساپی ئێستا:",
       currentEmailLabel: "ئیمەیڵی ئێستا:",
-      newWaLabel: "ژمارەی وەتساپی نوێ",
+      newWaLabel: "ژمارەی مۆبایل / وەتساپی نوێ",
       newEmailLabel: "ئیمەیڵی نوێ",
       confirmCurrentPassLabel: "وشەی نهێنی ئێستا *",
       btnSendContactOtp: "🔐 دڵنیابوونەوە لە وشەی نهێنی و ناردنی کۆد (٦ ژمارە)",
@@ -1648,7 +1760,7 @@
       loginRole: "Login Role",
       roleOwner: "Shop Owner (Main Account)",
       roleAccountant: "Shop Accountant (Restricted)",
-      email: "Email Address",
+      email: "Phone Number or Email",
       password: "Password",
       btnLogin: "Sign In",
       btnQuickLogin: "⚡ Quick Sign In (Biometric / Face ID)",
@@ -1656,8 +1768,8 @@
       forgotPass: "Forgot password? Recover account",
       regShopName: "Shop / Business Name *",
       regOwnerName: "Shop Owner Full Name *",
-      regWhatsapp: "Owner WhatsApp Number (Required for verification) *",
-      regEmail: "Official Email Address *",
+      regWhatsapp: "Owner Phone / WhatsApp Number (For login & recovery) *",
+      regEmail: "Email Address (Optional)",
       regPassword: "Password (At least 6 characters) *",
       disclaimerText: "Disclaimer: Debt Ledger provides a digital service for storing and organizing shop financial records only. We are not an intermediary or collection agency between the shop and customers, and we bear no legal or financial responsibility if any customer refuses or delays debt payment.",
       acceptTerms: "I agree to the Terms of Use and Disclaimer",
@@ -1706,6 +1818,7 @@
       payBtn: "- Record Payment",
       waReminderBtn: "📲 WhatsApp Reminder",
       deleteBtn: "🗑️ Delete",
+      txHistoryTitle: "🕒 Transaction History",
       refreshBtn: "🔄 Refresh",
       logoutBtn: "Logout",
       txAmount: "Amount (IQD)",
@@ -1720,11 +1833,11 @@
       themeDark: "🌙 Dark Mode",
       themeLight: "☀️ Light Mode",
       themeAuto: "🔄 Auto (Device)",
-      contactChangeTitle: "🛡️ Change WhatsApp or Email (Strict Verification)",
+      contactChangeTitle: "🛡️ Change Phone / WhatsApp or Email (Strict Verification)",
       contactChangeDesc: "To protect your account from loss or unauthorized changes, updating your phone or email requires your current password and a 6-digit verification code.",
-      currentWaLabel: "Current WhatsApp:",
+      currentWaLabel: "Current Phone / WhatsApp:",
       currentEmailLabel: "Current Email:",
-      newWaLabel: "New WhatsApp Number",
+      newWaLabel: "New Phone / WhatsApp Number",
       newEmailLabel: "New Email Address",
       confirmCurrentPassLabel: "Current Password *",
       btnSendContactOtp: "🔐 Verify Password & Send Code (6 Digits)",
@@ -1886,12 +1999,32 @@
     return `${Number(numVal || 0).toLocaleString()}${suffix ? " " + suffix : ""}`;
   }
 
+  // تحديد جانب خروج القائمة الجانبية تفاعلياً بحسب مكان زر القائمة الفعلي على الشاشة
+  function dockDrawerToButtonSide() {
+    const panel = document.getElementById("navDrawerPanel");
+    const btn = document.getElementById("btnOpenNavDrawer");
+    if (!panel) return;
+
+    let dockSide = "right";
+    if (btn) {
+      const rect = btn.getBoundingClientRect();
+      const btnCenterX = rect.left + rect.width / 2;
+      dockSide = btnCenterX < window.innerWidth / 2 ? "left" : "right";
+    } else {
+      dockSide = (document.documentElement.getAttribute("dir") === "ltr") ? "left" : "right";
+    }
+
+    panel.classList.remove("dock-left", "dock-right");
+    panel.classList.add(dockSide === "left" ? "dock-left" : "dock-right");
+  }
+
   window.openNavDrawer = (e) => {
     if (e) {
       e.preventDefault();
       e.stopPropagation();
     }
     ensureHistoryGuard();
+    dockDrawerToButtonSide();
     const backdrop = document.getElementById("navDrawerBackdrop");
     backdrop.style.display = "block";
     void backdrop.offsetWidth;
@@ -2003,6 +2136,7 @@
     setText("lblCustLimit", t.custLimit);
     setText("btnSaveCustomer", t.btnSaveCustomer);
     setText("lblCustomersListTitle", t.customersListTitle);
+    setText("lblTxHistoryTitle", t.txHistoryTitle);
 
     const searchInput = document.getElementById("searchCustomerInput");
     if (searchInput) searchInput.placeholder = t.searchPlaceholder;
@@ -2044,6 +2178,7 @@
   let currentShopData = null;
   let currentUserRole = "owner";
   let customersCache = [];
+  let transactionsCache = [];
   let selectedCustomerId = null;
   let pendingOtpCode = null;
   let pendingEmailOtpCode = null;
@@ -2063,7 +2198,10 @@
     const waEl = document.getElementById("currentOwnerWaDisplay");
     const mailEl = document.getElementById("currentOwnerEmailDisplay");
     if (waEl) waEl.textContent = (currentShopData && currentShopData.ownerWhatsapp) ? `+${currentShopData.ownerWhatsapp}` : "—";
-    if (mailEl) mailEl.textContent = (auth.currentUser && auth.currentUser.email) || (currentShopData && currentShopData.email) || "—";
+    const displayEmail = (auth.currentUser && auth.currentUser.email && !auth.currentUser.email.endsWith("@phone.daftar.local"))
+      ? auth.currentUser.email
+      : ((currentShopData && currentShopData.email) || "غير مضاف (دخول برقم الهاتف)");
+    if (mailEl) mailEl.textContent = displayEmail;
   }
 
   window.handleRequestContactChange = async (e) => {
@@ -2079,11 +2217,11 @@
 
     const normalizedWa = rawNewWa ? normalizeIraqPhone(rawNewWa) : "";
     if (rawNewWa && normalizedWa.length < 12) {
-      showAlert("رقم الواتساب الجديد غير صحيح.", "error");
+      showAlert("رقم الهاتف / واتساب الجديد غير صحيح.", "error");
       return;
     }
     if (!normalizedWa && !newEmail) {
-      showAlert("أدخل رقم واتساب جديد أو بريد إلكتروني جديد لتحديثه.", "error");
+      showAlert("أدخل رقم هاتف جديد أو بريد إلكتروني جديد لتحديثه.", "error");
       return;
     }
 
@@ -2132,9 +2270,10 @@
       if (pendingContactChange.newEmail && pendingContactChange.newEmail !== auth.currentUser.email) {
         await verifyBeforeUpdateEmail(auth.currentUser, pendingContactChange.newEmail);
         updates.pendingEmail = pendingContactChange.newEmail;
-        showAlert("تم تحديث رقم الواتساب وإرسال رمز/تأكيد إلى البريد الإلكتروني الجديد.", "success");
+        updates.email = pendingContactChange.newEmail;
+        showAlert("تم تحديث رقم الهاتف وإرسال تأكيد إلى البريد الإلكتروني الجديد.", "success");
       } else {
-        showAlert("تم تحديث رقم الواتساب بنجاح وحماية الحساب.", "success");
+        showAlert("تم تحديث رقم الهاتف بنجاح وحماية الحساب.", "success");
       }
 
       await updateDoc(shopRef, updates);
@@ -2147,6 +2286,52 @@
       showAlert(translateFirebaseError(err, "تعذر إتمام تغيير البيانات"), "error");
     }
   };
+
+  function renderCustomerTransactions(custId) {
+    const listEl = document.getElementById("customerTxHistoryList");
+    if (!listEl) return;
+    const t = I18N[currentLang] || I18N.ar;
+
+    const custTxs = transactionsCache
+      .filter(tx => tx.customerId === custId)
+      .map(tx => ({ ...tx, dateObj: extractTxDate(tx) }))
+      .sort((a, b) => b.dateObj.getTime() - a.dateObj.getTime());
+
+    if (!custTxs.length) {
+      listEl.innerHTML = `<p style="text-align: center;">لا توجد حركات مسجلة لهذا الزبون حتى الآن.</p>`;
+      return;
+    }
+
+    listEl.innerHTML = custTxs.map(tx => {
+      const isDebt = tx.type === "debt";
+      const typeLabel = isDebt ? t.addDebtBtn : t.payBtn;
+      const amountColor = isDebt ? "var(--accent-red)" : "var(--accent-green)";
+      const signPrefix = isDebt ? "+" : "-";
+      const ymdStr = formatDateYMD(tx.dateObj);
+      const dayNameStr = formatDayName(tx.dateObj, currentLang);
+      const timeStr = formatClockTime(tx.dateObj, currentLang);
+
+      return `
+        <div class="tx-history-item">
+          <div>
+            <div style="font-weight: 800; color: ${amountColor}; font-size: 0.92rem;">
+              ${typeLabel}: ${signPrefix}${formatMoneyValue(tx.amount, t.currency)}
+            </div>
+            <div style="font-size: 0.84rem; color: var(--text-main); margin-top: 2px;">
+              ${tx.note ? `📝 ${tx.note}` : "—"}
+            </div>
+            <div class="tx-history-meta">
+              <span>📅 <b>${ymdStr}</b></span>
+              <span>•</span>
+              <span>📆 <b>${dayNameStr}</b></span>
+              <span>•</span>
+              <span>⏰ <span class="tx-history-time">${timeStr}</span></span>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
 
   window.openCustomerDetailPage = (custId) => {
     const cust = customersCache.find(c => c.id === custId);
@@ -2192,6 +2377,7 @@
     btnWa.onclick = () => sendWhatsappToCustomer(cust.id);
     btnDel.onclick = () => openDeleteCustomerModal(cust.id, cust.name);
 
+    renderCustomerTransactions(cust.id);
     openDashSubpage("customerDetail");
   };
 
@@ -2204,17 +2390,6 @@
       btnEl.textContent = isHidden ? "🙈" : "👁️";
     }
   };
-
-  function normalizeIraqPhone(rawPhone) {
-    let digits = (rawPhone || "").replace(/\D/g, "");
-    if (digits.startsWith("00")) digits = digits.slice(2);
-    if (digits.startsWith("07") && digits.length === 11) {
-      digits = "964" + digits.slice(1);
-    } else if (digits.startsWith("7") && digits.length === 10) {
-      digits = "964" + digits;
-    }
-    return digits;
-  }
 
   function generatePlatformSerial() {
     const rand = Math.floor(1000 + Math.random() * 9000);
@@ -2234,7 +2409,10 @@
     if (code === "permission-denied" || rawMsg.includes("Missing or insufficient permissions")) {
       return "تم الاتصال بـ Firebase لكن قواعد Firestore تمنع القراءة أو الكتابة. افتح Firestore Rules في مشروع auoob-4364f واسمح للمستخدم المسجل.";
     }
-    if (code === "auth/email-already-in-use") return "هذا البريد الإلكتروني مسجل مسبقاً. جرّب تسجيل الدخول أو استرداد الحساب.";
+    if (code === "auth/email-already-in-use") return "رقم الهاتف أو البريد الإلكتروني مسجل مسبقاً. جرّب تسجيل الدخول أو استرداد الحساب.";
+    if (code === "auth/invalid-credential" || code === "auth/user-not-found" || code === "auth/wrong-password") {
+      return "رقم الهاتف / البريد الإلكتروني أو كلمة المرور غير صحيحة.";
+    }
     if (code === "auth/weak-password") return "كلمة المرور ضعيفة، يجب أن تكون 6 أحرف أو أرقام على الأقل.";
     if (code === "auth/operation-not-allowed") return "طريقة الدخول هذه غير مفعّلة في Firebase Authentication.";
     if (code === "auth/popup-blocked") return "المتصفح منع نافذة تسجيل الدخول المنبثقة. اسمح بالنوافذ المنبثقة وحاول مجدداً.";
@@ -2331,7 +2509,7 @@
     const shopName = document.getElementById("regShopName").value.trim();
     const ownerName = document.getElementById("regOwnerName").value.trim();
     const rawWa = document.getElementById("regWhatsapp").value.trim();
-    const email = document.getElementById("regEmail").value.trim();
+    const optionalEmail = document.getElementById("regEmail").value.trim();
     const password = document.getElementById("regPassword").value;
     const acceptedTerms = document.getElementById("regAcceptTerms").checked;
 
@@ -2341,10 +2519,13 @@
     }
 
     const ownerWhatsapp = normalizeIraqPhone(rawWa);
-    if (ownerWhatsapp.length < 12) {
-      showAlert("يرجى إدخال رقم واتساب صحيح لمالك المحل (مثال: 07700000000).", "error");
+    if (ownerWhatsapp.length < 10) {
+      showAlert("يرجى إدخال رقم هاتف صحيح لمالك المحل (مثال: 07700000000).", "error");
       return;
     }
+
+    // الاعتماد على رقم الهاتف مباشرة دون الحاجة لبريد إلكتروني، مع دعم البريد الاختياري إذا أدخله المستخدم
+    const authEmail = optionalEmail ? optionalEmail.toLowerCase() : `${ownerWhatsapp}@phone.daftar.local`;
 
     if (submitBtn) {
       submitBtn.disabled = true;
@@ -2352,7 +2533,7 @@
     }
 
     try {
-      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      const cred = await createUserWithEmailAndPassword(auth, authEmail, password);
       const user = cred.user;
       const serialId = generatePlatformSerial();
       const waOtp = generateSixDigitCode();
@@ -2369,7 +2550,8 @@
         shopName,
         ownerName,
         ownerWhatsapp,
-        email,
+        email: optionalEmail || "",
+        authEmail,
         waVerificationCode: waOtp,
         emailVerificationCode: emailOtp,
         waVerified: false,
@@ -2386,15 +2568,17 @@
         shopId: user.uid,
         role: "owner",
         name: ownerName,
-        email
+        phone: ownerWhatsapp,
+        email: optionalEmail || ""
       });
 
-      localStorage.setItem("df_saved_email", email);
-      localStorage.setItem(BIOMETRIC_EMAIL_STORAGE_KEY, email);
+      const savedLoginId = optionalEmail || rawWa;
+      localStorage.setItem("df_saved_email", authEmail);
+      localStorage.setItem(BIOMETRIC_EMAIL_STORAGE_KEY, savedLoginId);
       localStorage.setItem(BIOMETRIC_SECRET_STORAGE_KEY, window.btoa(unescape(encodeURIComponent(password))));
 
       const waMsg = encodeURIComponent(
-        `مرحباً ${ownerName}،\nتم تسجيل محلك (${shopName}) برقم تسلسلي: ${serialId}\nرمز التحقق عبر الواتساب: ${waOtp}\nرمز التحقق عبر البريد الإلكتروني: ${emailOtp}`
+        `مرحباً ${ownerName}،\nتم تسجيل محلك (${shopName}) برقم تسلسلي: ${serialId}\nرقم الدخول: ${rawWa}\nرمز التحقق عبر الواتساب: ${waOtp}`
       );
       const waLinkEl = document.getElementById("openWhatsappOtpLink");
       if (waLinkEl) {
@@ -2404,7 +2588,7 @@
       document.getElementById("generatedOtpPreview").textContent = waOtp;
       document.getElementById("generatedEmailOtpPreview").textContent = emailOtp;
       document.getElementById("otpInstructions").innerHTML =
-        `تم إنشاء حساب <b>${shopName}</b> (${serialId}). أدخل رمز التحقق المكون من 6 أرقام (رمز الواتساب أو البريد الإلكتروني) لإتمام التفعيل والانتقال إلى لوحة التحكم.`;
+        `تم إنشاء حساب <b>${shopName}</b> (${serialId}) برقم الهاتف <b>${rawWa}</b>. أدخل رمز التحقق المكون من 6 أرقام لإتمام التفعيل والانتقال إلى لوحة التحكم.`;
 
       ["loginForm", "registerForm", "recoverBox"].forEach(id => document.getElementById(id).classList.add("hidden"));
       document.getElementById("otpVerificationBox").classList.remove("hidden");
@@ -2478,19 +2662,24 @@
       } catch (_) {}
     }
 
-    const targetEmail = (auth.currentUser && auth.currentUser.email) || document.getElementById("regEmail")?.value?.trim() || "بريدك الإلكتروني";
-    showAlert(`تم توليد رمز تحقق جديد من 6 أرقام لبريدك (${targetEmail}): ${newCode}`, "success");
+    showAlert(`تم توليد رمز تحقق جديد من 6 أرقام: ${newCode}`, "success");
   };
 
   window.handleLogin = async (e) => {
     e.preventDefault();
-    const email = document.getElementById("loginEmail").value.trim();
+    const rawIdentifier = document.getElementById("loginEmail").value.trim();
     const password = document.getElementById("loginPassword").value;
+    const resolved = resolveAuthIdentifier(rawIdentifier);
+
+    if (!resolved.authEmail) {
+      showAlert("يرجى إدخال رقم هاتف أو بريد إلكتروني صحيح.", "error");
+      return;
+    }
 
     try {
-      await signInWithEmailAndPassword(auth, email, password);
-      localStorage.setItem("df_saved_email", email);
-      localStorage.setItem(BIOMETRIC_EMAIL_STORAGE_KEY, email);
+      await signInWithEmailAndPassword(auth, resolved.authEmail, password);
+      localStorage.setItem("df_saved_email", resolved.authEmail);
+      localStorage.setItem(BIOMETRIC_EMAIL_STORAGE_KEY, rawIdentifier);
       localStorage.setItem(BIOMETRIC_SECRET_STORAGE_KEY, window.btoa(unescape(encodeURIComponent(password))));
     } catch (err) {
       showAlert(translateFirebaseError(err, "فشل تسجيل الدخول"), "error");
@@ -2504,7 +2693,7 @@
     }
 
     const savedCredId = localStorage.getItem(BIOMETRIC_CRED_STORAGE_KEY);
-    const savedBioEmail = localStorage.getItem(BIOMETRIC_EMAIL_STORAGE_KEY) || localStorage.getItem("df_saved_email");
+    const savedBioIdentifier = localStorage.getItem(BIOMETRIC_EMAIL_STORAGE_KEY) || localStorage.getItem("df_saved_email");
     const encodedToken = localStorage.getItem(BIOMETRIC_SECRET_STORAGE_KEY);
 
     if (!savedCredId) {
@@ -2534,9 +2723,10 @@
         return;
       }
 
-      if (!auth.currentUser && savedBioEmail && encodedToken) {
+      if (!auth.currentUser && savedBioIdentifier && encodedToken) {
+        const resolved = resolveAuthIdentifier(savedBioIdentifier);
         const decodedPass = decodeURIComponent(escape(window.atob(encodedToken)));
-        await signInWithEmailAndPassword(auth, savedBioEmail, decodedPass);
+        await signInWithEmailAndPassword(auth, resolved.authEmail, decodedPass);
       }
 
       document.getElementById("authSection").classList.add("hidden");
@@ -2580,7 +2770,7 @@
       await updateDoc(snap.docs[0].ref, { lastRecoveryCode: recoveryCode });
 
       const text = encodeURIComponent(
-        `طلب استرداد حساب دفتر الديون\nالمحل: ${shop.shopName}\nالرقم التسلسلي: ${shop.serialId}\nالبريد المسجل: ${shop.email}\nرمز الاسترداد: ${recoveryCode}`
+        `طلب استرداد حساب دفتر الديون\nالمحل: ${shop.shopName}\nالرقم التسلسلي: ${shop.serialId}\nرقم الهاتف المسجل: +${shop.ownerWhatsapp}\nرمز الاسترداد: ${recoveryCode}`
       );
       window.open(`https://wa.me/${shop.ownerWhatsapp}?text=${text}`, "_blank");
       showAlert("تم تجهيز رسالة الاسترداد وإرسالها إلى رقم واتساب صاحب المحل المسجل.", "success");
@@ -2607,7 +2797,7 @@
       }
       const shop = snap.docs[0].data();
       const text = encodeURIComponent(
-        `تأكيد استرداد الحساب بالرقم التسلسلي (${shop.serialId})\nالمحل: ${shop.shopName}\nالبريد الإلكتروني المسجل للدخول: ${shop.email}`
+        `تأكيد استرداد الحساب بالرقم التسلسلي (${shop.serialId})\nالمحل: ${shop.shopName}\nرقم الهاتف المسجل للدخول: +${shop.ownerWhatsapp}`
       );
       window.open(`https://wa.me/${shop.ownerWhatsapp}?text=${text}`, "_blank");
       showAlert(`تم التحقق من الرقم التسلسلي (${shop.serialId}) وإرسال بيانات الاسترداد لواتساب صاحب المحل.`, "success");
@@ -2624,7 +2814,7 @@
         await updateDoc(doc(db, "shops", currentShopId), { emailVerificationCode: newCode });
       } catch (_) {}
     }
-    showAlert(`رمز التحقق المكون من 6 أرقام لبريدك الإلكتروني هو: ${newCode}`, "success");
+    showAlert(`رمز التحقق المكون من 6 أرقام هو: ${newCode}`, "success");
   };
 
   window.sendWhatsappVerificationToOwner = () => {
@@ -2661,7 +2851,7 @@
       });
 
       const msg = encodeURIComponent(
-        `السلام عليكم فريق عمل دفتر الديون،\nأطلب تفعيل / تجديد الاشتراك الشهري للمحل:\n• اسم المحل: ${currentShopData.shopName}\n• الرقم المرجعي التسلسلي: ${currentShopData.serialId}\n• رقم واتساب المحل: +${currentShopData.ownerWhatsapp}`
+        `السلام عليكم فريق عمل دفتر الديون،\nأطلب تفعيل / تجديد الاشتراك الشهري للمحل:\n• اسم المحل: ${currentShopData.shopName}\n• الرقم المرجعي التسلسلي: ${currentShopData.serialId}\n• رقم هاتف المحل: +${currentShopData.ownerWhatsapp}`
       );
       window.open(`https://wa.me/${ADMIN_SUBSCRIPTION_WHATSAPP}?text=${msg}`, "_blank");
       showAlert("تم تسجيل طلب الاشتراك وتوجيه الإشعار إلى الإدارة متضمناً اسم المحل والرقم التسلسلي.", "success");
@@ -2718,6 +2908,8 @@
       });
 
       await fetchCustomers();
+      await fetchTransactions();
+      if (selectedCustomerId) renderCustomerTransactions(selectedCustomerId);
       if (currentUserRole === "owner") await fetchAccountants();
     } catch (err) {
       showAlert(translateFirebaseError(err, "تعذر تحميل بيانات المحل من Firestore"), "error");
@@ -2732,6 +2924,16 @@
       renderCustomers();
     } catch (err) {
       showAlert(translateFirebaseError(err, "تعذر جلب قائمة الزبائن من قاعدة البيانات"), "error");
+    }
+  }
+
+  async function fetchTransactions() {
+    if (!currentShopId) return;
+    try {
+      const snap = await getDocs(collection(db, "shops", currentShopId, "transactions"));
+      transactionsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    } catch (err) {
+      console.warn("Could not fetch transactions:", err);
     }
   }
 
@@ -2834,6 +3036,31 @@
         creditLimit,
         createdAt: serverTimestamp()
       });
+
+      if (initialDebt > 0) {
+        const nowIso = new Date().toISOString();
+        const txDoc = await addDoc(collection(db, "shops", currentShopId, "transactions"), {
+          customerId: docRef.id,
+          customerName: name,
+          type: "debt",
+          amount: initialDebt,
+          note: "دين افتتاحي",
+          byRole: currentUserRole,
+          createdAtIso: nowIso,
+          createdAt: serverTimestamp()
+        });
+        transactionsCache.push({
+          id: txDoc.id,
+          customerId: docRef.id,
+          customerName: name,
+          type: "debt",
+          amount: initialDebt,
+          note: "دين افتتاحي",
+          byRole: currentUserRole,
+          createdAtIso: nowIso
+        });
+      }
+
       e.target.reset();
       showAlert("تمت إضافة الزبون بنجاح.", "success");
       await fetchCustomers();
@@ -2873,6 +3100,7 @@
     const newBal = type === "debt" ? currentBal + amount : Math.max(0, currentBal - amount);
     const newIssuedDebt = type === "debt" ? currentIssuedDebt + amount : currentIssuedDebt;
     const newPaid = type === "pay" ? currentPaid + amount : currentPaid;
+    const nowIso = new Date().toISOString();
 
     try {
       await updateDoc(doc(db, "shops", currentShopId, "customers", custId), {
@@ -2880,14 +3108,26 @@
         totalDebt: newIssuedDebt,
         totalPaid: newPaid
       });
-      await addDoc(collection(db, "shops", currentShopId, "transactions"), {
+      const txRef = await addDoc(collection(db, "shops", currentShopId, "transactions"), {
         customerId: custId,
         customerName: cust.name,
         type,
         amount,
         note,
         byRole: currentUserRole,
+        createdAtIso: nowIso,
         createdAt: serverTimestamp()
+      });
+
+      transactionsCache.push({
+        id: txRef.id,
+        customerId: custId,
+        customerName: cust.name,
+        type,
+        amount,
+        note,
+        byRole: currentUserRole,
+        createdAtIso: nowIso
       });
 
       const updatedCust = { ...cust, balance: newBal, totalDebt: newIssuedDebt, totalPaid: newPaid };
@@ -2935,6 +3175,7 @@
       const cred = EmailAuthProvider.credential(auth.currentUser.email, password);
       await reauthenticateWithCredential(auth.currentUser, cred);
       await deleteDoc(doc(db, "shops", currentShopId, "customers", custId));
+      transactionsCache = transactionsCache.filter(tx => tx.customerId !== custId);
       closeModal("deleteCustomerModal", true);
       if (selectedCustomerId === custId) selectedCustomerId = null;
       showAlert("تم حذف الزبون بعد التحقق من كلمة المرور.", "success");
@@ -2949,20 +3190,27 @@
     e.preventDefault();
     if (currentUserRole !== "owner") return;
     const name = document.getElementById("accName").value.trim();
-    const email = document.getElementById("accEmail").value.trim();
+    const rawIdentifier = document.getElementById("accEmail").value.trim();
     const password = document.getElementById("accPassword").value;
+    const resolved = resolveAuthIdentifier(rawIdentifier);
+
+    if (!resolved.authEmail) {
+      showAlert("يرجى إدخال رقم هاتف أو بريد إلكتروني صحيح للمحاسب.", "error");
+      return;
+    }
 
     try {
       const secondaryApp = initializeApp(firebaseConfig, "SecondaryAccountantApp_" + Date.now());
       const secondaryAuth = getAuth(secondaryApp);
-      const accCred = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+      const accCred = await createUserWithEmailAndPassword(secondaryAuth, resolved.authEmail, password);
 
       await setDoc(doc(db, "users", accCred.user.uid), {
         uid: accCred.user.uid,
         shopId: currentShopId,
         role: "accountant",
         name,
-        email,
+        phone: resolved.phoneDigits || "",
+        email: rawIdentifier.includes("@") ? rawIdentifier.toLowerCase() : "",
         createdAt: serverTimestamp()
       });
 
@@ -2985,7 +3233,8 @@
     }
     box.innerHTML = snap.docs.map(d => {
       const a = d.data();
-      return `<div class="customer-row-card"><span>👤 <b>${a.name}</b> (${a.email})</span><span class="badge badge-blue">محاسب</span></div>`;
+      const contactLabel = a.email || (a.phone ? `+${a.phone}` : "");
+      return `<div class="customer-row-card"><span>👤 <b>${a.name}</b> (${contactLabel})</span><span class="badge badge-blue">محاسب</span></div>`;
     }).join("");
   }
 
@@ -3059,6 +3308,7 @@
       currentShopId = null;
       currentShopData = null;
       customersCache = [];
+      transactionsCache = [];
       document.getElementById("authSection").classList.remove("hidden");
       document.getElementById("dashboardSection").classList.add("hidden");
       refreshBiometricStatusUi();
