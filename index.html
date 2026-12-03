@@ -182,8 +182,8 @@
 
     .launcher-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
       margin-bottom: 14px;
     }
     .launcher-btn {
@@ -191,23 +191,21 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 15px 12px;
-      border-radius: 12px;
+      gap: 8px;
+      padding: 20px 14px;
+      border-radius: 14px;
       border: 1px solid var(--border-color);
       background: var(--bg-card);
       color: var(--text-main);
       font-weight: 700;
-      font-size: 0.9rem;
+      font-size: 0.95rem;
       cursor: pointer;
       touch-action: manipulation;
     }
-    .launcher-btn.active {
+    .launcher-btn:hover {
       border-color: var(--accent-blue);
-      background: rgba(59, 130, 246, 0.14);
-      color: var(--accent-blue);
     }
-    .launcher-btn .ico { font-size: 1.3rem; }
+    .launcher-btn .ico { font-size: 1.45rem; }
 
     .subpage-header {
       display: flex;
@@ -649,7 +647,10 @@
           <div style="margin-top: 6px;"><span id="drawerRoleLabel" style="color: var(--text-muted);">الصفة:</span> <strong id="dashRoleBadge" style="color: var(--accent-blue);">مالك المحل (حساب رئيسي)</strong></div>
         </div>
 
-        <div class="input-group">
+        <button type="button" class="btn btn-blue" onclick="closeNavDrawer(); openDashSubpage('home');">🏠 الصفحة الرئيسية</button>
+        <button type="button" class="btn btn-dark" id="btnDrawerAppSettings" onclick="closeNavDrawer(); openDashSubpage('appSettings');">⚙️ إعدادات التطبيق</button>
+
+        <div class="input-group" style="margin-top: 8px;">
           <label id="drawerLangLabel">اللغة / زمان / Language</label>
           <select id="languageSelectDash" class="lang-dropdown-select" style="width: 100%;" aria-label="Language" onchange="setAppLanguage(this.value)">
             <option value="ar">🌐 العربية</option>
@@ -673,55 +674,51 @@
       </div>
     </div>
 
-    <!-- ملخص سريع بالأرقام -->
-    <div class="grid-3" style="margin-bottom: 14px;">
-      <div class="stat-box">
-        <span id="lblStatRemaining" style="color: var(--text-muted); font-size: 0.84rem;">المتبقي الكلي على الزبائن</span>
-        <div class="val" id="totalDebtsVal" style="color: var(--accent-red);">••••••••</div>
+    <!-- الشاشة الرئيسية: الملخص + أزرار الصفحات المستقلة -->
+    <div id="pageHome">
+      <div class="grid-3" style="margin-bottom: 14px;">
+        <div class="stat-box">
+          <span id="lblStatRemaining" style="color: var(--text-muted); font-size: 0.84rem;">المتبقي الكلي على الزبائن</span>
+          <div class="val" id="totalDebtsVal" style="color: var(--accent-red);">••••••••</div>
+        </div>
+        <div class="stat-box">
+          <span id="lblStatDebtPaid" style="color: var(--text-muted); font-size: 0.84rem;">إجمالي الديون والمسدد</span>
+          <div class="val" id="totalPaidAndIssuedVal" style="color: var(--accent-green); font-size: 0.98rem;">••••••••</div>
+        </div>
+        <div class="stat-box">
+          <span id="lblStatCustomers" style="color: var(--text-muted); font-size: 0.84rem;">عدد الزبائن</span>
+          <div class="val" id="totalCustomersVal" style="color: var(--accent-blue);">0</div>
+        </div>
       </div>
-      <div class="stat-box">
-        <span id="lblStatDebtPaid" style="color: var(--text-muted); font-size: 0.84rem;">إجمالي الديون والمسدد</span>
-        <div class="val" id="totalPaidAndIssuedVal" style="color: var(--accent-green); font-size: 0.98rem;">••••••••</div>
-      </div>
-      <div class="stat-box">
-        <span id="lblStatCustomers" style="color: var(--text-muted); font-size: 0.84rem;">عدد الزبائن</span>
-        <div class="val" id="totalCustomersVal" style="color: var(--accent-blue);">0</div>
+
+      <div class="launcher-grid">
+        <button type="button" class="launcher-btn" id="btnOpenAddCustomerPage" onclick="openDashSubpage('addCustomer')">
+          <span class="ico">➕</span>
+          <span id="lblLauncherAddCustomer">إضافة زبون</span>
+        </button>
+
+        <button type="button" class="launcher-btn" id="btnOpenCustomersListPage" onclick="openDashSubpage('customersList')">
+          <span class="ico">📋</span>
+          <span id="lblLauncherCustomersList">قائمة الزبائن</span>
+        </button>
+
+        <button type="button" class="launcher-btn owner-only" id="btnOpenAccountantPage" onclick="openDashSubpage('accountant')">
+          <span class="ico">👤</span>
+          <span id="lblLauncherAccountant">المحاسبين</span>
+        </button>
+
+        <button type="button" class="launcher-btn" id="btnOpenSubPage" onclick="openDashSubpage('subscription')">
+          <span class="ico">💳</span>
+          <span id="lblLauncherSub">الاشتراك والتجديد</span>
+        </button>
       </div>
     </div>
 
-    <!-- أزرار تشغيل الصفحات الفرعية -->
-    <div class="launcher-grid">
-      <button type="button" class="launcher-btn" id="btnOpenAddCustomerPage" onclick="openDashSubpage('addCustomer')">
-        <span class="ico">➕</span>
-        <span id="lblLauncherAddCustomer">إضافة زبون</span>
-      </button>
-
-      <button type="button" class="launcher-btn active" id="btnOpenCustomersListPage" onclick="openDashSubpage('customersList')">
-        <span class="ico">📋</span>
-        <span id="lblLauncherCustomersList">قائمة الزبائن</span>
-      </button>
-
-      <button type="button" class="launcher-btn owner-only" id="btnOpenAccountantPage" onclick="openDashSubpage('accountant')">
-        <span class="ico">👤</span>
-        <span id="lblLauncherAccountant">المحاسبين</span>
-      </button>
-
-      <button type="button" class="launcher-btn" id="btnOpenAppSettingsPage" onclick="openDashSubpage('appSettings')">
-        <span class="ico">⚙️</span>
-        <span id="lblLauncherAppSettings">إعدادات التطبيق</span>
-      </button>
-
-      <button type="button" class="launcher-btn" id="btnOpenSubPage" onclick="openDashSubpage('subscription')">
-        <span class="ico">💳</span>
-        <span id="lblLauncherSub">الاشتراك والتجديد</span>
-      </button>
-    </div>
-
-    <!-- صفحة فرعية 1: إضافة زبون جديد -->
+    <!-- صفحة مستقلة 1: إضافة زبون جديد -->
     <div id="pageAddCustomer" class="card hidden">
       <div class="subpage-header">
         <h3 id="lblAddCustomerTitle" style="margin: 0;">➕ إضافة زبون جديد</h3>
-        <button type="button" class="btn btn-dark btn-sm" onclick="openDashSubpage('customersList')">📋 قائمة الزبائن</button>
+        <button type="button" class="btn btn-dark btn-sm" onclick="openDashSubpage('home')">⬅️ الرئيسية</button>
       </div>
 
       <form onsubmit="handleAddCustomer(event)" class="grid-2">
@@ -747,11 +744,14 @@
       </form>
     </div>
 
-    <!-- صفحة فرعية 2: قائمة أسماء الزبائن والبحث -->
-    <div id="pageCustomersList" class="card">
+    <!-- صفحة مستقلة 2: قائمة أسماء الزبائن والبحث -->
+    <div id="pageCustomersList" class="card hidden">
       <div class="subpage-header">
         <h3 id="lblCustomersListTitle" style="margin: 0;">قائمة الزبائن</h3>
-        <button type="button" class="btn btn-green btn-sm" onclick="openDashSubpage('addCustomer')">➕ إضافة زبون</button>
+        <div style="display: flex; gap: 6px;">
+          <button type="button" class="btn btn-green btn-sm" onclick="openDashSubpage('addCustomer')">➕ إضافة زبون</button>
+          <button type="button" class="btn btn-dark btn-sm" onclick="openDashSubpage('home')">⬅️ الرئيسية</button>
+        </div>
       </div>
 
       <div class="input-group">
@@ -761,14 +761,14 @@
       <div id="customersList"></div>
     </div>
 
-    <!-- صفحة فرعية 3: صفحة الزبون الخاصة -->
+    <!-- صفحة مستقلة 3: صفحة الزبون الخاصة -->
     <div id="pageCustomerDetail" class="card hidden">
       <div class="subpage-header">
         <div>
           <h3 id="detailCustName" style="margin: 0 0 4px 0;">اسم الزبون</h3>
           <div id="detailCustPhone" style="color: var(--text-muted); font-size: 0.88rem;">📞 077XXXXXXXX</div>
         </div>
-        <button type="button" class="btn btn-dark btn-sm" onclick="openDashSubpage('customersList')">⬅️ رجوع للقائمة</button>
+        <button type="button" class="btn btn-dark btn-sm" onclick="openDashSubpage('customersList')">⬅️ قائمة الزبائن</button>
       </div>
 
       <div id="detailCustOverLimitWrap" style="margin-bottom: 10px;"></div>
@@ -782,12 +782,12 @@
       </div>
     </div>
 
-    <!-- صفحة فرعية 4: المحاسبين وحذف المحل -->
+    <!-- صفحة مستقلة 4: المحاسبين وحذف المحل -->
     <div id="pageAccountantSettings" class="hidden owner-only">
       <div class="card">
         <div class="subpage-header">
           <h3 style="margin: 0;">👤 إضافة محاسب للمحل (صلاحيات مقيدة)</h3>
-          <button type="button" class="btn btn-dark btn-sm" onclick="openDashSubpage('customersList')">📋 قائمة الزبائن</button>
+          <button type="button" class="btn btn-dark btn-sm" onclick="openDashSubpage('home')">⬅️ الرئيسية</button>
         </div>
         <p>المحاسب يستطيع إضافة زبائن وتسجيل ديون وتحصيل دفعات فقط، ولا يمكنه حذف أي زبون أو حذف حساب المحل.</p>
         <form onsubmit="handleAddAccountant(event)" class="grid-2">
@@ -809,12 +809,12 @@
       </div>
     </div>
 
-    <!-- صفحة فرعية 5: إعدادات التطبيق (الثيم + تغيير الهاتف/الإيميل بتحقق مشدد) -->
+    <!-- صفحة مستقلة 5: إعدادات التطبيق (الثيم + تغيير الهاتف/الإيميل بتحقق مشدد) -->
     <div id="pageAppSettings" class="hidden">
       <div class="card">
         <div class="subpage-header">
           <h3 id="lblAppSettingsTitle" style="margin: 0;">⚙️ إعدادات التطبيق</h3>
-          <button type="button" class="btn btn-dark btn-sm" onclick="openDashSubpage('customersList')">📋 قائمة الزبائن</button>
+          <button type="button" class="btn btn-dark btn-sm" onclick="openDashSubpage('home')">⬅️ الرئيسية</button>
         </div>
 
         <div class="input-group">
@@ -877,11 +877,11 @@
       </div>
     </div>
 
-    <!-- صفحة فرعية 6: الاشتراك والتجديد -->
+    <!-- صفحة مستقلة 6: الاشتراك والتجديد -->
     <div id="pageSubscription" class="card hidden">
       <div class="subpage-header">
         <h3 style="color: var(--accent-gold); margin: 0;">💳 باقات الاشتراك وطرق الدفع</h3>
-        <button type="button" class="btn btn-dark btn-sm" onclick="openDashSubpage('customersList')">📋 قائمة الزبائن</button>
+        <button type="button" class="btn btn-dark btn-sm" onclick="openDashSubpage('home')">⬅️ الرئيسية</button>
       </div>
       <p>• <b>فترة تجريبية مجانية:</b> 30 يوماً كاملة عند إنشاء الحساب.</p>
       <p>• <b>الشهر الأول بعد التجربة:</b> 5,000 دينار عراقي فقط.</p>
@@ -1065,7 +1065,6 @@
       launcherAddCustomer: "إضافة زبون",
       launcherCustomersList: "قائمة الزبائن",
       launcherAccountant: "المحاسبين",
-      launcherAppSettings: "إعدادات التطبيق",
       launcherSub: "الاشتراك والتجديد",
       addCustomerTitle: "➕ إضافة زبون جديد",
       custName: "اسم الزبون الثلاثي *",
@@ -1158,7 +1157,6 @@
       launcherAddCustomer: "زیادکردنی کڕیار",
       launcherCustomersList: "لیستی کڕیاران",
       launcherAccountant: "ژمێریاران",
-      launcherAppSettings: "ڕێکخستنی ئەپ",
       launcherSub: "بەشداری و نوێکردنەوە",
       addCustomerTitle: "➕ زیادکردنی کڕیاری نوێ",
       custName: "ناوی سیانی کڕیار *",
@@ -1251,7 +1249,6 @@
       launcherAddCustomer: "Add Customer",
       launcherCustomersList: "Customers List",
       launcherAccountant: "Accountants",
-      launcherAppSettings: "App Settings",
       launcherSub: "Subscription & Renewal",
       addCustomerTitle: "➕ Add New Customer",
       custName: "Customer Full Name *",
@@ -1450,7 +1447,6 @@
     setText("lblLauncherAddCustomer", t.launcherAddCustomer);
     setText("lblLauncherCustomersList", t.launcherCustomersList);
     setText("lblLauncherAccountant", t.launcherAccountant);
-    setText("lblLauncherAppSettings", t.launcherAppSettings);
     setText("lblLauncherSub", t.launcherSub);
 
     setText("lblAddCustomerTitle", t.addCustomerTitle);
@@ -1509,35 +1505,24 @@
   let pendingContactChange = null;
 
   window.openDashSubpage = (subpage) => {
-    ["pageAddCustomer", "pageCustomersList", "pageCustomerDetail", "pageAccountantSettings", "pageAppSettings", "pageSubscription"]
+    ["pageHome", "pageAddCustomer", "pageCustomersList", "pageCustomerDetail", "pageAccountantSettings", "pageAppSettings", "pageSubscription"]
       .forEach(id => document.getElementById(id).classList.add("hidden"));
 
-    ["btnOpenAddCustomerPage", "btnOpenCustomersListPage", "btnOpenAccountantPage", "btnOpenAppSettingsPage", "btnOpenSubPage"]
-      .forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.classList.remove("active");
-      });
-
-    if (subpage === "addCustomer") {
+    if (subpage === "home") {
+      document.getElementById("pageHome").classList.remove("hidden");
+    } else if (subpage === "addCustomer") {
       document.getElementById("pageAddCustomer").classList.remove("hidden");
-      document.getElementById("btnOpenAddCustomerPage").classList.add("active");
     } else if (subpage === "customersList") {
       document.getElementById("pageCustomersList").classList.remove("hidden");
-      document.getElementById("btnOpenCustomersListPage").classList.add("active");
     } else if (subpage === "customerDetail") {
       document.getElementById("pageCustomerDetail").classList.remove("hidden");
-      document.getElementById("btnOpenCustomersListPage").classList.add("active");
     } else if (subpage === "accountant" && currentUserRole === "owner") {
       document.getElementById("pageAccountantSettings").classList.remove("hidden");
-      const btn = document.getElementById("btnOpenAccountantPage");
-      if (btn) btn.classList.add("active");
     } else if (subpage === "appSettings") {
       document.getElementById("pageAppSettings").classList.remove("hidden");
-      document.getElementById("btnOpenAppSettingsPage").classList.add("active");
       refreshContactSecurityInfo();
     } else if (subpage === "subscription") {
       document.getElementById("pageSubscription").classList.remove("hidden");
-      document.getElementById("btnOpenSubPage").classList.add("active");
     }
   };
 
@@ -1911,6 +1896,7 @@
       document.getElementById("otpVerificationBox").classList.add("hidden");
       document.getElementById("authSection").classList.add("hidden");
       document.getElementById("dashboardSection").classList.remove("hidden");
+      openDashSubpage("home");
       await loadShopData();
       showAlert("تم تأكيد رمز التحقق بنجاح! أهلاً بك في لوحة تحكم المحل.", "success");
     } catch (err) {
@@ -1918,6 +1904,7 @@
       document.getElementById("otpVerificationBox").classList.add("hidden");
       document.getElementById("authSection").classList.add("hidden");
       document.getElementById("dashboardSection").classList.remove("hidden");
+      openDashSubpage("home");
       await loadShopData();
     }
   };
@@ -2424,7 +2411,7 @@
 
       document.getElementById("authSection").classList.add("hidden");
       document.getElementById("dashboardSection").classList.remove("hidden");
-      openDashSubpage("customersList");
+      openDashSubpage("home");
       await loadShopData();
     } else {
       document.getElementById("authSection").classList.remove("hidden");
