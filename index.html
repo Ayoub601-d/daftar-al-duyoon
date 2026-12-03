@@ -17,6 +17,7 @@
       --accent-blue: #3b82f6;
       --accent-gold: #f59e0b;
       --accent-red: #ef4444;
+      --accent-fb: #1877f2;
     }
 
     * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
@@ -53,6 +54,29 @@
       color: var(--text-main);
     }
 
+    .password-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .password-wrap input {
+      padding-left: 44px;
+    }
+    .eye-toggle-btn {
+      position: absolute;
+      left: 10px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      cursor: pointer;
+      padding: 4px;
+      line-height: 1;
+    }
+    .eye-toggle-btn:hover {
+      color: var(--text-main);
+    }
+
     input, select, textarea {
       width: 100%;
       padding: 12px;
@@ -85,6 +109,7 @@
     .btn:hover { opacity: 0.92; }
     .btn-green { background: var(--accent-green); }
     .btn-blue { background: var(--accent-blue); }
+    .btn-fb { background: var(--accent-fb); }
     .btn-gold { background: var(--accent-gold); color: #000; }
     .btn-red { background: var(--accent-red); }
     .btn-dark { background: #23262d; border: 1px solid var(--border-color); }
@@ -239,14 +264,20 @@
         </div>
         <div class="input-group">
           <label>كلمة المرور</label>
-          <input type="password" id="loginPassword" required placeholder="••••••••" />
+          <div class="password-wrap">
+            <input type="password" id="loginPassword" required placeholder="••••••••" />
+            <button type="button" class="eye-toggle-btn" onclick="togglePasswordVisibility('loginPassword', this)" aria-label="إظهار أو إخفاء كلمة المرور">👁️</button>
+          </div>
         </div>
 
         <button type="submit" class="btn btn-green">تسجيل الدخول</button>
 
-        <!-- زر تسجيل الدخول السريع في الواجهة الرئيسية تحت كلمة السر مباشرة -->
         <button type="button" id="quickLoginBtn" class="btn btn-blue" onclick="handleQuickLogin()">
           ⚡ تسجيل الدخول السريع (الحساب المحفوظ)
+        </button>
+
+        <button type="button" id="fbLoginBtn" class="btn btn-fb" onclick="handleFacebookLogin()">
+          f تسجيل الدخول عبر فيسبوك
         </button>
 
         <div style="text-align: center; margin-top: 8px;">
@@ -274,7 +305,10 @@
         </div>
         <div class="input-group">
           <label>كلمة المرور (6 أحرف أو أرقام على الأقل) *</label>
-          <input type="password" id="regPassword" minlength="6" required placeholder="••••••••" />
+          <div class="password-wrap">
+            <input type="password" id="regPassword" minlength="6" required placeholder="••••••••" />
+            <button type="button" class="eye-toggle-btn" onclick="togglePasswordVisibility('regPassword', this)" aria-label="إظهار أو إخفاء كلمة المرور">👁️</button>
+          </div>
         </div>
         <button type="submit" class="btn btn-green">إنشاء حساب المحل وإرسال رمز التحقق</button>
       </form>
@@ -434,7 +468,10 @@
         <form onsubmit="handleAddAccountant(event)" class="grid-2">
           <input type="text" id="accName" required placeholder="اسم المحاسب" />
           <input type="email" id="accEmail" required placeholder="إيميل المحاسب" />
-          <input type="password" id="accPassword" minlength="6" required placeholder="كلمة مرور المحاسب" />
+          <div class="password-wrap">
+            <input type="password" id="accPassword" minlength="6" required placeholder="كلمة مرور المحاسب" />
+            <button type="button" class="eye-toggle-btn" onclick="togglePasswordVisibility('accPassword', this)" aria-label="إظهار أو إخفاء كلمة المرور">👁️</button>
+          </div>
           <button type="submit" class="btn btn-blue" style="margin-bottom: 0;">إنشاء حساب محاسب</button>
         </form>
         <div id="accountantsList" style="margin-top: 14px;"></div>
@@ -482,7 +519,10 @@
       <input type="hidden" id="delCustId" />
       <div class="input-group">
         <label>كلمة مرور المالك للتأكيد *</label>
-        <input type="password" id="delCustPassword" required placeholder="••••••••" />
+        <div class="password-wrap">
+          <input type="password" id="delCustPassword" required placeholder="••••••••" />
+          <button type="button" class="eye-toggle-btn" onclick="togglePasswordVisibility('delCustPassword', this)" aria-label="إظهار أو إخفاء كلمة المرور">👁️</button>
+        </div>
       </div>
       <div style="display: flex; gap: 8px;">
         <button type="submit" class="btn btn-red">تأكيد الحذف النهائي</button>
@@ -500,7 +540,10 @@
     <form onsubmit="confirmDeleteShop(event)">
       <div class="input-group">
         <label>كلمة مرور مالك المحل *</label>
-        <input type="password" id="delShopPassword" required placeholder="••••••••" />
+        <div class="password-wrap">
+          <input type="password" id="delShopPassword" required placeholder="••••••••" />
+          <button type="button" class="eye-toggle-btn" onclick="togglePasswordVisibility('delShopPassword', this)" aria-label="إظهار أو إخفاء كلمة المرور">👁️</button>
+        </div>
       </div>
       <div style="display: flex; gap: 8px;">
         <button type="submit" class="btn btn-red">حذف المحل نهائياً</button>
@@ -516,6 +559,8 @@
     getAuth,
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
+    signInWithPopup,
+    FacebookAuthProvider,
     sendEmailVerification,
     sendPasswordResetEmail,
     EmailAuthProvider,
@@ -552,6 +597,7 @@
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db = getFirestore(app);
+  const fbProvider = new FacebookAuthProvider();
 
   const ADMIN_SUBSCRIPTION_WHATSAPP = "9647700040083";
 
@@ -561,6 +607,16 @@
   let customersCache = [];
   let pendingOtpCode = null;
   let pendingShopUid = null;
+
+  window.togglePasswordVisibility = (inputId, btnEl) => {
+    const inputEl = document.getElementById(inputId);
+    if (!inputEl) return;
+    const isHidden = inputEl.type === "password";
+    inputEl.type = isHidden ? "text" : "password";
+    if (btnEl) {
+      btnEl.textContent = isHidden ? "🙈" : "👁️";
+    }
+  };
 
   function normalizeIraqPhone(rawPhone) {
     let digits = (rawPhone || "").replace(/\D/g, "");
@@ -576,6 +632,18 @@
   function generatePlatformSerial() {
     const rand = Math.floor(1000 + Math.random() * 9000);
     return `DF-${rand}`;
+  }
+
+  function translateFirebaseError(err, fallbackPrefix = "حدث خطأ") {
+    const code = (err && err.code) || "";
+    if (code.includes("api-key-not-valid") || code === "auth/invalid-api-key") {
+      return "رفض Firebase مفتاح API الحالي للمشروع auoob-4364f. تأكد من فتح النسخة المحدثة أو مراجعة قيود المفتاح في Google Cloud.";
+    }
+    if (code === "auth/email-already-in-use") return "هذا البريد الإلكتروني مسجل مسبقاً. جرّب تسجيل الدخول أو استرداد الحساب.";
+    if (code === "auth/weak-password") return "كلمة المرور ضعيفة، يجب أن تكون 6 أحرف أو أرقام على الأقل.";
+    if (code === "auth/operation-not-allowed") return "طريقة الدخول هذه غير مفعّلة في Firebase Authentication.";
+    if (code === "auth/popup-blocked") return "المتصفح منع نافذة تسجيل الدخول المنبثقة. اسمح بالنوافذ المنبثقة وحاول مجدداً.";
+    return `${fallbackPrefix}: ${err && err.message ? err.message : ""}`;
   }
 
   window.showAlert = (msg, type = "info") => {
@@ -615,6 +683,40 @@
     } else {
       document.getElementById("recoverIdForm").classList.remove("hidden");
       document.getElementById("recTabId").classList.add("active");
+    }
+  };
+
+  window.handleFacebookLogin = async () => {
+    try {
+      const result = await signInWithPopup(auth, fbProvider);
+      const user = result.user;
+      const shopRef = doc(db, "shops", user.uid);
+      const shopSnap = await getDoc(shopRef);
+
+      if (!shopSnap.exists()) {
+        const serialId = generatePlatformSerial();
+        await setDoc(shopRef, {
+          shopId: user.uid,
+          serialId,
+          shopName: user.displayName ? `محل ${user.displayName}` : "محل جديد",
+          ownerName: user.displayName || "مالك المحل",
+          ownerWhatsapp: "",
+          email: user.email || "",
+          waVerified: false,
+          subscriptionStatus: "trial",
+          createdAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "users", user.uid), {
+          uid: user.uid,
+          shopId: user.uid,
+          role: "owner",
+          name: user.displayName || "مالك المحل",
+          email: user.email || ""
+        });
+      }
+      showAlert("تم تسجيل الدخول عبر فيسبوك بنجاح.", "success");
+    } catch (err) {
+      showAlert(translateFirebaseError(err, "تعذر تسجيل الدخول عبر فيسبوك"), "error");
     }
   };
 
@@ -695,13 +797,7 @@
 
       showAlert(`تم إنشاء الحساب (${serialId})! اكتب رمز التحقق لتأكيد الحساب والدخول.`, "success");
     } catch (err) {
-      let arabicMsg = "حدث خطأ أثناء إنشاء الحساب: " + err.message;
-      if (err.code === "auth/email-already-in-use") arabicMsg = "هذا البريد الإلكتروني مسجل مسبقاً. جرّب تسجيل الدخول أو استرداد الحساب.";
-      else if (err.code === "auth/weak-password") arabicMsg = "كلمة المرور ضعيفة، يجب أن تكون 6 أحرف أو أرقام على الأقل.";
-      else if (err.code === "auth/api-key-not-valid.-please-pass-a-valid-api-key." || err.code === "auth/invalid-api-key") {
-        arabicMsg = "مفتاح Firebase غير صالح في الكود. تأكد من تطابق apiKey مع مشروع auoob-4364f.";
-      }
-      showAlert(arabicMsg, "error");
+      showAlert(translateFirebaseError(err, "حدث خطأ أثناء إنشاء الحساب"), "error");
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
