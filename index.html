@@ -546,7 +546,7 @@
 </head>
 <body>
 
-  <!-- شاشة بداية فتح التطبيق بالصورة المتحركة -->
+  <!-- شاشة بداية فتح التطبيق -->
   <div id="splashScreenOverlay" onclick="dismissSplashScreen()">
     <img src="./1796272673734.gif" alt="دفتر الديون" onerror="dismissSplashScreen()" />
     <div class="splash-label">دفتر الديون</div>
@@ -734,7 +734,7 @@
     <div class="header-bar">
       <div>
         <h2 id="dashShopName" style="margin-bottom: 2px;">اسم المحل</h2>
-        <span class="badge badge-green" id="dashSubBadge">فترة تجريبية 30 يوم</span>
+        <span class="badge badge-gold" id="dashSubBadge">فترة تجريبية • متبقي 30 يوم</span>
       </div>
 
       <div class="header-right-actions">
@@ -1155,6 +1155,50 @@
 
   const ADMIN_SUBSCRIPTION_WHATSAPP = "9647700040083";
 
+  function parseShopDate(val) {
+    if (!val) return null;
+    if (typeof val.toDate === "function") return val.toDate();
+    if (val.seconds) return new Date(val.seconds * 1000);
+    const d = new Date(val);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+
+  function renderSubscriptionStatusBadge(shopData) {
+    const badge = document.getElementById("dashSubBadge");
+    if (!badge || !shopData) return;
+
+    const now = new Date();
+    let expiresAt = parseShopDate(shopData.subscriptionExpiresAt);
+
+    if (!expiresAt) {
+      const baseDate = parseShopDate(shopData.createdAt) || now;
+      expiresAt = new Date(baseDate.getTime() + 30 * 24 * 60 * 60 * 1000);
+    }
+
+    const diffMs = expiresAt.getTime() - now.getTime();
+    const remainingDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    const rawStatus = (shopData.subscriptionStatus || "trial").toLowerCase();
+
+    if (remainingDays <= 0 || rawStatus === "expired") {
+      badge.className = "badge";
+      badge.style.background = "rgba(239, 68, 68, 0.16)";
+      badge.style.color = "#fca5a5";
+      badge.style.border = "1px solid var(--accent-red)";
+      badge.textContent = "منتهي الصلاحية (0 يوم متبقي)";
+      return;
+    }
+
+    if (rawStatus === "active") {
+      badge.className = "badge badge-green";
+      badge.style = "";
+      badge.textContent = `اشتراك نشط • متبقي ${remainingDays} يوم`;
+    } else {
+      badge.className = "badge badge-gold";
+      badge.style = "";
+      badge.textContent = `فترة تجريبية • متبقي ${remainingDays} يوم`;
+    }
+  }
+
   window.openWhatsappFeedback = () => {
     const shopName = (currentShopData && currentShopData.shopName) || "غير محدد";
     const serialId = (currentShopData && currentShopData.serialId) || "غير محدد";
@@ -1165,7 +1209,6 @@
     showAlert("تم فتح واتساب لإرسال ملاحظاتك وأفكارك إلى فريق التطوير.", "info");
   };
 
-  // تسجيل Service Worker لتفعيل PWA
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("./service-worker.js").catch((err) => {
@@ -1174,7 +1217,6 @@
     });
   }
 
-  // إدارة زر التثبيت الذكي (Android / Chrome + iOS Safari)
   let deferredInstallPrompt = null;
   const isStandaloneMode = () =>
     window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
@@ -1819,6 +1861,7 @@
     if (currentShopData) {
       document.getElementById("dashRoleBadge").textContent =
         currentUserRole === "owner" ? t.roleOwner : t.roleAccountant;
+      renderSubscriptionStatusBadge(currentShopData);
     }
     if (currentShopId) {
       renderCustomers();
@@ -2073,6 +2116,7 @@
 
       if (!shopSnap.exists()) {
         const serialId = generatePlatformSerial();
+        const trialExpiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
         await setDoc(shopRef, {
           shopId: user.uid,
           serialId,
@@ -2083,6 +2127,7 @@
           waVerified: false,
           termsAccepted: true,
           subscriptionStatus: "trial",
+          subscriptionExpiresAt: trialExpiresAt,
           createdAt: serverTimestamp()
         });
         await setDoc(doc(db, "users", user.uid), {
@@ -2133,6 +2178,7 @@
       const user = cred.user;
       const serialId = generatePlatformSerial();
       const waOtp = String(Math.floor(100000 + Math.random() * 900000));
+      const trialExpiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
       pendingOtpCode = waOtp;
       pendingShopUid = user.uid;
@@ -2148,6 +2194,7 @@
         waVerified: false,
         termsAccepted: true,
         subscriptionStatus: "trial",
+        subscriptionExpiresAt: trialExpiresAt,
         createdAt: serverTimestamp()
       });
 
@@ -2405,6 +2452,7 @@
       document.getElementById("dashShopName").textContent = currentShopData.shopName;
       document.getElementById("dashSerialBadge").textContent = currentShopData.serialId;
       document.getElementById("dashRoleBadge").textContent = currentUserRole === "owner" ? t.roleOwner : t.roleAccountant;
+      renderSubscriptionStatusBadge(currentShopData);
       refreshContactSecurityInfo();
 
       if (!user.emailVerified && currentUserRole === "owner") {
