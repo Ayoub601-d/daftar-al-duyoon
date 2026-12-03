@@ -545,8 +545,8 @@
     databaseURL: "https://auoob-4364f.firebaseio.com",
     projectId: "auoob-4364f",
     storageBucket: "auoob-4364f.appspot.com",
-    messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-    appId: "YOUR_APP_ID"
+    messagingSenderId: "116147586102",
+    appId: "1:116147586102:web:ab778e1f2f6247040d8497"
   };
 
   const app = initializeApp(firebaseConfig);
@@ -699,7 +699,7 @@
       if (err.code === "auth/email-already-in-use") arabicMsg = "هذا البريد الإلكتروني مسجل مسبقاً. جرّب تسجيل الدخول أو استرداد الحساب.";
       else if (err.code === "auth/weak-password") arabicMsg = "كلمة المرور ضعيفة، يجب أن تكون 6 أحرف أو أرقام على الأقل.";
       else if (err.code === "auth/api-key-not-valid.-please-pass-a-valid-api-key." || err.code === "auth/invalid-api-key") {
-        arabicMsg = "مفتاح Firebase غير صالح في الكود. استبدل YOUR_API_KEY بمفتاح مشروع auoob-4364f الحقيقي.";
+        arabicMsg = "مفتاح Firebase غير صالح في الكود. تأكد من تطابق apiKey مع مشروع auoob-4364f.";
       }
       showAlert(arabicMsg, "error");
     } finally {
