@@ -14,6 +14,7 @@
       --text-main: #f5f5f7;
       --text-muted: #9ca3af;
       --accent-green: #10b981;
+      --accent-green-soft: #0f766e;
       --accent-blue: #3b82f6;
       --accent-gold: #f59e0b;
       --accent-red: #ef4444;
@@ -29,6 +30,7 @@
       --text-main: #111827;
       --text-muted: #4b5563;
       --accent-green: #059669;
+      --accent-green-soft: #047857;
       --accent-blue: #2563eb;
       --accent-gold: #d97706;
       --accent-red: #dc2626;
@@ -48,25 +50,25 @@
     .container {
       max-width: 980px;
       margin: 0 auto;
-      padding: 14px;
+      padding: 12px;
     }
 
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border-color);
       border-radius: 14px;
-      padding: 18px;
-      margin-bottom: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
     }
 
-    h1, h2, h3, h4 { margin: 0 0 10px 0; }
-    p { margin: 0 0 8px 0; color: var(--text-muted); font-size: 0.9rem; }
+    h1, h2, h3, h4 { margin: 0 0 8px 0; }
+    p { margin: 0 0 8px 0; color: var(--text-muted); font-size: 0.88rem; }
 
     .input-group { margin-bottom: 10px; }
     .input-group label {
       display: block;
-      margin-bottom: 5px;
-      font-size: 0.88rem;
+      margin-bottom: 4px;
+      font-size: 0.86rem;
       font-weight: 600;
       color: var(--text-main);
     }
@@ -102,12 +104,12 @@
 
     input, select, textarea {
       width: 100%;
-      padding: 10px 12px;
+      padding: 9px 12px;
       border-radius: 10px;
       border: 1px solid var(--border-color);
       background: var(--bg-input);
       color: var(--text-main);
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       outline: none;
     }
     input:focus, select:focus { border-color: var(--accent-blue); }
@@ -143,10 +145,10 @@
       justify-content: center;
       gap: 6px;
       width: 100%;
-      padding: 10px 14px;
+      padding: 9px 12px;
       border: none;
       border-radius: 10px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 700;
       cursor: pointer;
       color: #fff;
@@ -154,8 +156,9 @@
       text-decoration: none;
       touch-action: manipulation;
     }
-    .btn:active { transform: scale(0.99); }
+    .btn:active { transform: scale(0.98); }
     .btn-green { background: var(--accent-green); }
+    .btn-green-soft { background: var(--accent-green-soft); color: #ecfdf5; }
     .btn-blue { background: var(--accent-blue); }
     .btn-google { background: #1c2029; border: 1px solid #353b48; color: #f5f5f7; }
     html[data-theme="light"] .btn-google {
@@ -166,7 +169,7 @@
     .btn-gold { background: var(--accent-gold); color: #000; }
     .btn-red { background: var(--accent-red); }
     .btn-dark { background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border-color); }
-    .btn-sm { width: auto; padding: 7px 11px; font-size: 0.82rem; margin-bottom: 0; }
+    .btn-sm { width: auto; padding: 6px 10px; font-size: 0.8rem; margin-bottom: 0; }
 
     .action-row-2 {
       display: grid;
@@ -176,45 +179,68 @@
     }
     .action-row-2 .btn {
       margin-bottom: 0;
-      padding: 10px;
-      font-size: 0.86rem;
+      padding: 9px 10px;
+      font-size: 0.85rem;
     }
 
+    /* شبكة أزرار مربعة صغيرة بصف واحد بدون سكرول */
     .launcher-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 12px;
-      margin-bottom: 14px;
+      grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
     }
     .launcher-btn {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 20px 14px;
-      border-radius: 14px;
+      gap: 5px;
+      aspect-ratio: 1 / 1;
+      max-height: 104px;
+      width: 100%;
+      padding: 8px 6px;
+      border-radius: 12px;
       border: 1px solid var(--border-color);
       background: var(--bg-card);
       color: var(--text-main);
       font-weight: 700;
-      font-size: 0.95rem;
+      font-size: 0.8rem;
+      text-align: center;
+      line-height: 1.25;
       cursor: pointer;
       touch-action: manipulation;
     }
     .launcher-btn:hover {
       border-color: var(--accent-blue);
     }
-    .launcher-btn .ico { font-size: 1.45rem; }
+    .launcher-btn .ico { font-size: 1.15rem; }
+
+    .launcher-btn-add {
+      background: rgba(15, 118, 110, 0.22);
+      border-color: rgba(16, 185, 129, 0.55);
+      color: #a7f3d0;
+    }
+    html[data-theme="light"] .launcher-btn-add {
+      background: rgba(4, 120, 87, 0.12);
+      border-color: rgba(5, 150, 105, 0.45);
+      color: #065f46;
+    }
+
+    .launcher-btn-featured {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: var(--accent-gold);
+    }
 
     .subpage-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
-      margin-bottom: 14px;
-      padding-bottom: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
       border-bottom: 1px solid var(--border-color);
     }
 
@@ -226,13 +252,13 @@
     }
     .tab-btn {
       flex: 1;
-      min-width: 95px;
-      padding: 8px 10px;
+      min-width: 92px;
+      padding: 7px 9px;
       border-radius: 10px;
       border: 1px solid var(--border-color);
       background: var(--bg-input);
       color: var(--text-muted);
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       font-weight: 700;
       cursor: pointer;
     }
@@ -244,9 +270,9 @@
 
     .badge {
       display: inline-block;
-      padding: 4px 10px;
+      padding: 3px 9px;
       border-radius: 999px;
-      font-size: 0.8rem;
+      font-size: 0.76rem;
       font-weight: 700;
     }
     .badge-gold { background: rgba(245, 158, 11, 0.15); color: var(--accent-gold); border: 1px solid rgba(245, 158, 11, 0.4); }
@@ -261,9 +287,9 @@
       z-index: 2500;
       max-width: 440px;
       width: calc(100% - 32px);
-      padding: 15px 18px;
+      padding: 14px 16px;
       border-radius: 14px;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 700;
       display: none;
       word-break: break-word;
@@ -310,35 +336,40 @@
 
     .grid-2 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
     }
 
     .grid-3 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 520px) {
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
     }
 
     .stat-box {
       background: var(--bg-input);
       border: 1px solid var(--border-color);
       border-radius: 12px;
-      padding: 14px;
+      padding: 10px;
       text-align: center;
     }
-    .stat-box .val { font-size: 1.25rem; font-weight: 800; color: var(--text-main); margin-top: 4px; }
+    .stat-box .val { font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin-top: 3px; }
 
     .customer-row-card {
       background: var(--bg-input);
       border: 1px solid var(--border-color);
       border-radius: 12px;
-      padding: 12px 14px;
-      margin-bottom: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
@@ -346,8 +377,8 @@
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
-      margin-top: 10px;
-      font-size: 0.85rem;
+      margin-top: 8px;
+      font-size: 0.84rem;
     }
     .cust-breakdown span {
       background: var(--bg-card);
@@ -372,7 +403,7 @@
       border-radius: 14px;
       max-width: 480px;
       width: 100%;
-      padding: 20px;
+      padding: 18px;
       max-height: 90vh;
       overflow-y: auto;
     }
@@ -389,11 +420,11 @@
       position: fixed;
       top: 0;
       bottom: 0;
-      width: 295px;
+      width: 290px;
       max-width: 85vw;
       background: var(--drawer-bg);
       border: 1px solid var(--border-color);
-      padding: 18px;
+      padding: 16px;
       overflow-y: auto;
       z-index: 1501;
       transition: transform 0.22s ease;
@@ -418,8 +449,8 @@
       border: 1px solid var(--border-color);
       border-radius: 10px;
       padding: 10px 12px;
-      margin-bottom: 12px;
-      font-size: 0.86rem;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
     }
 
     .hidden { display: none !important; }
@@ -427,20 +458,20 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 14px;
-      padding-bottom: 12px;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
       border-bottom: 1px solid var(--border-color);
     }
     .header-right-actions {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
     }
     .hamburger-btn {
       width: auto;
-      padding: 8px 12px;
-      font-size: 1.1rem;
+      padding: 7px 11px;
+      font-size: 1.05rem;
       line-height: 1;
       margin-bottom: 0;
     }
@@ -451,7 +482,7 @@
       font-weight: 700;
       cursor: pointer;
       padding: 4px;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
     }
   </style>
 </head>
@@ -629,7 +660,7 @@
       </div>
 
       <div class="header-right-actions">
-        <button type="button" class="btn btn-dark btn-sm" id="btnTogglePrivacy" onclick="toggleAmountsPrivacy()" title="إخفاء أو إظهار المبالغ">🔒 إخفاء المبالغ</button>
+        <button type="button" class="btn btn-dark btn-sm" id="btnTogglePrivacy" onclick="toggleAmountsPrivacy()" title="إخفاء أو إظهار المبالغ">👁️ إظهار المبالغ</button>
         <button type="button" class="btn btn-dark hamburger-btn" onclick="openNavDrawer()" aria-label="القائمة">☰</button>
       </div>
     </div>
@@ -637,14 +668,14 @@
     <!-- القائمة الجانبية المنزلقة -->
     <div id="navDrawerBackdrop" class="drawer-backdrop" onclick="handleDrawerBackdropClick(event)">
       <aside class="drawer-panel">
-        <div class="subpage-header" style="margin-bottom: 12px; padding-bottom: 8px;">
+        <div class="subpage-header" style="margin-bottom: 10px; padding-bottom: 8px;">
           <h3 id="drawerTitleText" style="margin: 0;">القائمة</h3>
           <button type="button" class="btn btn-dark btn-sm" onclick="closeNavDrawer()">✕</button>
         </div>
 
         <div class="drawer-info-box">
           <div><span id="drawerSerialLabel" style="color: var(--text-muted);">الرقم المرجعي:</span> <strong id="dashSerialBadge" style="color: var(--accent-gold);">DF-0000</strong></div>
-          <div style="margin-top: 6px;"><span id="drawerRoleLabel" style="color: var(--text-muted);">الصفة:</span> <strong id="dashRoleBadge" style="color: var(--accent-blue);">مالك المحل (حساب رئيسي)</strong></div>
+          <div style="margin-top: 5px;"><span id="drawerRoleLabel" style="color: var(--text-muted);">الصفة:</span> <strong id="dashRoleBadge" style="color: var(--accent-blue);">مالك المحل (حساب رئيسي)</strong></div>
         </div>
 
         <button type="button" class="btn btn-blue" onclick="closeNavDrawer(); openDashSubpage('home');">🏠 الصفحة الرئيسية</button>
@@ -674,25 +705,25 @@
       </div>
     </div>
 
-    <!-- الشاشة الرئيسية: الملخص + أزرار الصفحات المستقلة -->
+    <!-- الشاشة الرئيسية: الملخص + أزرار مربعة صغيرة بصف واحد -->
     <div id="pageHome">
-      <div class="grid-3" style="margin-bottom: 14px;">
+      <div class="grid-3" style="margin-bottom: 12px;">
         <div class="stat-box">
-          <span id="lblStatRemaining" style="color: var(--text-muted); font-size: 0.84rem;">المتبقي الكلي على الزبائن</span>
+          <span id="lblStatRemaining" style="color: var(--text-muted); font-size: 0.78rem;">المتبقي الكلي على الزبائن</span>
           <div class="val" id="totalDebtsVal" style="color: var(--accent-red);">••••••••</div>
         </div>
         <div class="stat-box">
-          <span id="lblStatDebtPaid" style="color: var(--text-muted); font-size: 0.84rem;">إجمالي الديون والمسدد</span>
-          <div class="val" id="totalPaidAndIssuedVal" style="color: var(--accent-green); font-size: 0.98rem;">••••••••</div>
+          <span id="lblStatDebtPaid" style="color: var(--text-muted); font-size: 0.78rem;">إجمالي الديون والمسدد</span>
+          <div class="val" id="totalPaidAndIssuedVal" style="color: var(--accent-green); font-size: 0.88rem;">••••••••</div>
         </div>
         <div class="stat-box">
-          <span id="lblStatCustomers" style="color: var(--text-muted); font-size: 0.84rem;">عدد الزبائن</span>
+          <span id="lblStatCustomers" style="color: var(--text-muted); font-size: 0.78rem;">عدد الزبائن</span>
           <div class="val" id="totalCustomersVal" style="color: var(--accent-blue);">0</div>
         </div>
       </div>
 
       <div class="launcher-grid">
-        <button type="button" class="launcher-btn" id="btnOpenAddCustomerPage" onclick="openDashSubpage('addCustomer')">
+        <button type="button" class="launcher-btn launcher-btn-add" id="btnOpenAddCustomerPage" onclick="openDashSubpage('addCustomer')">
           <span class="ico">➕</span>
           <span id="lblLauncherAddCustomer">إضافة زبون</span>
         </button>
@@ -707,7 +738,7 @@
           <span id="lblLauncherAccountant">المحاسبين</span>
         </button>
 
-        <button type="button" class="launcher-btn" id="btnOpenSubPage" onclick="openDashSubpage('subscription')">
+        <button type="button" class="launcher-btn launcher-btn-featured" id="btnOpenSubPage" onclick="openDashSubpage('subscription')">
           <span class="ico">💳</span>
           <span id="lblLauncherSub">الاشتراك والتجديد</span>
         </button>
@@ -739,7 +770,7 @@
           <input type="number" id="custCreditLimit" min="0" placeholder="مثال: 250000" />
         </div>
         <div style="grid-column: 1 / -1; margin-top: 4px;">
-          <button type="submit" id="btnSaveCustomer" class="btn btn-green" style="margin-bottom: 0;">حفظ الزبون</button>
+          <button type="submit" id="btnSaveCustomer" class="btn btn-green-soft" style="margin-bottom: 0;">حفظ الزبون</button>
         </div>
       </form>
     </div>
@@ -749,7 +780,7 @@
       <div class="subpage-header">
         <h3 id="lblCustomersListTitle" style="margin: 0;">قائمة الزبائن</h3>
         <div style="display: flex; gap: 6px;">
-          <button type="button" class="btn btn-green btn-sm" onclick="openDashSubpage('addCustomer')">➕ إضافة زبون</button>
+          <button type="button" class="btn btn-green-soft btn-sm" onclick="openDashSubpage('addCustomer')">➕ إضافة زبون</button>
           <button type="button" class="btn btn-dark btn-sm" onclick="openDashSubpage('home')">⬅️ الرئيسية</button>
         </div>
       </div>
@@ -776,7 +807,7 @@
 
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
         <button type="button" class="btn btn-red btn-sm" id="detailBtnAddDebt">+ تسجيل دين</button>
-        <button type="button" class="btn btn-green btn-sm" id="detailBtnPay">- تسديد دفعة</button>
+        <button type="button" class="btn btn-green-soft btn-sm" id="detailBtnPay">- تسديد دفعة</button>
         <button type="button" class="btn btn-blue btn-sm" id="detailBtnWa">📲 تذكير واتساب</button>
         <button type="button" class="btn btn-dark btn-sm owner-only" id="detailBtnDelete">🗑️ حذف</button>
       </div>
@@ -817,18 +848,13 @@
           <button type="button" class="btn btn-dark btn-sm" onclick="openDashSubpage('home')">⬅️ الرئيسية</button>
         </div>
 
-        <div class="input-group">
+        <div class="input-group" style="margin-bottom: 0;">
           <label id="lblThemeSelect">المظهر / الثيم (ليلي، نهاري، أو تلقائي)</label>
           <select id="themeModeSelect" onchange="setThemeMode(this.value)">
             <option value="dark" id="optThemeDark">🌙 الوضع الليلي (داكن)</option>
             <option value="light" id="optThemeLight">☀️ الوضع النهاري (فاتح)</option>
             <option value="auto" id="optThemeAuto">🔄 تلقائي حسب الجهاز</option>
           </select>
-        </div>
-
-        <div class="input-group" style="margin-bottom: 0;">
-          <label id="lblPrivacyToggleLabel">خصوصية المبالغ المالية</label>
-          <button type="button" class="btn btn-dark" id="btnTogglePrivacyInSettings" onclick="toggleAmountsPrivacy()">🔒 إخفاء المبالغ</button>
         </div>
       </div>
 
@@ -1099,7 +1125,6 @@
       themeDark: "🌙 الوضع الليلي (داكن)",
       themeLight: "☀️ الوضع النهاري (فاتح)",
       themeAuto: "🔄 تلقائي حسب الجهاز",
-      privacyLabel: "خصوصية المبالغ المالية",
       contactChangeTitle: "🛡️ تغيير رقم الواتساب أو البريد الإلكتروني (تحقق مشدد)",
       contactChangeDesc: "لحماية حسابك من الفقدان أو التغيير غير المصرح به، يتطلب تغيير الرقم أو البريد كلمة المرور الحالية ورمز تحقق من 6 أرقام.",
       currentWaLabel: "رقم الواتساب الحالي:",
@@ -1191,7 +1216,6 @@
       themeDark: "🌙 دۆخی شەو (تاریک)",
       themeLight: "☀️ دۆخی ڕۆژ (ڕووناک)",
       themeAuto: "🔄 خۆکار بەپێی ئامێر",
-      privacyLabel: "تایبەتمەندی بڕە پارەکان",
       contactChangeTitle: "🛡️ گۆڕینی ژمارەی وەتساپ یان ئیمەیڵ (پشتڕاستکردنەوەی توند)",
       contactChangeDesc: "بۆ پاراستنی هەژمارەکەت لە لەدەستدان، گۆڕینی ژمارە یان ئیمەیڵ پێویستی بە وشەی نهێنی ئێستا و کۆدی ٦ ژمارەیی هەیە.",
       currentWaLabel: "ژمارەی وەتساپی ئێستا:",
@@ -1283,7 +1307,6 @@
       themeDark: "🌙 Dark Mode",
       themeLight: "☀️ Light Mode",
       themeAuto: "🔄 Auto (Device)",
-      privacyLabel: "Financial Amounts Privacy",
       contactChangeTitle: "🛡️ Change WhatsApp or Email (Strict Verification)",
       contactChangeDesc: "To protect your account from loss or unauthorized changes, updating your phone or email requires your current password and a 6-digit verification code.",
       currentWaLabel: "Current WhatsApp:",
@@ -1348,9 +1371,7 @@
     const t = I18N[currentLang] || I18N.ar;
     const label = hideAmounts ? t.showAmountsBtn : t.hideAmountsBtn;
     const topBtn = document.getElementById("btnTogglePrivacy");
-    const settingsBtn = document.getElementById("btnTogglePrivacyInSettings");
     if (topBtn) topBtn.textContent = label;
-    if (settingsBtn) settingsBtn.textContent = label;
   }
 
   window.toggleAmountsPrivacy = () => {
@@ -1472,7 +1493,6 @@
     setText("optThemeDark", t.themeDark);
     setText("optThemeLight", t.themeLight);
     setText("optThemeAuto", t.themeAuto);
-    setText("lblPrivacyToggleLabel", t.privacyLabel);
     setText("lblContactChangeTitle", t.contactChangeTitle);
     setText("lblContactChangeDesc", t.contactChangeDesc);
     setText("lblCurrentWa", t.currentWaLabel);
