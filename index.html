@@ -563,12 +563,31 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       background: var(--bg-input);
       border: 1px solid var(--border-color);
       border-radius: 10px;
       padding: 10px 12px;
       margin-bottom: 10px;
+    }
+    .wa-toggle-btn {
+      flex-shrink: 0;
+      min-width: 84px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .wa-toggle-btn.is-on {
+      background: var(--accent-green);
+      color: #ffffff;
+    }
+    .wa-toggle-btn.is-off {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
     }
 
     .hidden { display: none !important; }
@@ -1006,10 +1025,10 @@
 
         <div class="toggle-switch-row">
           <div>
-            <div style="font-weight: 800; color: var(--text-main); font-size: 0.9rem;">📲 إرسال إشعار واتساب بعد كل حركة مالية</div>
-            <div style="color: var(--text-muted); font-size: 0.78rem;">خيار لصاحب المحل لتفعيل أو إيقاف فتح إشعار واتساب تلقائياً بعد تسجيل دين أو تسديد دفعة.</div>
+            <div id="lblAutoWaTitle" style="font-weight: 800; color: var(--text-main); font-size: 0.9rem;">📲 إشعارات واتساب التلقائية</div>
+            <div id="lblAutoWaDesc" style="color: var(--text-muted); font-size: 0.78rem;">تشغيل أو إطفاء فتح واتساب تلقائياً بعد تسجيل دين أو تسديد دفعة.</div>
           </div>
-          <input type="checkbox" id="toggleAutoWhatsappNotify" onchange="toggleAutoWhatsappSetting(this.checked)" style="width: 20px; height: 20px;" />
+          <button type="button" id="toggleAutoWhatsappBtn" class="wa-toggle-btn is-on" onclick="toggleAutoWhatsappSetting()">مفعل</button>
         </div>
 
         <div class="drawer-info-box" style="margin-top: 12px; margin-bottom: 0;">
@@ -1336,14 +1355,17 @@
   }
 
   function syncAutoWhatsappToggleUi() {
-    const toggleEl = document.getElementById("toggleAutoWhatsappNotify");
-    if (toggleEl) {
-      toggleEl.checked = Boolean(autoWhatsappNotify);
-    }
+    const btnEl = document.getElementById("toggleAutoWhatsappBtn");
+    if (!btnEl) return;
+    const t = I18N[currentLang] || I18N.ar;
+    const isOn = Boolean(autoWhatsappNotify);
+    btnEl.classList.toggle("is-on", isOn);
+    btnEl.classList.toggle("is-off", !isOn);
+    btnEl.textContent = isOn ? t.waToggleOn : t.waToggleOff;
   }
 
-  window.toggleAutoWhatsappSetting = async (enabled) => {
-    autoWhatsappNotify = Boolean(enabled);
+  window.toggleAutoWhatsappSetting = async () => {
+    autoWhatsappNotify = !autoWhatsappNotify;
     localStorage.setItem(AUTO_WA_NOTIFY_STORAGE_KEY, String(autoWhatsappNotify));
     syncAutoWhatsappToggleUi();
     if (currentShopId) {
@@ -1353,12 +1375,8 @@
         console.warn("Could not sync autoWhatsappNotify:", err);
       }
     }
-    showAlert(
-      autoWhatsappNotify
-        ? "تم تفعيل إشعار واتساب التلقائي."
-        : "تم إيقاف إشعار واتساب التلقائي.",
-      "info"
-    );
+    const t = I18N[currentLang] || I18N.ar;
+    showAlert(autoWhatsappNotify ? t.waEnabledMsg : t.waDisabledMsg, "info");
   };
 
   function refreshBiometricStatusUi() {
@@ -1650,6 +1668,12 @@
       themeDark: "🌙 الوضع الليلي (داكن)",
       themeLight: "☀️ الوضع النهاري (فاتح)",
       themeAuto: "🔄 تلقائي حسب الجهاز",
+      autoWaTitle: "📲 إشعارات واتساب التلقائية",
+      autoWaDesc: "تشغيل أو إطفاء فتح واتساب تلقائياً بعد تسجيل دين أو تسديد دفعة.",
+      waToggleOn: "مفعل",
+      waToggleOff: "مطفأ",
+      waEnabledMsg: "تم تشغيل إشعارات واتساب التلقائية.",
+      waDisabledMsg: "تم إطفاء إشعارات واتساب التلقائية.",
       contactChangeTitle: "🛡️ تغيير رقم الهاتف / واتساب أو البريد الإلكتروني (تحقق مشدد)",
       contactChangeDesc: "لحماية حسابك من الفقدان أو التغيير غير المصرح به، يتطلب تغيير الرقم أو البريد كلمة المرور الحالية ورمز تحقق من 6 أرقام.",
       currentWaLabel: "رقم الهاتف / واتساب الحالي:",
@@ -1744,6 +1768,12 @@
       themeDark: "🌙 دۆخی شەو (تاریک)",
       themeLight: "☀️ دۆخی ڕۆژ (ڕووناک)",
       themeAuto: "🔄 خۆکار بەپێی ئامێر",
+      autoWaTitle: "📲 ئاگادارکردنەوەی خۆکاری وەتساپ",
+      autoWaDesc: "کاراکردن یان کوژاندنەوەی کردنەوەی وەتساپ دوای تۆمارکردنی قەرز یان وەرگرتنی پارە.",
+      waToggleOn: "کارایە",
+      waToggleOff: "کوژاوەیە",
+      waEnabledMsg: "ئاگادارکردنەوەی خۆکاری وەتساپ کاراکرا.",
+      waDisabledMsg: "ئاگادارکردنەوەی خۆکاری وەتساپ کوژێنرایەوە.",
       contactChangeTitle: "🛡️ گۆڕینی ژمارەی مۆبایل / وەتساپ یان ئیمەیڵ",
       contactChangeDesc: "بۆ پاراستنی هەژمارەکەت، گۆڕینی ژمارە یان ئیمەیڵ پێویستی بە وشەی نهێنی ئێستا و کۆدی ٦ ژمارەیی هەیە.",
       currentWaLabel: "ژمارەی مۆبایل / وەتساپی ئێستا:",
@@ -1838,6 +1868,12 @@
       themeDark: "🌙 Dark Mode",
       themeLight: "☀️ Light Mode",
       themeAuto: "🔄 Auto (Device)",
+      autoWaTitle: "📲 Automatic WhatsApp Notifications",
+      autoWaDesc: "Turn WhatsApp auto-open on or off after recording a debt or payment.",
+      waToggleOn: "ON",
+      waToggleOff: "OFF",
+      waEnabledMsg: "Automatic WhatsApp notifications turned ON.",
+      waDisabledMsg: "Automatic WhatsApp notifications turned OFF.",
       contactChangeTitle: "🛡️ Change Phone / WhatsApp or Email (Strict Verification)",
       contactChangeDesc: "To protect your account from loss or unauthorized changes, updating your phone or email requires your current password and a 6-digit verification code.",
       currentWaLabel: "Current Phone / WhatsApp:",
@@ -2159,6 +2195,10 @@
     setText("optThemeDark", t.themeDark);
     setText("optThemeLight", t.themeLight);
     setText("optThemeAuto", t.themeAuto);
+    setText("lblAutoWaTitle", t.autoWaTitle);
+    setText("lblAutoWaDesc", t.autoWaDesc);
+    syncAutoWhatsappToggleUi();
+
     setText("lblContactChangeTitle", t.contactChangeTitle);
     setText("lblContactChangeDesc", t.contactChangeDesc);
     setText("lblCurrentWa", t.currentWaLabel);
