@@ -759,6 +759,7 @@
         <button type="button" class="btn btn-blue" onclick="closeNavDrawer(true); openDashSubpage('home');">🏠 الصفحة الرئيسية</button>
         <button type="button" class="btn btn-gold hidden" id="btnDrawerInstallApp" onclick="closeNavDrawer(true); triggerPwaInstall();">📲 تثبيت التطبيق على الهاتف</button>
         <button type="button" class="btn btn-dark" id="btnDrawerAppSettings" onclick="closeNavDrawer(true); openDashSubpage('appSettings');">⚙️ إعدادات التطبيق</button>
+        <button type="button" class="btn btn-green" id="btnDrawerWhatsappFeedback" onclick="closeNavDrawer(true); openWhatsappFeedback();">💬 أرسل ملاحظاتك وأفكارك</button>
 
         <div class="input-group" style="margin-top: 8px;">
           <label id="drawerLangLabel">اللغة / زمان / Language</label>
@@ -982,7 +983,7 @@
       </div>
     </div>
 
-    <!-- صفحة مستقلة 6: الاشتراك والتجديد -->
+    <!-- صفحة مستقلة 6: الاشتراك والتجديد والتواصل -->
     <div id="pageSubscription" class="card hidden">
       <div class="subpage-header">
         <h3 style="color: var(--accent-gold); margin: 0;">💳 باقات الاشتراك وطرق الدفع</h3>
@@ -1000,6 +1001,9 @@
       <div style="margin-top: 14px;">
         <button type="button" class="btn btn-green" onclick="requestSubscriptionRenewal()">
           📲 إرسال إشعار طلب تفعيل / تجديد الاشتراك إلى الإدارة (07700040083)
+        </button>
+        <button type="button" class="btn btn-blue" style="margin-bottom: 0;" onclick="openWhatsappFeedback()">
+          💬 تواصل معنا / أرسل ملاحظاتك وأفكارك لتطوير البرنامج
         </button>
       </div>
     </div>
@@ -1151,6 +1155,16 @@
 
   const ADMIN_SUBSCRIPTION_WHATSAPP = "9647700040083";
 
+  window.openWhatsappFeedback = () => {
+    const shopName = (currentShopData && currentShopData.shopName) || "غير محدد";
+    const serialId = (currentShopData && currentShopData.serialId) || "غير محدد";
+    const msg = encodeURIComponent(
+      `السلام عليكم فريق عمل دفتر الديون،\nأحب أشارككم ملاحظاتي وأفكاري لتطوير البرنامج:\n• المحل: ${shopName}\n• الرقم المرجعي: ${serialId}\n• ملاحظتي / فكرتي: `
+    );
+    window.open(`https://wa.me/${ADMIN_SUBSCRIPTION_WHATSAPP}?text=${msg}`, "_blank");
+    showAlert("تم فتح واتساب لإرسال ملاحظاتك وأفكارك إلى فريق التطوير.", "info");
+  };
+
   // تسجيل Service Worker لتفعيل PWA
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
@@ -1265,6 +1279,7 @@
       drawerSerialLabel: "الرقم المرجعي:",
       drawerRoleLabel: "الصفة:",
       drawerLangLabel: "اللغة / زمان / Language",
+      feedbackBtn: "💬 أرسل ملاحظاتك وأفكارك",
       hideAmountsBtn: "🔒 إخفاء المبالغ",
       showAmountsBtn: "👁️ إظهار المبالغ",
       statRemaining: "المتبقي الكلي على الزبائن",
@@ -1357,6 +1372,7 @@
       drawerSerialLabel: "ژمارەی مەرجەع:",
       drawerRoleLabel: "پلە:",
       drawerLangLabel: "اللغة / زمان / Language",
+      feedbackBtn: "💬 تێبینی و بیرۆکەکانت بنێرە",
       hideAmountsBtn: "🔒 شاردنەوەی بڕەکان",
       showAmountsBtn: "👁️ پیشاندانی بڕەکان",
       statRemaining: "کۆی ماوەی قەرز لەسەر کڕیاران",
@@ -1449,6 +1465,7 @@
       drawerSerialLabel: "Reference ID:",
       drawerRoleLabel: "Role:",
       drawerLangLabel: "اللغة / زمان / Language",
+      feedbackBtn: "💬 Send Feedback & Ideas",
       hideAmountsBtn: "🔒 Hide Amounts",
       showAmountsBtn: "👁️ Show Amounts",
       statRemaining: "Total Remaining Balance",
@@ -1753,6 +1770,7 @@
     setText("drawerSerialLabel", t.drawerSerialLabel);
     setText("drawerRoleLabel", t.drawerRoleLabel);
     setText("drawerLangLabel", t.drawerLangLabel);
+    setText("btnDrawerWhatsappFeedback", t.feedbackBtn);
 
     setText("lblStatRemaining", t.statRemaining);
     setText("lblStatDebtPaid", t.statDebtPaid);
