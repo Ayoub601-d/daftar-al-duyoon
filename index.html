@@ -156,6 +156,7 @@
       font-size: 0.9rem;
       font-weight: 600;
       display: none;
+      word-break: break-word;
     }
     .alert-error { background: rgba(239, 68, 68, 0.15); border: 1px solid var(--accent-red); color: #fca5a5; }
     .alert-success { background: rgba(16, 185, 129, 0.15); border: 1px solid var(--accent-green); color: #6ee7b7; }
@@ -554,7 +555,7 @@
 </div>
 
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import {
     getAuth,
     createUserWithEmailAndPassword,
@@ -594,7 +595,7 @@
     appId: "1:116147586102:web:ab778e1f2f6247040d8497"
   };
 
-  const app = initializeApp(firebaseConfig);
+  const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db = getFirestore(app);
   const fbProvider = new FacebookAuthProvider();
@@ -636,14 +637,18 @@
 
   function translateFirebaseError(err, fallbackPrefix = "حدث خطأ") {
     const code = (err && err.code) || "";
+    const rawMsg = (err && err.message) || "";
     if (code.includes("api-key-not-valid") || code === "auth/invalid-api-key") {
-      return "رفض Firebase مفتاح API الحالي للمشروع auoob-4364f. تأكد من فتح النسخة المحدثة أو مراجعة قيود المفتاح في Google Cloud.";
+      return `رفض Firebase مفتاح API (${code || "invalid-api-key"}). راجع قيود المفتاح في Google Cloud أو تأكد من تفعيل Authentication في مشروع auoob-4364f.`;
+    }
+    if (code === "permission-denied" || rawMsg.includes("Missing or insufficient permissions")) {
+      return "تم الاتصال بـ Firebase لكن قواعد Firestore تمنع القراءة أو الكتابة. افتح Firestore Rules في مشروع auoob-4364f واسمح للمستخدم المسجل.";
     }
     if (code === "auth/email-already-in-use") return "هذا البريد الإلكتروني مسجل مسبقاً. جرّب تسجيل الدخول أو استرداد الحساب.";
     if (code === "auth/weak-password") return "كلمة المرور ضعيفة، يجب أن تكون 6 أحرف أو أرقام على الأقل.";
     if (code === "auth/operation-not-allowed") return "طريقة الدخول هذه غير مفعّلة في Firebase Authentication.";
     if (code === "auth/popup-blocked") return "المتصفح منع نافذة تسجيل الدخول المنبثقة. اسمح بالنوافذ المنبثقة وحاول مجدداً.";
-    return `${fallbackPrefix}: ${err && err.message ? err.message : ""}`;
+    return `${fallbackPrefix} [${code || "error"}]: ${rawMsg}`;
   }
 
   window.showAlert = (msg, type = "info") => {
@@ -651,7 +656,7 @@
     el.className = `alert alert-${type}`;
     el.textContent = msg;
     el.style.display = "block";
-    setTimeout(() => { el.style.display = "none"; }, 7000);
+    setTimeout(() => { el.style.display = "none"; }, 8000);
   };
 
   window.switchAuthTab = (tab) => {
@@ -845,7 +850,7 @@
       await sendEmailVerification(auth.currentUser);
       showAlert("تم إرسال رابط التفعيل إلى بريدك الإلكتروني بنجاح.", "success");
     } catch (err) {
-      showAlert("تعذر إرسال البريد حالياً: " + err.message, "error");
+      showAlert(translateFirebaseError(err, "تعذر إرسال البريد حالياً"), "error");
     }
   };
 
@@ -858,7 +863,7 @@
       await signInWithEmailAndPassword(auth, email, password);
       localStorage.setItem("df_saved_email", email);
     } catch (err) {
-      showAlert("فشل تسجيل الدخول: تأكد من البريد الإلكتروني وكلمة المرور.", "error");
+      showAlert(translateFirebaseError(err, "فشل تسجيل الدخول"), "error");
     }
   };
 
@@ -880,7 +885,7 @@
       await sendPasswordResetEmail(auth, email);
       showAlert("تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني. تفقد البريد الوارد أو Spam.", "success");
     } catch (err) {
-      showAlert("تعذر الإرسال: تأكد من أن البريد الإلكتروني مسجل وصحيح.", "error");
+      showAlert(translateFirebaseError(err, "تعذر الإرسال"), "error");
     }
   };
 
@@ -904,7 +909,7 @@
       window.open(`https://wa.me/${shop.ownerWhatsapp}?text=${text}`, "_blank");
       showAlert("تم تجهيز رسالة الاسترداد وإرسالها إلى رقم واتساب صاحب المحل المسجل.", "success");
     } catch (err) {
-      showAlert("حدث خطأ أثناء البحث برقم الواتساب: " + err.message, "error");
+      showAlert(translateFirebaseError(err, "حدث خطأ أثناء البحث برقم الواتساب"), "error");
     }
   };
 
@@ -931,7 +936,7 @@
       window.open(`https://wa.me/${shop.ownerWhatsapp}?text=${text}`, "_blank");
       showAlert(`تم التحقق من الرقم التسلسلي (${shop.serialId}) وإرسال بيانات الاسترداد لواتساب صاحب المحل.`, "success");
     } catch (err) {
-      showAlert("حدث خطأ أثناء الاسترداد بالرقم التسلسلي: " + err.message, "error");
+      showAlert(translateFirebaseError(err, "حدث خطأ أثناء الاسترداد بالرقم التسلسلي"), "error");
     }
   };
 
@@ -941,7 +946,7 @@
       await sendEmailVerification(auth.currentUser);
       showAlert("تم إرسال رابط التفعيل إلى بريدك الإلكتروني بنجاح.", "success");
     } catch (err) {
-      showAlert("تعذر إعادة الإرسال حالياً: " + err.message, "error");
+      showAlert(translateFirebaseError(err, "تعذر إعادة الإرسال حالياً"), "error");
     }
   };
 
@@ -982,7 +987,7 @@
       window.open(`https://wa.me/${ADMIN_SUBSCRIPTION_WHATSAPP}?text=${msg}`, "_blank");
       showAlert("تم تسجيل طلب الاشتراك وتوجيه الإشعار إلى الإدارة متضمناً اسم المحل والرقم التسلسلي.", "success");
     } catch (err) {
-      showAlert("حدث خطأ أثناء إرسال طلب الاشتراك: " + err.message, "error");
+      showAlert(translateFirebaseError(err, "حدث خطأ أثناء إرسال طلب الاشتراك"), "error");
     }
   };
 
@@ -990,40 +995,44 @@
     const user = auth.currentUser;
     if (!user) return;
 
-    const userDoc = await getDoc(doc(db, "users", user.uid));
-    if (userDoc.exists()) {
-      const uData = userDoc.data();
-      currentShopId = uData.shopId;
-      currentUserRole = uData.role || "owner";
-    } else {
-      currentShopId = user.uid;
-      currentUserRole = "owner";
+    try {
+      const userDoc = await getDoc(doc(db, "users", user.uid));
+      if (userDoc.exists()) {
+        const uData = userDoc.data();
+        currentShopId = uData.shopId;
+        currentUserRole = uData.role || "owner";
+      } else {
+        currentShopId = user.uid;
+        currentUserRole = "owner";
+      }
+
+      const shopSnap = await getDoc(doc(db, "shops", currentShopId));
+      if (!shopSnap.exists()) {
+        showAlert("لم يتم العثور على بيانات هذا المحل (ربما تم حذفه).", "error");
+        return;
+      }
+
+      currentShopData = shopSnap.data();
+      document.getElementById("dashShopName").textContent = currentShopData.shopName;
+      document.getElementById("dashSerialBadge").textContent = currentShopData.serialId;
+      document.getElementById("dashRoleBadge").textContent = currentUserRole === "owner" ? "مالك المحل" : "محاسب (صلاحيات مقيدة)";
+
+      if (!user.emailVerified && currentUserRole === "owner") {
+        document.getElementById("verifyBanner").classList.remove("hidden");
+      } else {
+        document.getElementById("verifyBanner").classList.add("hidden");
+      }
+
+      document.querySelectorAll(".owner-only").forEach(el => {
+        if (currentUserRole === "owner") el.classList.remove("hidden");
+        else el.classList.add("hidden");
+      });
+
+      await fetchCustomers();
+      if (currentUserRole === "owner") await fetchAccountants();
+    } catch (err) {
+      showAlert(translateFirebaseError(err, "تعذر تحميل بيانات المحل من Firestore"), "error");
     }
-
-    const shopSnap = await getDoc(doc(db, "shops", currentShopId));
-    if (!shopSnap.exists()) {
-      showAlert("لم يتم العثور على بيانات هذا المحل (ربما تم حذفه).", "error");
-      return;
-    }
-
-    currentShopData = shopSnap.data();
-    document.getElementById("dashShopName").textContent = currentShopData.shopName;
-    document.getElementById("dashSerialBadge").textContent = currentShopData.serialId;
-    document.getElementById("dashRoleBadge").textContent = currentUserRole === "owner" ? "مالك المحل" : "محاسب (صلاحيات مقيدة)";
-
-    if (!user.emailVerified && currentUserRole === "owner") {
-      document.getElementById("verifyBanner").classList.remove("hidden");
-    } else {
-      document.getElementById("verifyBanner").classList.add("hidden");
-    }
-
-    document.querySelectorAll(".owner-only").forEach(el => {
-      if (currentUserRole === "owner") el.classList.remove("hidden");
-      else el.classList.add("hidden");
-    });
-
-    await fetchCustomers();
-    if (currentUserRole === "owner") await fetchAccountants();
   };
 
   async function fetchCustomers() {
@@ -1084,7 +1093,7 @@
       showAlert("تمت إضافة الزبون بنجاح.", "success");
       await fetchCustomers();
     } catch (err) {
-      showAlert("خطأ في إضافة الزبون: " + err.message, "error");
+      showAlert(translateFirebaseError(err, "خطأ في إضافة الزبون"), "error");
     }
   };
 
@@ -1126,7 +1135,7 @@
       showAlert("تم تسجيل الحركة المالية وتحديث رصيد الزبون.", "success");
       await fetchCustomers();
     } catch (err) {
-      showAlert("خطأ أثناء تسجيل العملية: " + err.message, "error");
+      showAlert(translateFirebaseError(err, "خطأ أثناء تسجيل العملية"), "error");
     }
   };
 
@@ -1155,7 +1164,7 @@
       showAlert("تم حذف الزبون بعد التحقق من كلمة المرور.", "success");
       await fetchCustomers();
     } catch (err) {
-      showAlert("كلمة المرور غير صحيحة أو فشل التحقق.", "error");
+      showAlert(translateFirebaseError(err, "كلمة المرور غير صحيحة أو فشل التحقق"), "error");
     }
   };
 
@@ -1185,7 +1194,7 @@
       showAlert(`تم إنشاء حساب المحاسب (${name}) بصلاحيات مقيدة بنجاح.`, "success");
       await fetchAccountants();
     } catch (err) {
-      showAlert("تعذر إضافة المحاسب: " + err.message, "error");
+      showAlert(translateFirebaseError(err, "تعذر إضافة المحاسب"), "error");
     }
   };
 
@@ -1231,7 +1240,7 @@
       localStorage.removeItem("df_saved_email");
       showAlert("تم حذف المحل والحساب نهائياً من النظام.", "success");
     } catch (err) {
-      showAlert("فشل حذف الحساب: تأكد من صحة كلمة مرور المالك.", "error");
+      showAlert(translateFirebaseError(err, "فشل حذف الحساب"), "error");
     }
   };
 
