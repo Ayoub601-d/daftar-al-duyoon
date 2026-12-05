@@ -34,8 +34,6 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);padding:4px;border-radius:14px;margin-bottom:16px}
 .seg button{border:0;background:transparent;padding:10px;border-radius:10px;font:inherit;font-weight:700;color:var(--mute);cursor:pointer}
 .seg button.on{background:var(--card);color:var(--ink)}
-.social-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.social-grid .btn{margin:0}
 .lang-bar{display:flex;justify-content:center;gap:6px;margin-top:12px}
 .lang-bar button{border:1px solid var(--line);background:var(--card);color:var(--mute);padding:5px 12px;border-radius:99px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
 .lang-bar button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -139,11 +137,6 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
       <label style="display:flex;gap:8px;align-items:center"><input id="rTerms" type="checkbox" required style="width:auto;margin:0"> <span data-i18n="agreeTerms">أوافق على الشروط وإخلاء المسؤولية</span></label>
       <button class="btn primary" data-i18n="createAccBtn">إنشاء الحساب (30 يوماً مجاناً)</button>
     </form>
-
-    <div class="social-grid">
-      <button type="button" class="btn ghost" data-social="google" data-i18n="googleBtn">Google</button>
-      <button type="button" class="btn ghost" data-social="facebook" data-i18n="fbAuthBtn">Facebook</button>
-    </div>
   </div>
 </main>
 
@@ -244,7 +237,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 
 <script type="module">
 import {initializeApp,getApps} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,EmailAuthProvider,reauthenticateWithCredential,signOut,onAuthStateChanged,GoogleAuthProvider,FacebookAuthProvider,signInWithPopup} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,EmailAuthProvider,reauthenticateWithCredential,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,doc,getDoc,setDoc,getDocs,addDoc,collection,query,where,writeBatch,increment,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app=getApps().length?getApps()[0]:initializeApp({apiKey:"AIzaSyAbRuZeqkG9BMcQHENjk3RlgIf5mOpiEic",authDomain:"auoob-4364f.firebaseapp.com",projectId:"auoob-4364f",storageBucket:"auoob-4364f.appspot.com",messagingSenderId:"116147586102",appId:"1:116147586102:web:ab778e1f2f6247040d8497"});
@@ -277,7 +270,6 @@ const I18N={
     disclaimer:"التطبيق يحفظ سجلات المحل فقط، وليس وسيطاً بين المحل والزبون ولا جهة تحصيل، ولا يتحمل مسؤولية عدم تسديد أي زبون.",
     agreeTerms:"أوافق على الشروط وإخلاء المسؤولية",createAccBtn:"إنشاء الحساب (30 يوماً مجاناً)",
     optAuthTitle:"مصادقة اختيارية للرقم أو البريد",sendRegOtpWa:"مصادقة عبر واتساب",sendRegOtpMail:"مصادقة عبر البريد",
-    googleBtn:"Google",fbAuthBtn:"Facebook",
     totalRemLbl:"المتبقي الكلي على الزبائن",iqd:"د.ع",totalDebtLbl:"إجمالي الديون",paidLbl:"المسدد",customersLbl:"الزبائن",
     newCustBtn:"زبون جديد",custListBtn:"قائمة الزبائن",searchPh:"ابحث بالاسم أو الرقم",
     custNameLbl:"اسم الزبون",openDebtLbl:"الدين الافتتاحي (اختياري)",creditLimLbl:"الحد الائتماني (0 = مفتوح)",saveCustBtn:"حفظ الزبون",
@@ -333,7 +325,6 @@ const I18N={
     disclaimer:"ئەپەکە تەنها تۆمارەکانی دوکان دەپارێزێت و نێوەندگیر نییە لە نێوان دوکان و کڕیار و بەرپرسیار نییە لە نەدانەوەی هیچ قەرزێک.",
     agreeTerms:"ڕازیم بە مەرجەکان و بەرپرسیارێتی",createAccBtn:"دروستکردنی هەژمار (٣٠ ڕۆژ بێبەرامبەر)",
     optAuthTitle:"پشتڕاستکردنەوەی ئارەزوومەندانە بۆ ژمارە یان ئیمەیڵ",sendRegOtpWa:"پشتڕاستکردنەوە بە واتساپ",sendRegOtpMail:"پشتڕاستکردنەوە بە ئیمەیڵ",
-    googleBtn:"Google",fbAuthBtn:"Facebook",
     totalRemLbl:"کۆی قەرزی ماوە لەسەر کڕیاران",iqd:"د.ع",totalDebtLbl:"کۆی قەرزەکان",paidLbl:"دراوە",customersLbl:"کڕیاران",
     newCustBtn:"کڕیاری نوێ",custListBtn:"لیستی کڕیاران",searchPh:"گەڕان بە ناو یان ژمارە",
     custNameLbl:"ناوی کڕیار",openDebtLbl:"قەرزی سەرەتایی (ئارەزوومەندانە)",creditLimLbl:"سنووری قەرز (0 = کراوە)",saveCustBtn:"پاشەکەوتکردنی کڕیار",
@@ -389,7 +380,6 @@ const I18N={
     disclaimer:"The app only stores shop records. It is not an intermediary or collection agency and holds no responsibility for unpaid customer debts.",
     agreeTerms:"I agree to the terms and disclaimer",createAccBtn:"Create Account (30 Days Free)",
     optAuthTitle:"Optional Phone or Email Verification",sendRegOtpWa:"Verify via WhatsApp",sendRegOtpMail:"Verify via Email",
-    googleBtn:"Google",fbAuthBtn:"Facebook",
     totalRemLbl:"Total Remaining Balance",iqd:"IQD",totalDebtLbl:"Total Debts",paidLbl:"Paid",customersLbl:"Customers",
     newCustBtn:"New Customer",custListBtn:"Customers List",searchPh:"Search by name or phone",
     custNameLbl:"Customer Name",openDebtLbl:"Opening Debt (optional)",creditLimLbl:"Credit Limit (0 = unlimited)",saveCustBtn:"Save Customer",
@@ -639,28 +629,6 @@ $("regForm").onsubmit=async e=>{
   }catch(x){toast(errMsg(x),"err")}
   finally{busy=false;btn.disabled=false}
 };
-
-async function socialAuth(providerName){
-  busy=true;
-  try{
-    const provider=providerName==="google"?new GoogleAuthProvider():new FacebookAuthProvider();
-    const cred=await signInWithPopup(auth,provider);
-    const u=cred.user;
-    const uSnap=await getDoc(doc(db,"users",u.uid));
-    if(!uSnap.exists()){
-      const sSnap=await getDoc(doc(db,"shops",u.uid));
-      if(!sSnap.exists()){
-        const phone=normPhone(u.phoneNumber||"");
-        await setDoc(doc(db,"shops",u.uid),{shopId:u.uid,serialId:"DF-"+Math.floor(1000+Math.random()*9000),shopName:u.displayName||"متجري",ownerName:u.displayName||"",ownerWhatsapp:phone,phones:phone?[phone]:[],email:(u.email||"").toLowerCase(),authProvider:providerName,staff:[],subscriptionStatus:"trial",subscriptionExpiresAt:new Date(Date.now()+2592e6).toISOString(),termsAccepted:true,createdAt:serverTimestamp()});
-      }
-      await setDoc(doc(db,"users",u.uid),{uid:u.uid,shopId:u.uid,role:"owner",name:u.displayName||"",phone:normPhone(u.phoneNumber||""),email:(u.email||"").toLowerCase(),provider:providerName});
-    }
-    busy=false;await enter(u);
-  }catch(x){
-    busy=false;
-    toast(errMsg(x),"err");
-  }
-}
 
 onAuthStateChanged(auth,async u=>{
   if(u){if(busy)return;try{await enter(u)}catch(x){toast(errMsg(x),"err")}}
@@ -1007,7 +975,6 @@ function delSheet(){
 }
 
 document.addEventListener("click",async e=>{
-  const sc=e.target.closest("[data-social]");if(sc){await socialAuth(sc.dataset.social);return}
   const lg=e.target.closest("[data-lang]");if(lg){lang=lg.dataset.lang;localStorage.setItem("df_lang",lang);applyLang();return}
   const sl=e.target.closest("[data-set-lang]");if(sl){lang=sl.dataset.setLang;localStorage.setItem("df_lang",lang);applyLang();closeSheet();return}
   const st=e.target.closest("[data-set-theme]");if(st){theme=st.dataset.setTheme;localStorage.setItem("df_theme",theme);applyTheme();closeSheet();return}
