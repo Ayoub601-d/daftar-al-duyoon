@@ -27,9 +27,9 @@ input,select{display:block;width:100%;margin-top:6px;padding:12px 14px;border:1p
 input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 .pw-box{position:relative;margin-top:6px}
 .pw-box input{margin-top:0;padding-inline-end:44px}
-.eye-btn{position:absolute;inset-inline-end:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--mute);display:grid;place-items:center;cursor:pointer}
-.eye-btn:hover{color:var(--ink);background:var(--soft)}
-.eye-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.eye-btn{position:absolute;inset-inline-end:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.eye-btn:hover{background:var(--soft)}
+.eye-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;padding:10px 16px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;margin-top:8px;background:var(--soft);color:var(--ink)}
 .btn.primary{background:var(--accent);color:#fff}
 .btn.danger{background:var(--debt);color:#fff}
@@ -274,6 +274,29 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 </div>
 <div id="sheet" class="sheet hidden"><div id="sheetBody"></div></div>
 
+<script>
+(function(){
+  const openSvg='<svg viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/></svg>';
+  const closedSvg='<svg viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><path d="M4 20L20 4"/></svg>';
+  function syncEyes(){
+    document.querySelectorAll("[data-eye]").forEach(btn=>{
+      const inp=document.getElementById(btn.getAttribute("data-eye"));
+      btn.innerHTML=(inp&&inp.type==="text")?closedSvg:openSvg;
+    });
+  }
+  document.addEventListener("click",e=>{
+    const btn=e.target.closest("[data-eye]");
+    if(!btn)return;
+    const inp=document.getElementById(btn.getAttribute("data-eye"));
+    if(!inp)return;
+    inp.type=inp.type==="password"?"text":"password";
+    syncEyes();
+  },true);
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",syncEyes);
+  else syncEyes();
+})();
+</script>
+
 <script type="module">
 import {initializeApp,getApps} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,EmailAuthProvider,reauthenticateWithCredential,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -299,17 +322,6 @@ let theme=localStorage.getItem("df_theme")||"auto";
 let regOtpCode=null,regOtpVerified=false,profilePhones=[""];
 let deferredInstallPrompt=null;
 let installDismissed=localStorage.getItem("df_install_dismissed")==="true";
-
-const EYE_OPEN_SVG=`<svg viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/></svg>`;
-const EYE_CLOSED_SVG=`<svg viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><path d="M4 20L20 4"/></svg>`;
-
-function renderEyeIcons(){
-  document.querySelectorAll("[data-eye]").forEach(btn=>{
-    const inp=$(btn.dataset.eye);
-    const shown=inp&&inp.type==="text";
-    btn.innerHTML=shown?EYE_CLOSED_SVG:EYE_OPEN_SVG;
-  });
-}
 
 const I18N={
   ar:{
@@ -367,6 +379,7 @@ const I18N={
     rmStaffTitle:"إزالة عضو من فريق العمل",
     rmStaffWarn:"أدخل كلمة مرورك لتأكيد إزالة ({name}) من فريق العمل.",
     ownerOnlyErr:"هذه العملية متاحة لمالك المحل فقط",
+    staffNotLinkedErr:"حساب العضو موجود لكن غير مرتبط بالمحل بعد، راجع إعدادات الربط",
     byLabel:"بواسطة",
     days:["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"]
   },
@@ -425,6 +438,7 @@ const I18N={
     rmStaffTitle:"لابردنی ئەندام لە ستاف",
     rmStaffWarn:"وشەی نهێنی بنووسە بۆ دڵنیاکردنەوەی لابردنی ({name}).",
     ownerOnlyErr:"ئەم کردارە تەنها بۆ خاوەن دوکانە",
+    staffNotLinkedErr:"هەژماری ئەندامەکە هەیە بەڵام هێشتا بە دوکانەوە نەبەستراوە",
     byLabel:"لەلایەن",
     days:["یەکشەممە","دووشەممە","سێشەممە","چوارشەممە","پێنجشەممە","هەینی","شەممە"]
   },
@@ -483,6 +497,7 @@ const I18N={
     rmStaffTitle:"Remove Team Member",
     rmStaffWarn:"Enter your password to confirm removing ({name}) from staff.",
     ownerOnlyErr:"This action is restricted to the shop owner",
+    staffNotLinkedErr:"Member account exists but is not linked to a shop yet",
     byLabel:"By",
     days:["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"]
   }
@@ -548,7 +563,6 @@ function applyLang(){
   syncWa();
   syncBio();
   updateInstallUI();
-  renderEyeIcons();
   if(shop)badge();
   if(view==="profile"&&shop&&role==="owner")renderProfile();
   if(customers.length||view==="list")renderList();
@@ -736,16 +750,71 @@ onAuthStateChanged(auth,async u=>{
   else{shopId=shop=userProfile=null;role="owner";customers=[];bioLocked=false;updateBioLockUI();$("app").classList.add("hidden");$("auth").classList.remove("hidden");updateInstallUI()}
 });
 
+async function resolveStaffLink(user){
+  if(user.email){
+    const byMail=await getDocs(query(collection(db,"users"),where("email","==",user.email.toLowerCase())));
+    if(!byMail.empty)return byMail.docs[0].data();
+    const byContactMail=await getDocs(query(collection(db,"users"),where("contact","==",user.email.toLowerCase())));
+    if(!byContactMail.empty)return byContactMail.docs[0].data();
+  }
+  const phoneMatch=(user.email||"").match(/^(\d{10,15})@phone\.daftar\.local$/i);
+  if(phoneMatch){
+    const ph=normPhone(phoneMatch[1]);
+    const byPhone=await getDocs(query(collection(db,"users"),where("phone","==",ph)));
+    if(!byPhone.empty)return byPhone.docs[0].data();
+    const byContactPh=await getDocs(query(collection(db,"users"),where("contact","==",ph)));
+    if(!byContactPh.empty)return byContactPh.docs[0].data();
+  }
+  const allShops=await getDocs(collection(db,"shops"));
+  for(const sd of allShops.docs){
+    const sData=sd.data();
+    const stList=Array.isArray(sData.staff)?sData.staff:[];
+    const hit=stList.find(m=>{
+      const mMail=(m.authEmail||"").toLowerCase();
+      const mContact=(m.contact||"").trim().toLowerCase();
+      const mPhone=normPhone(m.contact||"");
+      const uMail=(user.email||"").toLowerCase();
+      const uPhone=phoneMatch?normPhone(phoneMatch[1]):"";
+      return (m.uid&&m.uid===user.uid)||(mMail&&mMail===uMail)||(mContact&&mContact===uMail)||(uPhone&&mPhone&&uPhone===mPhone);
+    });
+    if(hit){
+      return {
+        uid:user.uid,
+        shopId:sData.shopId||sd.id,
+        role:hit.role||"assistant",
+        name:hit.name||"",
+        contact:hit.contact||""
+      };
+    }
+  }
+  return null;
+}
+
 async function enter(user){
   shopId=user.uid;role="owner";userProfile=null;
-  const u=await getDoc(doc(db,"users",user.uid));
+  let u=await getDoc(doc(db,"users",user.uid));
   if(u.exists()){
     userProfile=u.data();
     shopId=userProfile.shopId||shopId;
     role=userProfile.role||role;
+  }else{
+    const linked=await resolveStaffLink(user);
+    if(linked&&linked.shopId){
+      userProfile=linked;
+      shopId=linked.shopId;
+      role=linked.role||"assistant";
+      await setDoc(doc(db,"users",user.uid),{...linked,uid:user.uid,email:(user.email||"").toLowerCase()},{merge:true}).catch(()=>{});
+    }
   }
   const s=await getDoc(doc(db,"shops",shopId));
-  if(!s.exists())return toast("لم يتم العثور على بيانات المحل","err");
+  if(!s.exists()){
+    if(role!=="owner"){
+      toast(t("staffNotLinkedErr"),"err");
+      await signOut(auth);
+      return;
+    }
+    return toast("لم يتم العثور على بيانات المحل","err");
+  }
   shop=s.data();
   document.body.classList.toggle("is-owner",role==="owner");
   $("shopName").textContent=shop.shopName;
@@ -1076,12 +1145,6 @@ function delSheet(){
 }
 
 document.addEventListener("click",async e=>{
-  const eye=e.target.closest("[data-eye]");
-  if(eye){
-    const inp=$(eye.dataset.eye);
-    if(inp){inp.type=inp.type==="password"?"text":"password";renderEyeIcons()}
-    return;
-  }
   const lg=e.target.closest("[data-lang]");if(lg){lang=lg.dataset.lang;localStorage.setItem("df_lang",lang);applyLang();return}
   const sl=e.target.closest("[data-set-lang]");if(sl){lang=sl.dataset.setLang;localStorage.setItem("df_lang",lang);applyLang();closeSheet();return}
   const st=e.target.closest("[data-set-theme]");if(st){theme=st.dataset.setTheme;localStorage.setItem("df_theme",theme);applyTheme();closeSheet();return}
