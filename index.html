@@ -79,11 +79,22 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 .warn-box{background:rgba(180,53,42,.12);border:1px solid var(--debt);border-radius:12px;padding:12px;margin:10px 0 14px;font-size:.9rem}
 .info-box{background:var(--soft);border-radius:12px;padding:10px 12px;margin:8px 0 12px;font-size:.86rem}
 .staff-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.bio-lock{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+.bio-box{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;text-align:center}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div id="toast" class="toast hidden" role="status"></div>
+
+<div id="bioLock" class="bio-lock hidden" role="dialog" aria-modal="true">
+  <div class="bio-box">
+    <h2 data-i18n="bioLockTitle">التطبيق مقفل</h2>
+    <p class="mute" style="font-size:.9rem" data-i18n="bioLockDesc">أكّد البصمة أو Face ID لفتح حساب المحل</p>
+    <button type="button" class="btn primary" id="bioUnlockBtn" data-i18n="bioUnlockBtn">فتح بالبصمة / Face ID</button>
+    <button type="button" class="btn ghost" id="bioSignOutBtn" data-i18n="outBtn">تسجيل الخروج</button>
+  </div>
+</div>
 
 <main id="auth" class="wrap">
   <div class="brand">
@@ -214,6 +225,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
         <button class="btn owner-only" data-go="profile" data-i18n="profileTitle">الملف الشخصي للمحل</button>
         <div class="row"><span data-i18n="langLbl">اللغة</span><button id="langBtn" class="btn sm" type="button" data-act="lang"></button></div>
         <div class="row"><span data-i18n="themeLbl">المظهر</span><button id="themeBtn" class="btn sm" type="button" data-act="theme"></button></div>
+        <div class="row"><span data-i18n="bioLbl">القفل البيومتري (بصمة / Face ID)</span><button id="bioT" class="btn sm" type="button"></button></div>
         <div class="row"><span data-i18n="autoWaLbl">فتح واتساب تلقائياً بعد كل دين أو تسديد</span><button id="waT" class="btn sm" type="button"></button></div>
         <button class="btn primary" data-act="sub" data-i18n="subMenuBtn">الاشتراك وتفاصيل الباقات</button>
         <button class="btn" data-act="fb" data-i18n="fbBtn">أرسل ملاحظاتك وأفكارك</button>
@@ -246,6 +258,9 @@ const fmt=n=>Number(n||0).toLocaleString("en-US");
 const pad=n=>String(n).padStart(2,"0");
 let shopId=null,shop=null,role="owner",customers=[],curId=null,view="home",busy=false,exitAt=0,toastT;
 let autoWa=localStorage.getItem("df_auto_wa")!=="false";
+let bioEnabled=localStorage.getItem("df_bio_enabled")==="true";
+let bioCredId=localStorage.getItem("df_bio_cred_id")||"";
+let bioLocked=false;
 let lang=localStorage.getItem("df_lang")||"ar";
 let theme=localStorage.getItem("df_theme")||"auto";
 let regOtpCode=null,regOtpVerified=false,staffOtpCode=null,profilePhones=[""];
@@ -268,6 +283,9 @@ const I18N={
     addDebtBtn:"تسجيل دين",addPayBtn:"تسديد دفعة",waRemindBtn:"إرسال تذكير واتساب",delCustBtn:"حذف الزبون",txLogTitle:"سجل الحركات",
     settingsTitle:"الإعدادات",langLbl:"اللغة",themeLbl:"المظهر",
     themeAuto:"تلقائي",themeDark:"مظلم",themeLight:"نهاري",
+    bioLbl:"القفل البيومتري (بصمة / Face ID)",bioNotSupp:"الجهاز أو المتصفح لا يدعم القفل البيومتري",
+    bioOnMsg:"تم تفعيل القفل بالبصمة / Face ID",bioOffMsg:"تم إيقاف القفل البيومتري",bioFailMsg:"فشل التحقق البيومتري",
+    bioLockTitle:"التطبيق مقفل",bioLockDesc:"أكّد البصمة أو Face ID لفتح حساب المحل",bioUnlockBtn:"فتح بالبصمة / Face ID",
     autoWaLbl:"فتح واتساب تلقائياً بعد كل دين أو تسديد",
     subMenuBtn:"الاشتراك وتفاصيل الباقات",fbBtn:"أرسل ملاحظاتك وأفكارك",outBtn:"تسجيل الخروج",delShopBtn:"حذف المحل نهائياً",
     navHome:"الرئيسية",navList:"الزبائن",navMore:"المزيد",
@@ -299,6 +317,8 @@ const I18N={
     staffVerifyViaLbl:"إرسال رمز التحقق إلى",viaShopEmail:"إيميل المحل",viaShopPhone:"رقم هاتف المحل (واتساب)",
     sendStaffOtpBtn:"إرسال رمز التحقق",addStaffBtn:"إضافة العضو",
     maxStaffMsg:"الحد الأقصى 4 أشخاص فقط",staffAdded:"تمت إضافة العضو بنجاح",staffRemoved:"تم إزالة العضو",removeBtn:"إزالة",
+    rmStaffTitle:"إزالة عضو من فريق العمل",
+    rmStaffWarn:"أدخل كلمة مرورك لتأكيد إزالة ({name}) من فريق العمل.",
     days:["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"]
   },
   ku:{
@@ -318,6 +338,9 @@ const I18N={
     addDebtBtn:"تۆمارکردنی قەرز",addPayBtn:"دانەوەی بڕێک",waRemindBtn:"ناردنی بیرهێنانەوەی واتساپ",delCustBtn:"سڕینەوەی کڕیار",txLogTitle:"تۆماری جووڵەکان",
     settingsTitle:"ڕێکخستنەکان",langLbl:"زمان",themeLbl:"ڕووکار",
     themeAuto:"خۆکار",themeDark:"تاریک",themeLight:"ڕووناک",
+    bioLbl:"قفڵی بایۆمەتری (پەنجەمۆر / Face ID)",bioNotSupp:"ئامێر یان وێبگەڕەکەت پشتگیری بایۆمەتری ناکات",
+    bioOnMsg:"قفڵی پەنجەمۆر / Face ID چالاک کرا",bioOffMsg:"قفڵی بایۆمەتری ڕاگیرا",bioFailMsg:"پشتڕاستکردنەوەی بایۆمەتری سەرکەوتوو نەبوو",
+    bioLockTitle:"ئەپ قفڵ کراوە",bioLockDesc:"پەنجەمۆر یان Face ID دڵنیا بکەرەوە بۆ کردنەوەی هەژمار",bioUnlockBtn:"کردنەوە بە پەنجەمۆر / Face ID",
     autoWaLbl:"کردنەوەی واتساپ بە شێوەی خۆکار دوای هەر قەرز یان دانەوەیەک",
     subMenuBtn:"بەشداریکردن و وردەکاری پاکێجەکان",fbBtn:"تێبینی و پێشنیارەکانت بنێرە",outBtn:"چوونەدەرەوە",delShopBtn:"سڕینەوەی یەکجاری دوکان",
     navHome:"سەرەکی",navList:"کڕیاران",navMore:"زیاتر",
@@ -349,6 +372,8 @@ const I18N={
     staffVerifyViaLbl:"ناردنی کۆدی دڵنیایی بۆ",viaShopEmail:"ئیمەیڵی دوکان",viaShopPhone:"ژمارەی مۆبایلی دوکان (واتساپ)",
     sendStaffOtpBtn:"ناردنی کۆدی دڵنیایی",addStaffBtn:"زیادکردنی ئەندام",
     maxStaffMsg:"زۆرترین ژمارەی ئەندام ٤ کەسە",staffAdded:"ئەندام بە سەرکەوتوویی زیاد کرا",staffRemoved:"ئەندام لابرا",removeBtn:"لابردن",
+    rmStaffTitle:"لابردنی ئەندام لە ستاف",
+    rmStaffWarn:"وشەی نهێنی بنووسە بۆ دڵنیاکردنەوەی لابردنی ({name}).",
     days:["یەکشەممە","دووشەممە","سێشەممە","چوارشەممە","پێنجشەممە","هەینی","شەممە"]
   },
   en:{
@@ -368,6 +393,9 @@ const I18N={
     addDebtBtn:"Record Debt",addPayBtn:"Record Payment",waRemindBtn:"Send WhatsApp Reminder",delCustBtn:"Delete Customer",txLogTitle:"Transaction History",
     settingsTitle:"Settings",langLbl:"Language",themeLbl:"Appearance",
     themeAuto:"Auto",themeDark:"Dark",themeLight:"Light",
+    bioLbl:"Biometric Lock (Fingerprint / Face ID)",bioNotSupp:"Your device or browser does not support biometric lock",
+    bioOnMsg:"Fingerprint / Face ID lock enabled",bioOffMsg:"Biometric lock disabled",bioFailMsg:"Biometric verification failed",
+    bioLockTitle:"App Locked",bioLockDesc:"Verify Fingerprint or Face ID to unlock the shop",bioUnlockBtn:"Unlock with Fingerprint / Face ID",
     autoWaLbl:"Open WhatsApp automatically after each debt or payment",
     subMenuBtn:"Subscription & Plans",fbBtn:"Send Feedback & Ideas",outBtn:"Sign Out",delShopBtn:"Permanently Delete Shop",
     navHome:"Home",navList:"Customers",navMore:"More",
@@ -399,6 +427,8 @@ const I18N={
     staffVerifyViaLbl:"Send verification code to",viaShopEmail:"Shop Email",viaShopPhone:"Shop Phone (WhatsApp)",
     sendStaffOtpBtn:"Send Verification Code",addStaffBtn:"Add Member",
     maxStaffMsg:"Maximum 4 team members allowed",staffAdded:"Member added",staffRemoved:"Member removed",removeBtn:"Remove",
+    rmStaffTitle:"Remove Team Member",
+    rmStaffWarn:"Enter your password to confirm removing ({name}) from staff.",
     days:["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"]
   }
 };
@@ -422,6 +452,7 @@ function applyLang(){
   if($("langBtn"))$("langBtn").textContent=d.langName;
   applyTheme();
   syncWa();
+  syncBio();
   if(shop)badge();
   if(view==="profile"&&shop)renderProfile();
   if(customers.length||view==="list")renderList();
@@ -435,6 +466,95 @@ function authEmail(id){id=(id||"").trim();if(id.includes("@"))return id.toLowerC
 function toDate(v){if(!v)return null;if(v.toDate)return v.toDate();if(v.seconds)return new Date(v.seconds*1000);const d=new Date(v);return isNaN(d)?null:d}
 function txDate(x){return toDate(x.createdAt)||toDate(x.createdAtIso)||new Date()}
 const cust=()=>customers.find(c=>c.id===curId);
+
+/* القفل البيومتري (بصمة / Face ID عبر WebAuthn) */
+function syncBio(){
+  if(!$("bioT"))return;
+  $("bioT").textContent=bioEnabled?t("onTxt"):t("offTxt");
+  $("bioT").className="btn sm"+(bioEnabled?" primary":"");
+}
+function updateBioLockUI(){
+  $("bioLock").classList.toggle("hidden",!(bioEnabled&&auth.currentUser&&bioLocked));
+}
+function b64ToBuf(b64){
+  const bin=atob(b64);const buf=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
+  return buf.buffer;
+}
+function bufToB64(buf){
+  const bytes=new Uint8Array(buf);let s="";
+  for(let i=0;i<bytes.length;i++)s+=String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
+async function enrollBiometric(){
+  if(!window.PublicKeyCredential||!navigator.credentials)return toast(t("bioNotSupp"),"err");
+  const avail=await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(()=>false);
+  if(!avail)return toast(t("bioNotSupp"),"err");
+  const chal=crypto.getRandomValues(new Uint8Array(32));
+  const uidBytes=new TextEncoder().encode((auth.currentUser&&auth.currentUser.uid)||"daftar-user");
+  const cred=await navigator.credentials.create({
+    publicKey:{
+      challenge:chal,
+      rp:{name:"دفتر الديون"},
+      user:{id:uidBytes,name:(auth.currentUser&&auth.currentUser.email)||"user",displayName:(shop&&shop.shopName)||"دفتر الديون"},
+      pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required"},
+      timeout:60000
+    }
+  });
+  if(!cred||!cred.rawId)throw new Error(t("bioFailMsg"));
+  bioCredId=bufToB64(cred.rawId);
+  localStorage.setItem("df_bio_cred_id",bioCredId);
+}
+async function verifyBiometric(){
+  if(!window.PublicKeyCredential||!navigator.credentials)return false;
+  const chal=crypto.getRandomValues(new Uint8Array(32));
+  const opts={challenge:chal,userVerification:"required",timeout:60000};
+  if(bioCredId)opts.allowCredentials=[{type:"public-key",id:b64ToBuf(bioCredId)}];
+  const assertion=await navigator.credentials.get({publicKey:opts});
+  return !!assertion;
+}
+$("bioT").onclick=async()=>{
+  if(!bioEnabled){
+    try{
+      await enrollBiometric();
+      bioEnabled=true;
+      localStorage.setItem("df_bio_enabled","true");
+      syncBio();
+      toast(t("bioOnMsg"));
+    }catch(x){
+      toast(t("bioFailMsg"),"err");
+    }
+  }else{
+    bioEnabled=false;
+    bioLocked=false;
+    localStorage.setItem("df_bio_enabled","false");
+    syncBio();
+    updateBioLockUI();
+    toast(t("bioOffMsg"));
+  }
+};
+$("bioUnlockBtn").onclick=async()=>{
+  try{
+    const ok=await verifyBiometric();
+    if(!ok)return toast(t("bioFailMsg"),"err");
+    bioLocked=false;
+    updateBioLockUI();
+  }catch(x){
+    toast(t("bioFailMsg"),"err");
+  }
+};
+$("bioSignOutBtn").onclick=async()=>{
+  bioLocked=false;
+  updateBioLockUI();
+  await signOut(auth);
+};
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden&&bioEnabled&&auth.currentUser){
+    bioLocked=true;
+    updateBioLockUI();
+  }
+});
 
 function show(v){
   if(v==="profile"&&role!=="owner")v="more";
@@ -537,7 +657,7 @@ async function socialAuth(providerName){
 
 onAuthStateChanged(auth,async u=>{
   if(u){if(busy)return;try{await enter(u)}catch(x){toast(errMsg(x),"err")}}
-  else{shopId=shop=null;customers=[];$("app").classList.add("hidden");$("auth").classList.remove("hidden")}
+  else{shopId=shop=null;customers=[];bioLocked=false;updateBioLockUI();$("app").classList.add("hidden");$("auth").classList.remove("hidden")}
 });
 
 async function enter(user){
@@ -551,8 +671,10 @@ async function enter(user){
   $("shopName").textContent=shop.shopName;
   badge();
   syncWa();
+  syncBio();
   $("auth").classList.add("hidden");$("app").classList.remove("hidden");
   await loadCustomers();show("home");
+  if(bioEnabled){bioLocked=true;updateBioLockUI()}
 }
 function badge(){
   const exp=toDate(shop.subscriptionExpiresAt)||toDate(shop.subscriptionEndsAt)||new Date(Date.now()+2592e6);
@@ -645,18 +767,31 @@ $("staffForm").onsubmit=async e=>{
   }catch(x){toast(errMsg(x),"err")}
 };
 
-$("staffList").onclick=async e=>{
+function removeStaffSheet(idx){
+  if(role!=="owner")return;
+  const staff=Array.isArray(shop.staff)?shop.staff:[];
+  const member=staff[idx];
+  if(!member)return;
+  openSheet(`<h3 class="debt">${esc(t("rmStaffTitle"))}</h3><p>${esc(t("rmStaffWarn",{name:member.contact}))}</p><form id="rmStaffF"><label>${esc(t("pass"))}<input id="rmStaffP" type="password" required></label><button class="btn danger">${esc(t("removeBtn"))}</button><button type="button" class="btn ghost" data-close>${esc(t("cancelBtn"))}</button></form>`);
+  $("rmStaffF").onsubmit=async e=>{
+    e.preventDefault();
+    try{
+      const em=(auth.currentUser&&auth.currentUser.email)||(shop&&shop.email)||"";
+      await reauthenticateWithCredential(auth.currentUser,EmailAuthProvider.credential(em,$("rmStaffP").value));
+      const nextStaff=staff.filter((_,i)=>i!==idx);
+      await setDoc(doc(db,"shops",shopId),{staff:nextStaff},{merge:true});
+      shop={...shop,staff:nextStaff};
+      closeSheet();
+      renderStaffList();
+      toast(t("staffRemoved"));
+    }catch(x){toast("كلمة المرور غير صحيحة","err")}
+  };
+}
+
+$("staffList").onclick=e=>{
   const btn=e.target.closest("[data-rm-staff]");
   if(!btn)return;
-  const idx=Number(btn.dataset.rmStaff);
-  const staff=Array.isArray(shop.staff)?shop.staff:[];
-  const nextStaff=staff.filter((_,i)=>i!==idx);
-  try{
-    await setDoc(doc(db,"shops",shopId),{staff:nextStaff},{merge:true});
-    shop={...shop,staff:nextStaff};
-    renderStaffList();
-    toast(t("staffRemoved"));
-  }catch(x){toast(errMsg(x),"err")}
+  removeStaffSheet(Number(btn.dataset.rmStaff));
 };
 
 function langSheet(){
