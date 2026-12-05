@@ -137,4 +137,235 @@ input:focus{outline:2px solid var(--accent);outline-offset:1px}
     </div></section>
 
     <section id="v-more" class="hidden">
-      <div class="card"><h2>الاشتراك
+      <div class="card"><h2>الاشتراك</h2>
+        <div class="row"><span>التجربة المجانية</span><b>30 يوماً</b></div>
+        <div class="row"><span>الشهر الأول بعد التجربة</span><b>5,000 د.ع</b></div>
+        <div class="row"><span>الاشتراك الشهري</span><b>7,500 د.ع</b></div>
+        <h3 style="margin-top:14px">طرق الدفع</h3><div id="pay"></div>
+        <button class="btn primary" data-act="renew">إرسال طلب تفعيل أو تجديد</button>
+      </div>
+      <div class="card"><h2>الإعدادات</h2>
+        <div class="row"><span>فتح واتساب تلقائياً بعد كل دين أو تسديد</span><button id="waT" class="btn sm" type="button"></button></div>
+        <button class="btn" data-act="fb">أرسل ملاحظاتك وأفكارك</button>
+        <button class="btn danger" data-act="out">تسجيل الخروج</button>
+      </div>
+    </section>
+  </div>
+  <nav class="tabbar">
+    <button data-go="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>الرئيسية</button>
+    <button data-go="list"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>الزبائن</button>
+    <button data-go="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>المزيد</button>
+  </nav>
+</div>
+<div id="sheet" class="sheet hidden"><div id="sheetBody"></div></div>
+
+<script type="module">
+import {initializeApp,getApps} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,EmailAuthProvider,reauthenticateWithCredential,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,getDocs,addDoc,collection,query,where,writeBatch,increment,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app=getApps().length?getApps()[0]:initializeApp({apiKey:"AIzaSyAbRuZeqkG9BMcQHENjk3RlgIf5mOpiEic",authDomain:"auoob-4364f.firebaseapp.com",projectId:"auoob-4364f",storageBucket:"auoob-4364f.appspot.com",messagingSenderId:"116147586102",appId:"1:116147586102:web:ab778e1f2f6247040d8497"});
+const auth=getAuth(app),db=getFirestore(app);
+const ADMIN_WA="9647700040083";
+const PAY=[["زين كاش","+9647700040083"],["سوبر كي","7118455562"]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>Number(n||0).toLocaleString("en-US");
+const pad=n=>String(n).padStart(2,"0");
+let shopId=null,shop=null,role="owner",customers=[],curId=null,view="home",busy=false,exitAt=0,toastT;
+let autoWa=localStorage.getItem("df_auto_wa")!=="false";
+
+function toast(m,t="ok"){const e=$("toast");e.textContent=m;e.className="toast "+t;clearTimeout(toastT);toastT=setTimeout(()=>e.className="toast hidden",2300)}
+function errMsg(e){const c=(e&&e.code)||"";const m={"auth/email-already-in-use":"هذا الرقم أو البريد مسجل مسبقاً","auth/invalid-credential":"بيانات الدخول غير صحيحة","auth/user-not-found":"بيانات الدخول غير صحيحة","auth/wrong-password":"بيانات الدخول غير صحيحة","auth/weak-password":"كلمة المرور قصيرة (6 أحرف على الأقل)","auth/network-request-failed":"لا يوجد اتصال بالإنترنت","permission-denied":"قواعد Firestore تمنع هذه العملية"};return m[c]||"حدث خطأ ("+(c||"غير معروف")+")"}
+function normPhone(raw){let d=(raw||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);if(d.startsWith("07")&&d.length===11)d="964"+d.slice(1);else if(d.startsWith("7")&&d.length===10)d="964"+d;return d}
+function authEmail(id){id=(id||"").trim();if(id.includes("@"))return id.toLowerCase();const d=normPhone(id);return d.length>=12?d+"@phone.daftar.local":""}
+function toDate(v){if(!v)return null;if(v.toDate)return v.toDate();if(v.seconds)return new Date(v.seconds*1000);const d=new Date(v);return isNaN(d)?null:d}
+function txDate(x){return toDate(x.createdAt)||toDate(x.createdAtIso)||new Date()}
+const DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+const cust=()=>customers.find(c=>c.id===curId);
+
+/* التنقل وزر الرجوع */
+function show(v){
+  view=v;
+  ["home","list","add","detail","more"].forEach(n=>$("v-"+n).classList.toggle("hidden",n!==v));
+  const tab=v==="detail"||v==="add"?"list":v;
+  document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.go===tab));
+  if(v==="list")renderList();
+  window.scrollTo(0,0);
+}
+function openSheet(h){$("sheetBody").innerHTML=h;$("sheet").classList.remove("hidden")}
+function closeSheet(){$("sheet").classList.add("hidden")}
+history.replaceState({b:1},"");history.pushState({t:1},"");
+addEventListener("popstate",()=>{
+  const inApp=!$("app").classList.contains("hidden");
+  if(!$("sheet").classList.contains("hidden"))closeSheet();
+  else if(inApp&&view!=="home")show(view==="detail"||view==="add"?"list":"home");
+  else{
+    if(Date.now()-exitAt<1800){history.back();return}
+    exitAt=Date.now();toast("اضغط رجوع مرة أخرى للخروج");
+  }
+  history.pushState({t:1},"");
+});
+
+/* الدخول والتسجيل */
+$("tL").onclick=()=>{$("tL").className="on";$("tR").className="";$("loginForm").classList.remove("hidden");$("regForm").classList.add("hidden")};
+$("tR").onclick=()=>{$("tR").className="on";$("tL").className="";$("regForm").classList.remove("hidden");$("loginForm").classList.add("hidden")};
+$("loginForm").onsubmit=async e=>{
+  e.preventDefault();const em=authEmail($("lid").value);
+  if(!em)return toast("أدخل رقم هاتف أو بريداً صحيحاً","err");
+  try{await signInWithEmailAndPassword(auth,em,$("lpass").value)}catch(x){toast(errMsg(x),"err")}
+};
+$("forgot").onclick=async()=>{
+  const id=$("lid").value.trim();
+  if(id.includes("@")){try{await sendPasswordResetEmail(auth,id);toast("أُرسل رابط الاسترداد إلى بريدك")}catch(x){toast(errMsg(x),"err")}}
+  else window.open("https://wa.me/"+ADMIN_WA+"?text="+encodeURIComponent("السلام عليكم، نسيت كلمة المرور لحساب دفتر الديون. رقمي: "+id),"_blank");
+};
+$("regForm").onsubmit=async e=>{
+  e.preventDefault();
+  const phone=normPhone($("rPhone").value),mail=$("rMail").value.trim().toLowerCase();
+  if(phone.length<12)return toast("أدخل رقم هاتف صحيحاً","err");
+  const btn=e.target.querySelector("button");btn.disabled=true;busy=true;
+  try{
+    const cred=await createUserWithEmailAndPassword(auth,mail||phone+"@phone.daftar.local",$("rPass").value);
+    const uid=cred.user.uid,name=$("rOwner").value.trim();
+    await setDoc(doc(db,"shops",uid),{shopId:uid,serialId:"DF-"+Math.floor(1000+Math.random()*9000),shopName:$("rShop").value.trim(),ownerName:name,ownerWhatsapp:phone,email:mail,subscriptionStatus:"trial",subscriptionExpiresAt:new Date(Date.now()+2592e6).toISOString(),termsAccepted:true,createdAt:serverTimestamp()});
+    await setDoc(doc(db,"users",uid),{uid,shopId:uid,role:"owner",name,phone,email:mail});
+    busy=false;await enter(cred.user);toast("تم إنشاء الحساب");
+  }catch(x){toast(errMsg(x),"err")}
+  finally{busy=false;btn.disabled=false}
+};
+onAuthStateChanged(auth,async u=>{
+  if(u){if(busy)return;try{await enter(u)}catch(x){toast(errMsg(x),"err")}}
+  else{shopId=shop=null;customers=[];$("app").classList.add("hidden");$("auth").classList.remove("hidden")}
+});
+
+async function enter(user){
+  shopId=user.uid;role="owner";
+  const u=await getDoc(doc(db,"users",user.uid));
+  if(u.exists()){shopId=u.data().shopId||shopId;role=u.data().role||role}
+  const s=await getDoc(doc(db,"shops",shopId));
+  if(!s.exists())return toast("لم يتم العثور على بيانات المحل","err");
+  shop=s.data();
+  document.body.classList.toggle("is-owner",role==="owner");
+  $("shopName").textContent=shop.shopName;
+  badge();
+  $("pay").innerHTML=PAY.map(p=>`<div class="row"><span>${esc(p[0])}</span><b dir="ltr">${esc(p[1])}</b></div>`).join("");
+  syncWa();
+  $("auth").classList.add("hidden");$("app").classList.remove("hidden");
+  await loadCustomers();show("home");
+}
+function badge(){
+  const exp=toDate(shop.subscriptionExpiresAt)||new Date(Date.now()+2592e6);
+  const days=Math.ceil((exp-new Date())/864e5);
+  $("subBadge").textContent=days<=0?"الاشتراك منتهٍ":(shop.subscriptionStatus==="active"?"اشتراك نشط":"فترة تجريبية")+" - متبقي "+days+" يوم";
+}
+function syncWa(){$("waT").textContent=autoWa?"مفعّل":"متوقف";$("waT").className="btn sm"+(autoWa?" primary":"")}
+$("waT").onclick=()=>{autoWa=!autoWa;localStorage.setItem("df_auto_wa",String(autoWa));syncWa()};
+
+/* الزبائن */
+async function loadCustomers(){
+  const s=await getDocs(collection(db,"shops",shopId,"customers"));
+  customers=s.docs.map(d=>({id:d.id,...d.data()}));renderList();
+}
+function renderList(){
+  let rem=0,iss=0,paid=0;
+  customers.forEach(c=>{const b=+c.balance||0;rem+=b;iss+=+(c.totalDebt??b)||0;paid+=+c.totalPaid||0});
+  $("hRem").textContent=fmt(rem);$("hDebt").textContent=fmt(iss);$("hPaid").textContent=fmt(paid);$("hCount").textContent=customers.length;
+  const q=$("q").value.trim().toLowerCase();
+  const l=customers.filter(c=>(c.name||"").toLowerCase().includes(q)||(c.phone||"").includes(q)).sort((a,b)=>(+b.balance||0)-(+a.balance||0));
+  $("list").innerHTML=l.length?l.map(c=>{const b=+c.balance||0,lim=+c.creditLimit||0;
+    return `<button class="cust" data-id="${esc(c.id)}"><span class="av">${esc((c.name||"؟").trim().charAt(0))}</span><span class="cinfo"><b>${esc(c.name)}</b><small>${esc(c.phone)}</small>${lim>0&&b>lim?'<em class="flag">تجاوز الحد الائتماني</em>':""}</span><span class="bal ${b>0?"debt":"ok"}">${fmt(b)}<small>د.ع</small></span></button>`}).join(""):'<p class="empty">لا يوجد زبائن بعد. اضغط «زبون جديد» للبدء.</p>';
+}
+$("q").oninput=renderList;
+$("list").onclick=e=>{const b=e.target.closest(".cust");if(b)openDetail(b.dataset.id)};
+
+$("addForm").onsubmit=async e=>{
+  e.preventDefault();
+  const name=$("aName").value.trim(),phone=$("aPhone").value.trim(),d0=Number($("aDebt").value||0),lim=Number($("aLimit").value||0);
+  try{
+    const ref=doc(collection(db,"shops",shopId,"customers")),b=writeBatch(db);
+    b.set(ref,{name,phone,balance:d0,totalDebt:d0,totalPaid:0,creditLimit:lim,createdAt:serverTimestamp()});
+    if(d0>0)b.set(doc(collection(db,"shops",shopId,"transactions")),{customerId:ref.id,customerName:name,type:"debt",amount:d0,note:"دين افتتاحي",byRole:role,createdAtIso:new Date().toISOString(),createdAt:serverTimestamp()});
+    await b.commit();e.target.reset();toast("تمت إضافة الزبون");
+    await loadCustomers();openDetail(ref.id);
+  }catch(x){toast(errMsg(x),"err")}
+};
+
+async function openDetail(id){
+  curId=id;const c=cust();if(!c)return show("list");
+  const b=+c.balance||0,lim=+c.creditLimit||0;
+  $("dName").textContent=c.name;$("dPhone").textContent=c.phone;
+  $("dStats").innerHTML=`<div><small>إجمالي الدين</small><b>${fmt(c.totalDebt??b)}</b></div><div><small>المسدد</small><b class="ok">${fmt(c.totalPaid)}</b></div><div><small>المتبقي</small><b class="${b>0?"debt":"ok"}">${fmt(b)}</b></div>`;
+  $("dLimit").textContent=lim>0?"الحد الائتماني "+fmt(lim)+" د.ع"+(b>lim?" (تم تجاوزه)":""):"الحد الائتماني مفتوح";
+  show("detail");$("tx").innerHTML='<p class="empty">جاري التحميل...</p>';
+  try{
+    const s=await getDocs(query(collection(db,"shops",shopId,"transactions"),where("customerId","==",id)));
+    const t=s.docs.map(d=>{const x=d.data();return {...x,d:txDate(x)}}).sort((a,b)=>b.d-a.d);
+    $("tx").innerHTML=t.length?t.map(x=>`<div class="txi"><div><b class="${x.type==="debt"?"debt":"ok"}">${x.type==="debt"?"دين":"تسديد"} ${fmt(x.amount)} د.ع</b><div>${esc(x.note||"-")}</div></div><time>${DAYS[x.d.getDay()]}<br>${x.d.getFullYear()}/${pad(x.d.getMonth()+1)}/${pad(x.d.getDate())}<br>${pad(x.d.getHours())}:${pad(x.d.getMinutes())}</time></div>`).join(""):'<p class="empty">لا توجد حركات بعد.</p>';
+  }catch(x){$("tx").innerHTML='<p class="empty">تعذر تحميل السجل</p>'}
+}
+
+function waMsg(c,tx){
+  const sn=shop.shopName,b=+c.balance||0;
+  const head=tx?`إشعار حركة مالية من (${sn}):\n- النوع: ${tx.type==="debt"?"دين جديد":"تسديد دفعة"}\n- المبلغ: ${fmt(tx.amount)} د.ع${tx.note?"\n- الملاحظة: "+tx.note:""}\n`:`تذكير ودي من (${sn}) بخصوص حسابك:\n`;
+  return encodeURIComponent(`مرحباً ${c.name}،\n${head}- إجمالي الديون: ${fmt(c.totalDebt??b)} د.ع\n- المسدد: ${fmt(c.totalPaid)} د.ع\n- المتبقي بذمتك: ${fmt(b)} د.ع${tx?"":"\nنرجو المراجعة أو التسديد بالوقت المناسب، وشكراً لتعاملكم."}`);
+}
+function sendWa(c,tx){
+  const p=normPhone(c.phone);if(p.length<12)return toast("رقم الزبون غير صالح","err");
+  window.open("https://wa.me/"+p+"?text="+waMsg(c,tx),"_blank");
+}
+
+function txSheet(type){
+  const c=cust();if(!c)return;
+  openSheet(`<h3>${type==="debt"?"تسجيل دين":"تسديد دفعة"}</h3><p class="mute">${esc(c.name)}</p><form id="txF"><label>المبلغ (د.ع)<input id="txA" type="number" min="250" inputmode="numeric" required></label><label>ملاحظة<input id="txN" placeholder="مثال: مواد غذائية"></label><button class="btn primary">تأكيد</button><button type="button" class="btn ghost" data-close>إلغاء</button></form>`);
+  $("txF").onsubmit=async e=>{
+    e.preventDefault();
+    const amt=Number($("txA").value),note=$("txN").value.trim(),bal=+c.balance||0,lim=+c.creditLimit||0;
+    if(!(amt>0))return;
+    if(type==="pay"&&amt>bal)return toast("مبلغ التسديد أكبر من المتبقي ("+fmt(bal)+")","err");
+    try{
+      const b=writeBatch(db);
+      b.update(doc(db,"shops",shopId,"customers",c.id),{balance:increment(type==="debt"?amt:-amt),totalDebt:increment(type==="debt"?amt:0),totalPaid:increment(type==="pay"?amt:0)});
+      b.set(doc(collection(db,"shops",shopId,"transactions")),{customerId:c.id,customerName:c.name,type,amount:amt,note,byRole:role,createdAtIso:new Date().toISOString(),createdAt:serverTimestamp()});
+      await b.commit();
+      const upd={...c,balance:bal+(type==="debt"?amt:-amt),totalDebt:(+(c.totalDebt??bal)||0)+(type==="debt"?amt:0),totalPaid:(+c.totalPaid||0)+(type==="pay"?amt:0)};
+      closeSheet();await loadCustomers();await openDetail(c.id);
+      toast(type==="debt"&&lim>0&&upd.balance>lim?"تم التسجيل (الزبون تجاوز حده الائتماني)":"تم تسجيل الحركة",type==="debt"&&lim>0&&upd.balance>lim?"err":"ok");
+      if(autoWa)sendWa(upd,{type,amount:amt,note});
+    }catch(x){toast(errMsg(x),"err")}
+  };
+}
+function delSheet(){
+  const c=cust();if(!c)return;
+  openSheet(`<h3 class="debt">حذف الزبون</h3><p>سيُحذف ${esc(c.name)} مع كل حركاته نهائياً. أدخل كلمة مرورك للتأكيد.</p><form id="dF"><label>كلمة المرور<input id="dP" type="password" required></label><button class="btn danger">حذف نهائياً</button><button type="button" class="btn ghost" data-close>تراجع</button></form>`);
+  $("dF").onsubmit=async e=>{
+    e.preventDefault();
+    try{
+      await reauthenticateWithCredential(auth.currentUser,EmailAuthProvider.credential(auth.currentUser.email,$("dP").value));
+      const s=await getDocs(query(collection(db,"shops",shopId,"transactions"),where("customerId","==",c.id)));
+      const b=writeBatch(db);s.docs.forEach(d=>b.delete(d.ref));b.delete(doc(db,"shops",shopId,"customers",c.id));
+      await b.commit();closeSheet();await loadCustomers();show("list");toast("تم حذف الزبون");
+    }catch(x){toast("كلمة المرور غير صحيحة أو تعذر الحذف","err")}
+  };
+}
+
+document.addEventListener("click",async e=>{
+  const g=e.target.closest("[data-go]");if(g){show(g.dataset.go);return}
+  if(e.target.closest("[data-close]")||e.target.id==="sheet"){closeSheet();return}
+  const a=e.target.closest("[data-act]");if(!a)return;
+  const k=a.dataset.act;
+  if(k==="debt"||k==="pay")txSheet(k);
+  else if(k==="wa"){const c=cust();if(c)sendWa(c)}
+  else if(k==="del")delSheet();
+  else if(k==="out")await signOut(auth);
+  else if(k==="fb")window.open("https://wa.me/"+ADMIN_WA+"?text="+encodeURIComponent(`السلام عليكم، ملاحظتي على دفتر الديون:\n- المحل: ${shop.shopName}\n- الرقم المرجعي: ${shop.serialId||"-"}\n- ملاحظتي: `),"_blank");
+  else if(k==="renew"){
+    try{await addDoc(collection(db,"subscription_requests"),{shopId,serialId:shop.serialId||"",shopName:shop.shopName,ownerName:shop.ownerName||"",ownerWhatsapp:shop.ownerWhatsapp||"",requestedAt:serverTimestamp()})}catch(x){}
+    window.open("https://wa.me/"+ADMIN_WA+"?text="+encodeURIComponent(`السلام عليكم، أطلب تفعيل أو تجديد الاشتراك:\n- المحل: ${shop.shopName}\n- الرقم المرجعي: ${shop.serialId||"-"}\n- هاتف المحل: +${shop.ownerWhatsapp||""}`),"_blank");
+  }
+});
+
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));
+</script>
+</body>
+</html>
