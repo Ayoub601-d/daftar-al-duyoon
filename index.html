@@ -284,6 +284,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
       btn.innerHTML=(inp&&inp.type==="text")?closedSvg:openSvg;
     });
   }
+  window.__syncEyes=syncEyes;
   document.addEventListener("click",e=>{
     const btn=e.target.closest("[data-eye]");
     if(!btn)return;
@@ -676,7 +677,7 @@ function show(v){
   if(v==="profile"&&role==="owner")renderProfile();
   window.scrollTo(0,0);
 }
-function openSheet(h){$("sheetBody").innerHTML=h;$("sheet").classList.remove("hidden")}
+function openSheet(h){$("sheetBody").innerHTML=h;$("sheet").classList.remove("hidden");if(window.__syncEyes)window.__syncEyes()}
 function closeSheet(){$("sheet").classList.add("hidden")}
 history.replaceState({b:1},"");history.pushState({t:1},"");
 addEventListener("popstate",()=>{
@@ -773,7 +774,7 @@ async function enter(user){
     role=normRole(userProfile.role||userProfile.staffRole||"owner");
   }
   let s=await getDoc(doc(db,"shops",shopId));
-  if(!s.exists()||!u.exists()){
+  if(!s.exists()||!u.exists()||shopId!==user.uid){
     const allShops=await getDocs(collection(db,"shops"));
     for(const sd of allShops.docs){
       const d=sd.data();
@@ -915,7 +916,7 @@ function removeStaffSheet(idx){
   const member=staff[idx];
   if(!member)return;
   const mLabel=(member.name||member.contact)||"";
-  openSheet(`<h3 class="debt">${esc(t("rmStaffTitle"))}</h3><p>${esc(t("rmStaffWarn",{name:mLabel}))}</p><form id="rmStaffF"><label>${esc(t("pass"))}<input id="rmStaffP" type="password" required></label><button class="btn danger">${esc(t("removeBtn"))}</button><button type="button" class="btn ghost" data-close>${esc(t("cancelBtn"))}</button></form>`);
+  openSheet(`<h3 class="debt">${esc(t("rmStaffTitle"))}</h3><p>${esc(t("rmStaffWarn",{name:mLabel}))}</p><form id="rmStaffF"><label>${esc(t("pass"))}<div class="pw-box"><input id="rmStaffP" type="password" required><button type="button" class="eye-btn" data-eye="rmStaffP" aria-label="إظهار أو إخفاء الرمز"></button></div></label><button class="btn danger">${esc(t("removeBtn"))}</button><button type="button" class="btn ghost" data-close>${esc(t("cancelBtn"))}</button></form>`);
   $("rmStaffF").onsubmit=async e=>{
     e.preventDefault();
     const btn=e.target.querySelector("button.danger");
