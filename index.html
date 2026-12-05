@@ -300,7 +300,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 <script type="module">
 import {initializeApp,getApps} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,EmailAuthProvider,reauthenticateWithCredential,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,getDocs,addDoc,collection,query,where,writeBatch,increment,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,deleteDoc,getDocs,addDoc,collection,query,where,writeBatch,increment,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app=getApps().length?getApps()[0]:initializeApp({apiKey:"AIzaSyAbRuZeqkG9BMcQHENjk3RlgIf5mOpiEic",authDomain:"auoob-4364f.firebaseapp.com",projectId:"auoob-4364f",storageBucket:"auoob-4364f.appspot.com",messagingSenderId:"116147586102",appId:"1:116147586102:web:ab778e1f2f6247040d8497"});
 const auth=getAuth(app),db=getFirestore(app);
@@ -500,7 +500,7 @@ const I18N={
   }
 };
 const t=(k,vars)=>{let s=(I18N[lang]||I18N.ar)[k]||I18N.ar[k]||k;if(vars)Object.entries(vars).forEach(([a,b])=>s=s.replace("{"+a+"}",b));return s};
-const normRole=r=>{const v=String(r||"").trim().toLowerCase();if(v==="worker"||v==="عامل"||v==="العامل")return "worker";if(v==="accountant"||v==="محاسب"||v==="المحاسب")return "accountant";if(v==="assistant"||v==="مساعد"||v==="المساعد"||v==="staff")return "assistant";return v||"owner"};
+const normRole=r=>{const v=String(r||"").trim().toLowerCase();if(v==="worker"||v==="عامل"||v==="العامل")return "worker";if(v==="accountant"||v==="محاسب"||v==="المحاسب")return "accountant";if(v==="assistant"||v==="مساعد"||v==="المساعد"||v==="staff"||v==="موظف")return "assistant";return v||"owner"};
 const roleLabel=r=>{const nr=normRole(r);return nr==="worker"?t("roleWorker"):nr==="accountant"?t("roleAccountant"):t("roleAssistant")};
 
 let pendingOtp=null;
@@ -748,6 +748,22 @@ onAuthStateChanged(auth,async u=>{
   else{shopId=shop=userProfile=null;role="owner";customers=[];bioLocked=false;updateBioLockUI();$("app").classList.add("hidden");$("auth").classList.remove("hidden");updateInstallUI()}
 });
 
+function matchStaffMember(list,user){
+  const uMail=(user.email||"").trim().toLowerCase();
+  const pm=uMail.match(/^(\d{10,15})@phone\.daftar\.local$/);
+  const uPhone=pm?normPhone(pm[1]):"";
+  return list.find(m=>{
+    if(m.uid&&m.uid===user.uid)return true;
+    const mAuth=String(m.authEmail||"").trim().toLowerCase();
+    if(mAuth&&uMail&&mAuth===uMail)return true;
+    const mContact=String(m.contact||"").trim().toLowerCase();
+    if(mContact&&uMail&&mContact===uMail)return true;
+    const mPhone=normPhone(m.contact||"");
+    if(mPhone&&uPhone&&mPhone===uPhone)return true;
+    return false;
+  })||null;
+}
+
 async function enter(user){
   shopId=user.uid;role="owner";userProfile=null;
   const u=await getDoc(doc(db,"users",user.uid));
@@ -755,28 +771,31 @@ async function enter(user){
     userProfile=u.data();
     shopId=userProfile.shopId||userProfile.shop_id||userProfile.ownerId||shopId;
     role=normRole(userProfile.role||userProfile.staffRole||"owner");
-  }else{
+  }
+  let s=await getDoc(doc(db,"shops",shopId));
+  if(!s.exists()||!u.exists()){
     const allShops=await getDocs(collection(db,"shops"));
-    const uMail=(user.email||"").toLowerCase();
-    const pm=uMail.match(/^(\d{10,15})@phone\.daftar\.local$/);
-    const uPhone=pm?normPhone(pm[1]):"";
     for(const sd of allShops.docs){
       const d=sd.data();
       const list=Array.isArray(d.staff)?d.staff:[];
-      const hit=list.find(m=>(m.uid&&m.uid===user.uid)||(m.authEmail&&m.authEmail.toLowerCase()===uMail)||(m.contact&&m.contact.trim().toLowerCase()===uMail)||(uPhone&&normPhone(m.contact||"")===uPhone));
+      const hit=matchStaffMember(list,user);
       if(hit){
         shopId=d.shopId||sd.id;
         role=normRole(hit.role||"assistant");
-        userProfile={uid:user.uid,shopId,role,name:hit.name||"",contact:hit.contact||""};
+        userProfile={uid:user.uid,shopId,role,name:hit.name||"",contact:hit.contact||"",email:(user.email||"").toLowerCase()};
+        s=sd;
         await setDoc(doc(db,"users",user.uid),userProfile,{merge:true}).catch(()=>{});
         break;
       }
     }
   }
-  const s=await getDoc(doc(db,"shops",shopId));
-  if(!s.exists())return toast("لم يتم العثور على بيانات المحل","err");
+  if(!s||!s.exists())return toast("لم يتم العثور على بيانات المحل","err");
   shop=s.data();
-  if(shopId!==user.uid&&role==="owner")role="assistant";
+  if(shopId!==user.uid&&role==="owner"){
+    const stList=Array.isArray(shop.staff)?shop.staff:[];
+    const hit=matchStaffMember(stList,user);
+    role=normRole((hit&&hit.role)||"assistant");
+  }
   document.body.classList.toggle("is-owner",role==="owner");
   $("shopName").textContent=shop.shopName;
   badge();
@@ -851,22 +870,33 @@ $("staffForm").onsubmit=async e=>{
   const staffName=($("sName").value||"").trim();
   const contact=($("sContact").value||"").trim();
   const staffPass=($("sPass").value||"").trim();
-  const sRole=$("sRole").value;
+  const sRole=normRole($("sRole").value);
   if(!staffName)return toast(t("staffNameLbl"),"err");
   if(!contact)return toast(t("staffContactLbl"),"err");
   if(staffPass.length<6)return toast(t("staffPassLbl"),"err");
   const btn=e.target.querySelector("button[type=submit]");
   btn.disabled=true;
   try{
-    const token=await auth.currentUser.getIdToken();
-    const resp=await fetch(INVITE_STAFF_API,{
-      method:"POST",
-      headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
-      body:JSON.stringify({action:"add",staffName,contact,staffRole:sRole,password:staffPass})
-    });
-    const data=await resp.json().catch(()=>({}));
-    if(!resp.ok||!data.ok)throw new Error(data.error||"فشل إضافة العضو");
-    shop={...shop,staff:data.staff||[]};
+    let nextStaff=null;
+    if(auth.currentUser&&INVITE_STAFF_API){
+      try{
+        const token=await auth.currentUser.getIdToken();
+        const resp=await fetch(INVITE_STAFF_API,{
+          method:"POST",
+          headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+          body:JSON.stringify({action:"add",staffName,contact,staffRole:sRole,password:staffPass})
+        });
+        const data=await resp.json().catch(()=>({}));
+        if(resp.ok&&data.ok&&Array.isArray(data.staff))nextStaff=data.staff;
+      }catch(_){}
+    }
+    if(!nextStaff){
+      const computedEmail=authEmail(contact);
+      const newMember={name:staffName,contact,authEmail:computedEmail,role:sRole,addedAt:new Date().toISOString()};
+      nextStaff=[...staff,newMember];
+      await setDoc(doc(db,"shops",shopId),{staff:nextStaff},{merge:true});
+    }
+    shop={...shop,staff:nextStaff};
     $("sName").value="";
     $("sContact").value="";
     $("sPass").value="";
@@ -893,15 +923,22 @@ function removeStaffSheet(idx){
     try{
       const em=(auth.currentUser&&auth.currentUser.email)||(shop&&shop.email)||"";
       await reauthenticateWithCredential(auth.currentUser,EmailAuthProvider.credential(em,$("rmStaffP").value));
-      const token=await auth.currentUser.getIdToken();
-      const resp=await fetch(INVITE_STAFF_API,{
-        method:"POST",
-        headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
-        body:JSON.stringify({action:"remove",contact:member.contact,staffUid:member.uid||""})
-      });
-      const data=await resp.json().catch(()=>({}));
-      if(!resp.ok||!data.ok)throw new Error(data.error||"تعذر إزالة العضو");
-      shop={...shop,staff:data.staff||staff.filter((_,i)=>i!==idx)};
+      const updatedStaff=staff.filter((_,i)=>i!==idx);
+      await setDoc(doc(db,"shops",shopId),{staff:updatedStaff},{merge:true});
+      if(member.uid){
+        await deleteDoc(doc(db,"users",member.uid)).catch(()=>{});
+      }
+      if(auth.currentUser&&INVITE_STAFF_API){
+        try{
+          const token=await auth.currentUser.getIdToken();
+          await fetch(INVITE_STAFF_API,{
+            method:"POST",
+            headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+            body:JSON.stringify({action:"remove",contact:member.contact,staffUid:member.uid||""})
+          });
+        }catch(_){}
+      }
+      shop={...shop,staff:updatedStaff};
       closeSheet();
       renderStaffList();
       toast(t("staffRemoved"));
