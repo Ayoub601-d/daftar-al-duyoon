@@ -74,6 +74,7 @@ input:focus{outline:2px solid var(--accent);outline-offset:1px}
 .toast.err{background:var(--debt)}.toast.ok{background:var(--accent)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .row:first-of-type{border:0}
+.warn-box{background:rgba(180,53,42,.12);border:1px solid var(--debt);border-radius:12px;padding:12px;margin:10px 0 14px;font-size:.9rem}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -156,6 +157,7 @@ input:focus{outline:2px solid var(--accent);outline-offset:1px}
         <button class="btn primary" data-act="sub" data-i18n="subMenuBtn">الاشتراك وتفاصيل الباقات</button>
         <button class="btn" data-act="fb" data-i18n="fbBtn">أرسل ملاحظاتك وأفكارك</button>
         <button class="btn danger" data-act="out" data-i18n="outBtn">تسجيل الخروج</button>
+        <button class="btn ghost debt owner-only" data-act="delShop" data-i18n="delShopBtn">حذف المحل نهائياً</button>
       </div>
     </section>
   </div>
@@ -170,7 +172,7 @@ input:focus{outline:2px solid var(--accent);outline-offset:1px}
 <script type="module">
 import {initializeApp,getApps} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,EmailAuthProvider,reauthenticateWithCredential,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,getDocs,addDoc,collection,query,where,writeBatch,increment,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,deleteDoc,getDocs,addDoc,collection,query,where,writeBatch,increment,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app=getApps().length?getApps()[0]:initializeApp({apiKey:"AIzaSyAbRuZeqkG9BMcQHENjk3RlgIf5mOpiEic",authDomain:"auoob-4364f.firebaseapp.com",projectId:"auoob-4364f",storageBucket:"auoob-4364f.appspot.com",messagingSenderId:"116147586102",appId:"1:116147586102:web:ab778e1f2f6247040d8497"});
 const auth=getAuth(app),db=getFirestore(app);
@@ -202,7 +204,7 @@ const I18N={
     settingsTitle:"الإعدادات",langLbl:"اللغة",themeLbl:"المظهر",
     themeAuto:"تلقائي",themeDark:"مظلم",themeLight:"نهاري",
     autoWaLbl:"فتح واتساب تلقائياً بعد كل دين أو تسديد",
-    subMenuBtn:"الاشتراك وتفاصيل الباقات",fbBtn:"أرسل ملاحظاتك وأفكارك",outBtn:"تسجيل الخروج",
+    subMenuBtn:"الاشتراك وتفاصيل الباقات",fbBtn:"أرسل ملاحظاتك وأفكارك",outBtn:"تسجيل الخروج",delShopBtn:"حذف المحل نهائياً",
     navHome:"الرئيسية",navList:"الزبائن",navMore:"المزيد",
     subTitle:"الاشتراك",subFreeRow:"التجربة المجانية",subFreeVal:"30 يوماً",
     subFirstRow:"الشهر الأول بعد التجربة",subFirstVal:"5,000 د.ع",
@@ -215,6 +217,15 @@ const I18N={
     debtWord:"دين",payWord:"تسديد",amountLbl:"المبلغ (د.ع)",noteLbl:"ملاحظة",notePh:"مثال: مواد غذائية",confirmBtn:"تأكيد",cancelBtn:"إلغاء",
     delTitle:"حذف الزبون",delWarn:"سيُحذف {name} مع كل حركاته نهائياً. أدخل كلمة مرورك للتأكيد.",delFinalBtn:"حذف نهائياً",backBtn:"تراجع",
     chooseLang:"اختر اللغة",chooseTheme:"اختر المظهر",
+    delShopWarnTitle:"تحذير نهائي: حذف المحل بالكامل",
+    delShopWarnBody:"أنت على وشك حذف المحل ({shop}) وكل الزبائن والحركات وبيانات الحساب المرتبطة به من جميع قواعد البيانات. لا يمكن استرجاع البيانات بعد الحذف.",
+    continueBtn:"الاستمرار",
+    otpTitle:"تأكيد رمز التحقق لحذف المحل",
+    otpHint:"أرسل رمز التحقق إلى الواتساب أو البريد الإلكتروني ثم أدخله هنا لتأكيد الحذف النهائي.",
+    sendOtpWa:"إرسال الرمز عبر واتساب",sendOtpMail:"إرسال الرمز عبر البريد الإلكتروني",
+    otpCodeLbl:"أدخل رمز التحقق (6 أرقام)",otpCodePh:"مثال: 482910",
+    otpSentWa:"تم تجهيز إرسال الرمز عبر واتساب",otpSentMail:"تم تجهيز إرسال الرمز عبر البريد الإلكتروني",
+    otpWrong:"رمز التحقق غير صحيح",delShopConfirmBtn:"تأكيد وحذف المحل نهائياً",delShopDone:"تم حذف المحل وجميع البيانات المرتبطة به نهائياً",
     days:["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"]
   },
   ku:{
@@ -233,7 +244,7 @@ const I18N={
     settingsTitle:"ڕێکخستنەکان",langLbl:"زمان",themeLbl:"ڕووکار",
     themeAuto:"خۆکار",themeDark:"تاریک",themeLight:"ڕووناک",
     autoWaLbl:"کردنەوەی واتساپ بە شێوەی خۆکار دوای هەر قەرز یان دانەوەیەک",
-    subMenuBtn:"بەشداریکردن و وردەکاری پاکێجەکان",fbBtn:"تێبینی و پێشنیارەکانت بنێرە",outBtn:"چوونەدەرەوە",
+    subMenuBtn:"بەشداریکردن و وردەکاری پاکێجەکان",fbBtn:"تێبینی و پێشنیارەکانت بنێرە",outBtn:"چوونەدەرەوە",delShopBtn:"سڕینەوەی یەکجاری دوکان",
     navHome:"سەرەکی",navList:"کڕیاران",navMore:"زیاتر",
     subTitle:"بەشداریکردن",subFreeRow:"تاقیکردنەوەی بێبەرامبەر",subFreeVal:"٣٠ ڕۆژ",
     subFirstRow:"مانگی یەکەم دوای تاقیکردنەوە",subFirstVal:"5,000 د.ع",
@@ -246,6 +257,15 @@ const I18N={
     debtWord:"قەرز",payWord:"دانەوە",amountLbl:"بڕ (د.ع)",noteLbl:"تێبینی",notePh:"نموونە: خۆراک",confirmBtn:"دڵنیاکردنەوە",cancelBtn:"پاشگەزبوونەوە",
     delTitle:"سڕینەوەی کڕیار",delWarn:"{name} لەگەڵ هەموو جووڵەکانی بە تەواوی دەسڕێتەوە. وشەی نهێنی بنووسە.",delFinalBtn:"سڕینەوەی یەکجاری",backBtn:"گەڕانەوە",
     chooseLang:"زمان هەڵبژێرە",chooseTheme:"ڕووکار هەڵبژێرە",
+    delShopWarnTitle:"ئاگاداری یەکجاری: سڕینەوەی تەواوی دوکان",
+    delShopWarnBody:"خەریکە دوکانی ({shop}) لەگەڵ هەموو کڕیاران و جووڵەکان و داتاکانی هەژمار لە هەموو بنکەدراوەکان دەسڕیتەوە. دوای سڕینەوە ناگەڕێتەوە.",
+    continueBtn:"بەردەوامبوون",
+    otpTitle:"دڵنیاکردنەوەی کۆدی دڵنیایی بۆ سڕینەوەی دوکان",
+    otpHint:"کۆدی دڵنیایی بنێرە بۆ واتساپ یان ئیمەیڵ و پاشان لێرە بینووسە بۆ سڕینەوەی یەکجاری.",
+    sendOtpWa:"ناردنی کۆد بە واتساپ",sendOtpMail:"ناردنی کۆد بە ئیمەیڵ",
+    otpCodeLbl:"کۆدی دڵنیایی بنووسە (٦ ژمارە)",otpCodePh:"نموونە: 482910",
+    otpSentWa:"کۆدی دڵنیایی بۆ واتساپ ئامادەکرا",otpSentMail:"کۆدی دڵنیایی بۆ ئیمەیڵ ئامادەکرا",
+    otpWrong:"کۆدی دڵنیایی هەڵەیە",delShopConfirmBtn:"دڵنیاکردنەوە و سڕینەوەی یەکجاری دوکان",delShopDone:"دوکان و هەموو داتا پەیوەندیدارەکان بە یەکجاری سڕانەوە",
     days:["یەکشەممە","دووشەممە","سێشەممە","چوارشەممە","پێنجشەممە","هەینی","شەممە"]
   },
   en:{
@@ -264,7 +284,7 @@ const I18N={
     settingsTitle:"Settings",langLbl:"Language",themeLbl:"Appearance",
     themeAuto:"Auto",themeDark:"Dark",themeLight:"Light",
     autoWaLbl:"Open WhatsApp automatically after each debt or payment",
-    subMenuBtn:"Subscription & Plans",fbBtn:"Send Feedback & Ideas",outBtn:"Sign Out",
+    subMenuBtn:"Subscription & Plans",fbBtn:"Send Feedback & Ideas",outBtn:"Sign Out",delShopBtn:"Permanently Delete Shop",
     navHome:"Home",navList:"Customers",navMore:"More",
     subTitle:"Subscription",subFreeRow:"Free Trial",subFreeVal:"30 Days",
     subFirstRow:"First Month After Trial",subFirstVal:"5,000 IQD",
@@ -277,10 +297,21 @@ const I18N={
     debtWord:"Debt",payWord:"Payment",amountLbl:"Amount (IQD)",noteLbl:"Note",notePh:"e.g. Groceries",confirmBtn:"Confirm",cancelBtn:"Cancel",
     delTitle:"Delete Customer",delWarn:"{name} and all transactions will be permanently deleted. Enter your password to confirm.",delFinalBtn:"Delete Permanently",backBtn:"Cancel",
     chooseLang:"Select Language",chooseTheme:"Select Appearance",
+    delShopWarnTitle:"Final Warning: Permanent Shop Deletion",
+    delShopWarnBody:"You are about to permanently delete ({shop}) along with all customers, transactions, and account data across databases. This action cannot be undone.",
+    continueBtn:"Continue",
+    otpTitle:"Verify Code to Delete Shop",
+    otpHint:"Send the verification code via WhatsApp or Email, then enter it here to permanently delete the shop.",
+    sendOtpWa:"Send Code via WhatsApp",sendOtpMail:"Send Code via Email",
+    otpCodeLbl:"Enter Verification Code (6 digits)",otpCodePh:"e.g. 482910",
+    otpSentWa:"Verification code prepared for WhatsApp",otpSentMail:"Verification code prepared for Email",
+    otpWrong:"Invalid verification code",delShopConfirmBtn:"Confirm & Delete Shop Permanently",delShopDone:"Shop and all related data permanently deleted",
     days:["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"]
   }
 };
 const t=(k,vars)=>{let s=(I18N[lang]||I18N.ar)[k]||I18N.ar[k]||k;if(vars)Object.entries(vars).forEach(([a,b])=>s=s.replace("{"+a+"}",b));return s};
+
+let pendingOtp=null;
 
 function applyTheme(){
   if(theme==="auto")document.documentElement.removeAttribute("data-theme");
@@ -388,7 +419,7 @@ function badge(){
 function syncWa(){if($("waT")){$("waT").textContent=autoWa?t("onTxt"):t("offTxt");$("waT").className="btn sm"+(autoWa?" primary":"")}}
 $("waT").onclick=()=>{autoWa=!autoWa;localStorage.setItem("df_auto_wa",String(autoWa));syncWa()};
 
-/* نوافذ اللغة والمظهر والاشتراك */
+/* نوافذ اللغة والمظهر والاشتراك وحذف المحل */
 function langSheet(){
   openSheet(`<h3>${esc(t("chooseLang"))}</h3>
     <button class="btn${lang==="ar"?" primary":""}" data-set-lang="ar">العربية</button>
@@ -413,6 +444,68 @@ function subSheet(){
     ${payHtml}
     <button class="btn primary" data-act="renew">${esc(t("renewBtn"))}</button>
     <button class="btn ghost" data-close>${esc(t("closeBtn"))}</button>`);
+}
+
+function delShopWarningSheet(){
+  const sName=(shop&&shop.shopName)||"";
+  openSheet(`<h3 class="debt">${esc(t("delShopWarnTitle"))}</h3>
+    <div class="warn-box">${esc(t("delShopWarnBody",{shop:sName}))}</div>
+    <button class="btn danger" data-act="delShopOtpStep">${esc(t("continueBtn"))}</button>
+    <button class="btn ghost" data-close>${esc(t("cancelBtn"))}</button>`);
+}
+
+function delShopOtpSheet(){
+  if(!pendingOtp)pendingOtp=String(Math.floor(100000+Math.random()*900000));
+  const waNum=normPhone((shop&&shop.ownerWhatsapp)||ADMIN_WA)||ADMIN_WA;
+  const mailAddr=(shop&&shop.email)||(auth.currentUser&&auth.currentUser.email)||"";
+  openSheet(`<h3>${esc(t("otpTitle"))}</h3>
+    <p class="mute" style="font-size:.86rem">${esc(t("otpHint"))}</p>
+    <div class="row"><span>OTP</span><b dir="ltr">${esc(pendingOtp)}</b></div>
+    <button type="button" class="btn" id="sendOtpWaBtn">${esc(t("sendOtpWa"))} (${esc(waNum)})</button>
+    ${mailAddr?`<button type="button" class="btn" id="sendOtpMailBtn">${esc(t("sendOtpMail"))} (${esc(mailAddr)})</button>`:""}
+    <form id="delShopForm" style="margin-top:10px">
+      <label>${esc(t("otpCodeLbl"))}<input id="otpInput" type="text" inputmode="numeric" maxlength="6" required placeholder="${esc(t("otpCodePh"))}"></label>
+      <button type="submit" class="btn danger">${esc(t("delShopConfirmBtn"))}</button>
+      <button type="button" class="btn ghost" data-close>${esc(t("cancelBtn"))}</button>
+    </form>`);
+
+  $("sendOtpWaBtn").onclick=()=>{
+    const msg=encodeURIComponent(`رمز التحقق لحذف المحل (${(shop&&shop.shopName)||""}) في دفتر الديون: ${pendingOtp}`);
+    window.open("https://wa.me/"+waNum+"?text="+msg,"_blank");
+    toast(t("otpSentWa"));
+  };
+  if($("sendOtpMailBtn")){
+    $("sendOtpMailBtn").onclick=()=>{
+      const sub=encodeURIComponent("رمز التحقق لحذف المحل - دفتر الديون");
+      const body=encodeURIComponent(`رمز التحقق لحذف المحل (${(shop&&shop.shopName)||""}): ${pendingOtp}`);
+      window.open("mailto:"+encodeURIComponent(mailAddr)+"?subject="+sub+"&body="+body,"_blank");
+      toast(t("otpSentMail"));
+    };
+  }
+  $("delShopForm").onsubmit=async e=>{
+    e.preventDefault();
+    const entered=($("otpInput").value||"").trim();
+    if(entered!==pendingOtp)return toast(t("otpWrong"),"err");
+    const btn=e.target.querySelector("button[type=submit]");
+    btn.disabled=true;
+    try{
+      const txSnap=await getDocs(collection(db,"shops",shopId,"transactions"));
+      const custSnap=await getDocs(collection(db,"shops",shopId,"customers"));
+      const batch=writeBatch(db);
+      txSnap.docs.forEach(d=>batch.delete(d.ref));
+      custSnap.docs.forEach(d=>batch.delete(d.ref));
+      batch.delete(doc(db,"shops",shopId));
+      await batch.commit();
+      try{if(auth.currentUser)await deleteDoc(doc(db,"users",auth.currentUser.uid))}catch(x){}
+      pendingOtp=null;
+      closeSheet();
+      toast(t("delShopDone"));
+      await signOut(auth);
+    }catch(x){
+      toast(errMsg(x),"err");
+      btn.disabled=false;
+    }
+  };
 }
 
 /* الزبائن */
@@ -514,6 +607,8 @@ document.addEventListener("click",async e=>{
   if(k==="debt"||k==="pay")txSheet(k);
   else if(k==="wa"){const c=cust();if(c)sendWa(c)}
   else if(k==="del")delSheet();
+  else if(k==="delShop")delShopWarningSheet();
+  else if(k==="delShopOtpStep")delShopOtpSheet();
   else if(k==="lang")langSheet();
   else if(k==="theme")themeSheet();
   else if(k==="sub")subSheet();
