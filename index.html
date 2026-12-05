@@ -25,6 +25,11 @@ h1,h2,h3{margin:0 0 8px}
 label{display:block;font-weight:600;font-size:.88rem;margin-bottom:12px}
 input,select{display:block;width:100%;margin-top:6px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit}
 input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.pw-box{position:relative;margin-top:6px}
+.pw-box input{margin-top:0;padding-inline-end:44px}
+.eye-btn{position:absolute;inset-inline-end:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--mute);display:grid;place-items:center;cursor:pointer}
+.eye-btn:hover{color:var(--ink);background:var(--soft)}
+.eye-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;padding:10px 16px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;margin-top:8px;background:var(--soft);color:var(--ink)}
 .btn.primary{background:var(--accent);color:#fff}
 .btn.danger{background:var(--debt);color:#fff}
@@ -126,7 +131,13 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
     <div class="seg"><button id="tL" class="on" type="button" data-i18n="loginTab">تسجيل الدخول</button><button id="tR" type="button" data-i18n="regTab">فتح حساب محل</button></div>
     <form id="loginForm">
       <label><span data-i18n="loginId">رقم الهاتف أو البريد الإلكتروني</span><input id="lid" required autocomplete="username" placeholder="07XXXXXXXXX"></label>
-      <label><span data-i18n="pass">رمز الدخول / كلمة المرور</span><input id="lpass" type="password" required autocomplete="current-password"></label>
+      <label>
+        <span data-i18n="pass">رمز الدخول / كلمة المرور</span>
+        <div class="pw-box">
+          <input id="lpass" type="password" required autocomplete="current-password">
+          <button type="button" class="eye-btn" data-eye="lpass" aria-label="إظهار أو إخفاء الرمز"></button>
+        </div>
+      </label>
       <button class="btn primary" data-i18n="loginBtn">دخول</button>
       <button id="forgot" type="button" class="btn ghost" data-i18n="forgotBtn">نسيت كلمة المرور</button>
     </form>
@@ -135,7 +146,13 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
       <label><span data-i18n="ownerNameLbl">اسم المالك</span><input id="rOwner" required></label>
       <label><span data-i18n="phoneLbl">رقم الهاتف</span><input id="rPhone" type="tel" required placeholder="07XXXXXXXXX"></label>
       <label><span data-i18n="emailLbl">البريد الإلكتروني</span><input id="rMail" type="email" required placeholder="name@example.com"></label>
-      <label><span data-i18n="passMinLbl">كلمة المرور (6 أحرف على الأقل)</span><input id="rPass" type="password" minlength="6" required autocomplete="new-password"></label>
+      <label>
+        <span data-i18n="passMinLbl">كلمة المرور (6 أحرف على الأقل)</span>
+        <div class="pw-box">
+          <input id="rPass" type="password" minlength="6" required autocomplete="new-password">
+          <button type="button" class="eye-btn" data-eye="rPass" aria-label="إظهار أو إخفاء الرمز"></button>
+        </div>
+      </label>
 
       <div class="info-box">
         <div style="font-weight:700;margin-bottom:6px" data-i18n="optAuthTitle">مصادقة اختيارية للرقم أو البريد</div>
@@ -215,7 +232,13 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
         <form id="staffForm">
           <label><span data-i18n="staffNameLbl">الاسم</span><input id="sName" required placeholder="مثال: ايوب محمود"></label>
           <label><span data-i18n="staffContactLbl">الرقم أو البريد الإلكتروني</span><input id="sContact" required placeholder="07XXXXXXXXX / staff@mail.com"></label>
-          <label><span data-i18n="staffPassLbl">الرمز / كلمة الدخول (6 أحرف على الأقل)</span><input id="sPass" type="password" minlength="6" required placeholder="******"></label>
+          <label>
+            <span data-i18n="staffPassLbl">الرمز / كلمة الدخول (6 أحرف على الأقل)</span>
+            <div class="pw-box">
+              <input id="sPass" type="password" minlength="6" required placeholder="******">
+              <button type="button" class="eye-btn" data-eye="sPass" aria-label="إظهار أو إخفاء الرمز"></button>
+            </div>
+          </label>
           <label><span data-i18n="staffRoleLbl">الصفة</span>
             <select id="sRole">
               <option value="accountant" data-i18n="roleAccountant">المحاسب</option>
@@ -276,6 +299,17 @@ let theme=localStorage.getItem("df_theme")||"auto";
 let regOtpCode=null,regOtpVerified=false,profilePhones=[""];
 let deferredInstallPrompt=null;
 let installDismissed=localStorage.getItem("df_install_dismissed")==="true";
+
+const EYE_OPEN_SVG=`<svg viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/></svg>`;
+const EYE_CLOSED_SVG=`<svg viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><path d="M4 20L20 4"/></svg>`;
+
+function renderEyeIcons(){
+  document.querySelectorAll("[data-eye]").forEach(btn=>{
+    const inp=$(btn.dataset.eye);
+    const shown=inp&&inp.type==="text";
+    btn.innerHTML=shown?EYE_CLOSED_SVG:EYE_OPEN_SVG;
+  });
+}
 
 const I18N={
   ar:{
@@ -514,6 +548,7 @@ function applyLang(){
   syncWa();
   syncBio();
   updateInstallUI();
+  renderEyeIcons();
   if(shop)badge();
   if(view==="profile"&&shop&&role==="owner")renderProfile();
   if(customers.length||view==="list")renderList();
@@ -1041,6 +1076,12 @@ function delSheet(){
 }
 
 document.addEventListener("click",async e=>{
+  const eye=e.target.closest("[data-eye]");
+  if(eye){
+    const inp=$(eye.dataset.eye);
+    if(inp){inp.type=inp.type==="password"?"text":"password";renderEyeIcons()}
+    return;
+  }
   const lg=e.target.closest("[data-lang]");if(lg){lang=lg.dataset.lang;localStorage.setItem("df_lang",lang);applyLang();return}
   const sl=e.target.closest("[data-set-lang]");if(sl){lang=sl.dataset.setLang;localStorage.setItem("df_lang",lang);applyLang();closeSheet();return}
   const st=e.target.closest("[data-set-theme]");if(st){theme=st.dataset.setTheme;localStorage.setItem("df_theme",theme);applyTheme();closeSheet();return}
