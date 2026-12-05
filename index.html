@@ -379,7 +379,6 @@ const I18N={
     rmStaffTitle:"إزالة عضو من فريق العمل",
     rmStaffWarn:"أدخل كلمة مرورك لتأكيد إزالة ({name}) من فريق العمل.",
     ownerOnlyErr:"هذه العملية متاحة لمالك المحل فقط",
-    staffNotLinkedErr:"حساب العضو موجود لكن غير مرتبط بالمحل بعد، راجع إعدادات الربط",
     byLabel:"بواسطة",
     days:["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"]
   },
@@ -438,7 +437,6 @@ const I18N={
     rmStaffTitle:"لابردنی ئەندام لە ستاف",
     rmStaffWarn:"وشەی نهێنی بنووسە بۆ دڵنیاکردنەوەی لابردنی ({name}).",
     ownerOnlyErr:"ئەم کردارە تەنها بۆ خاوەن دوکانە",
-    staffNotLinkedErr:"هەژماری ئەندامەکە هەیە بەڵام هێشتا بە دوکانەوە نەبەستراوە",
     byLabel:"لەلایەن",
     days:["یەکشەممە","دووشەممە","سێشەممە","چوارشەممە","پێنجشەممە","هەینی","شەممە"]
   },
@@ -497,13 +495,13 @@ const I18N={
     rmStaffTitle:"Remove Team Member",
     rmStaffWarn:"Enter your password to confirm removing ({name}) from staff.",
     ownerOnlyErr:"This action is restricted to the shop owner",
-    staffNotLinkedErr:"Member account exists but is not linked to a shop yet",
     byLabel:"By",
     days:["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"]
   }
 };
 const t=(k,vars)=>{let s=(I18N[lang]||I18N.ar)[k]||I18N.ar[k]||k;if(vars)Object.entries(vars).forEach(([a,b])=>s=s.replace("{"+a+"}",b));return s};
-const roleLabel=r=>r==="worker"?t("roleWorker"):r==="accountant"?t("roleAccountant"):t("roleAssistant");
+const normRole=r=>{const v=String(r||"").trim().toLowerCase();if(v==="worker"||v==="عامل"||v==="العامل")return "worker";if(v==="accountant"||v==="محاسب"||v==="المحاسب")return "accountant";if(v==="assistant"||v==="مساعد"||v==="المساعد"||v==="staff")return "assistant";return v||"owner"};
+const roleLabel=r=>{const nr=normRole(r);return nr==="worker"?t("roleWorker"):nr==="accountant"?t("roleAccountant"):t("roleAssistant")};
 
 let pendingOtp=null;
 
@@ -750,72 +748,35 @@ onAuthStateChanged(auth,async u=>{
   else{shopId=shop=userProfile=null;role="owner";customers=[];bioLocked=false;updateBioLockUI();$("app").classList.add("hidden");$("auth").classList.remove("hidden");updateInstallUI()}
 });
 
-async function resolveStaffLink(user){
-  if(user.email){
-    const byMail=await getDocs(query(collection(db,"users"),where("email","==",user.email.toLowerCase())));
-    if(!byMail.empty)return byMail.docs[0].data();
-    const byContactMail=await getDocs(query(collection(db,"users"),where("contact","==",user.email.toLowerCase())));
-    if(!byContactMail.empty)return byContactMail.docs[0].data();
-  }
-  const phoneMatch=(user.email||"").match(/^(\d{10,15})@phone\.daftar\.local$/i);
-  if(phoneMatch){
-    const ph=normPhone(phoneMatch[1]);
-    const byPhone=await getDocs(query(collection(db,"users"),where("phone","==",ph)));
-    if(!byPhone.empty)return byPhone.docs[0].data();
-    const byContactPh=await getDocs(query(collection(db,"users"),where("contact","==",ph)));
-    if(!byContactPh.empty)return byContactPh.docs[0].data();
-  }
-  const allShops=await getDocs(collection(db,"shops"));
-  for(const sd of allShops.docs){
-    const sData=sd.data();
-    const stList=Array.isArray(sData.staff)?sData.staff:[];
-    const hit=stList.find(m=>{
-      const mMail=(m.authEmail||"").toLowerCase();
-      const mContact=(m.contact||"").trim().toLowerCase();
-      const mPhone=normPhone(m.contact||"");
-      const uMail=(user.email||"").toLowerCase();
-      const uPhone=phoneMatch?normPhone(phoneMatch[1]):"";
-      return (m.uid&&m.uid===user.uid)||(mMail&&mMail===uMail)||(mContact&&mContact===uMail)||(uPhone&&mPhone&&uPhone===mPhone);
-    });
-    if(hit){
-      return {
-        uid:user.uid,
-        shopId:sData.shopId||sd.id,
-        role:hit.role||"assistant",
-        name:hit.name||"",
-        contact:hit.contact||""
-      };
-    }
-  }
-  return null;
-}
-
 async function enter(user){
   shopId=user.uid;role="owner";userProfile=null;
-  let u=await getDoc(doc(db,"users",user.uid));
+  const u=await getDoc(doc(db,"users",user.uid));
   if(u.exists()){
     userProfile=u.data();
-    shopId=userProfile.shopId||shopId;
-    role=userProfile.role||role;
+    shopId=userProfile.shopId||userProfile.shop_id||userProfile.ownerId||shopId;
+    role=normRole(userProfile.role||userProfile.staffRole||"owner");
   }else{
-    const linked=await resolveStaffLink(user);
-    if(linked&&linked.shopId){
-      userProfile=linked;
-      shopId=linked.shopId;
-      role=linked.role||"assistant";
-      await setDoc(doc(db,"users",user.uid),{...linked,uid:user.uid,email:(user.email||"").toLowerCase()},{merge:true}).catch(()=>{});
+    const allShops=await getDocs(collection(db,"shops"));
+    const uMail=(user.email||"").toLowerCase();
+    const pm=uMail.match(/^(\d{10,15})@phone\.daftar\.local$/);
+    const uPhone=pm?normPhone(pm[1]):"";
+    for(const sd of allShops.docs){
+      const d=sd.data();
+      const list=Array.isArray(d.staff)?d.staff:[];
+      const hit=list.find(m=>(m.uid&&m.uid===user.uid)||(m.authEmail&&m.authEmail.toLowerCase()===uMail)||(m.contact&&m.contact.trim().toLowerCase()===uMail)||(uPhone&&normPhone(m.contact||"")===uPhone));
+      if(hit){
+        shopId=d.shopId||sd.id;
+        role=normRole(hit.role||"assistant");
+        userProfile={uid:user.uid,shopId,role,name:hit.name||"",contact:hit.contact||""};
+        await setDoc(doc(db,"users",user.uid),userProfile,{merge:true}).catch(()=>{});
+        break;
+      }
     }
   }
   const s=await getDoc(doc(db,"shops",shopId));
-  if(!s.exists()){
-    if(role!=="owner"){
-      toast(t("staffNotLinkedErr"),"err");
-      await signOut(auth);
-      return;
-    }
-    return toast("لم يتم العثور على بيانات المحل","err");
-  }
+  if(!s.exists())return toast("لم يتم العثور على بيانات المحل","err");
   shop=s.data();
+  if(shopId!==user.uid&&role==="owner")role="assistant";
   document.body.classList.toggle("is-owner",role==="owner");
   $("shopName").textContent=shop.shopName;
   badge();
