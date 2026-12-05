@@ -17,6 +17,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;line-height:1.6;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .hidden{display:none!important}
 body:not(.is-owner) .owner-only{display:none!important}
+body.is-owner .staff-only{display:none!important}
 .wrap{max-width:640px;margin:0 auto;padding:16px}
 h1,h2,h3{margin:0 0 8px}
 .mute,small{color:var(--mute)}
@@ -42,7 +43,8 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 .brand b{display:block;font-size:1.7rem;color:var(--accent)}
 .top{background:var(--brand);color:#F3F7F6;padding:calc(16px + env(safe-area-inset-top)) 16px 20px}
 .top .wrap{padding:0}
-.top h1{font-size:1.1rem;margin:0}
+.top h1{font-size:1.15rem;margin:0}
+.staff-header-sub{font-size:.95rem;font-weight:700;color:#D8F3EC;margin-top:2px}
 .pill{display:inline-block;font-size:.76rem;font-weight:600;padding:2px 10px;border-radius:99px;background:rgba(224,168,58,.18);color:var(--gold);margin-top:4px}
 .hero{background:var(--brand);color:#F3F7F6;border-radius:22px;padding:22px 20px;margin-bottom:12px}
 .hero small{color:#A9C4C1}
@@ -110,7 +112,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
     <div class="seg"><button id="tL" class="on" type="button" data-i18n="loginTab">تسجيل الدخول</button><button id="tR" type="button" data-i18n="regTab">فتح حساب محل</button></div>
     <form id="loginForm">
       <label><span data-i18n="loginId">رقم الهاتف أو البريد الإلكتروني</span><input id="lid" required autocomplete="username" placeholder="07XXXXXXXXX"></label>
-      <label><span data-i18n="pass">كلمة المرور</span><input id="lpass" type="password" required autocomplete="current-password"></label>
+      <label><span data-i18n="pass">رمز الدخول / كلمة المرور</span><input id="lpass" type="password" required autocomplete="current-password"></label>
       <button class="btn primary" data-i18n="loginBtn">دخول</button>
       <button id="forgot" type="button" class="btn ghost" data-i18n="forgotBtn">نسيت كلمة المرور</button>
     </form>
@@ -146,7 +148,11 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 </main>
 
 <div id="app" class="hidden">
-  <header class="top"><div class="wrap"><h1 id="shopName"></h1><span id="subBadge" class="pill"></span></div></header>
+  <header class="top"><div class="wrap">
+    <h1 id="shopName"></h1>
+    <div id="staffIdentityLine" class="staff-header-sub staff-only"></div>
+    <span id="subBadge" class="pill owner-only"></span>
+  </div></header>
   <div class="wrap">
     <section id="v-home">
       <div class="hero"><small data-i18n="totalRemLbl">المتبقي الكلي على الزبائن</small><div class="big"><span id="hRem">0</span><i data-i18n="iqd">د.ع</i></div>
@@ -198,22 +204,16 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
         <h3 data-i18n="staffTitle">فريق العمل والصلاحيات (حد أقصى 4)</h3>
         <p class="mute" style="font-size:.82rem" data-i18n="staffPermHint">الصلاحية المسموحة: إضافة زبون جديد، إضافة دين، أو تحصيل دين فقط (بدون حذف زبون أو حذف المحل).</p>
         <form id="staffForm">
-          <label><span data-i18n="staffContactLbl">رقم الهاتف أو البريد الإلكتروني</span><input id="sContact" required placeholder="07XXXXXXXXX / staff@mail.com"></label>
-          <label><span data-i18n="staffRoleLbl">المسمى الوظيفي</span>
+          <label><span data-i18n="staffNameLbl">الاسم</span><input id="sName" required placeholder="مثال: ايوب محمود"></label>
+          <label><span data-i18n="staffContactLbl">الرقم أو البريد الإلكتروني</span><input id="sContact" required placeholder="07XXXXXXXXX / staff@mail.com"></label>
+          <label><span data-i18n="staffPassLbl">الرمز / كلمة الدخول (6 أحرف على الأقل)</span><input id="sPass" type="password" minlength="6" required placeholder="******"></label>
+          <label><span data-i18n="staffRoleLbl">الصفة</span>
             <select id="sRole">
-              <option value="assistant" data-i18n="roleAssistant">المساعد</option>
-              <option value="worker" data-i18n="roleWorker">العامل</option>
               <option value="accountant" data-i18n="roleAccountant">المحاسب</option>
+              <option value="worker" data-i18n="roleWorker">العامل</option>
+              <option value="assistant" data-i18n="roleAssistant">المساعد</option>
             </select>
           </label>
-          <label><span data-i18n="staffVerifyViaLbl">إرسال رمز التحقق إلى</span>
-            <select id="sChannel">
-              <option value="email" data-i18n="viaShopEmail">إيميل المحل</option>
-              <option value="whatsapp" data-i18n="viaShopPhone">رقم هاتف المحل (واتساب)</option>
-            </select>
-          </label>
-          <button type="button" class="btn" id="sendStaffOtpBtn" data-i18n="sendStaffOtpBtn">إرسال رمز التحقق</button>
-          <label><span data-i18n="otpCodeLbl">أدخل رمز التحقق (6 أرقام)</span><input id="sOtpInput" type="text" inputmode="numeric" maxlength="6" required placeholder="123456"></label>
           <button type="submit" class="btn primary" data-i18n="addStaffBtn">إضافة العضو</button>
         </form>
         <div id="staffList" style="margin-top:14px"></div>
@@ -227,7 +227,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
         <div class="row"><span data-i18n="themeLbl">المظهر</span><button id="themeBtn" class="btn sm" type="button" data-act="theme"></button></div>
         <div class="row"><span data-i18n="bioLbl">القفل البيومتري (بصمة / Face ID)</span><button id="bioT" class="btn sm" type="button"></button></div>
         <div class="row"><span data-i18n="autoWaLbl">فتح واتساب تلقائياً بعد كل دين أو تسديد</span><button id="waT" class="btn sm" type="button"></button></div>
-        <button class="btn primary" data-act="sub" data-i18n="subMenuBtn">الاشتراك وتفاصيل الباقات</button>
+        <button class="btn primary owner-only" data-act="sub" data-i18n="subMenuBtn">الاشتراك وتفاصيل الباقات</button>
         <button class="btn" data-act="fb" data-i18n="fbBtn">أرسل ملاحظاتك وأفكارك</button>
         <button class="btn danger" data-act="out" data-i18n="outBtn">تسجيل الخروج</button>
         <button class="btn ghost debt owner-only" data-act="delShop" data-i18n="delShopBtn">حذف المحل نهائياً</button>
@@ -251,26 +251,27 @@ const app=getApps().length?getApps()[0]:initializeApp({apiKey:"AIzaSyAbRuZeqkG9B
 const auth=getAuth(app),db=getFirestore(app);
 const ADMIN_WA="9647700040083";
 const DELETE_SHOP_API="https://daftar-webhook.vercel.app/api/delete-shop";
+const INVITE_STAFF_API="https://daftar-webhook.vercel.app/api/invite-staff";
 const PAY=[["زين كاش","+9647700040083"],["سوبر كي","7118455562"]];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>Number(n||0).toLocaleString("en-US");
 const pad=n=>String(n).padStart(2,"0");
-let shopId=null,shop=null,role="owner",customers=[],curId=null,view="home",busy=false,exitAt=0,toastT;
+let shopId=null,shop=null,role="owner",userProfile=null,customers=[],curId=null,view="home",busy=false,exitAt=0,toastT;
 let autoWa=localStorage.getItem("df_auto_wa")!=="false";
 let bioEnabled=localStorage.getItem("df_bio_enabled")==="true";
 let bioCredId=localStorage.getItem("df_bio_cred_id")||"";
 let bioLocked=false;
 let lang=localStorage.getItem("df_lang")||"ar";
 let theme=localStorage.getItem("df_theme")||"auto";
-let regOtpCode=null,regOtpVerified=false,staffOtpCode=null,profilePhones=[""];
+let regOtpCode=null,regOtpVerified=false,profilePhones=[""];
 
 const I18N={
   ar:{
     dir:"rtl",langName:"العربية",
     appName:"دفتر الديون",tagline:"سجّل ديون زبائنك بأمان وتابعها من موبايلك",
     loginTab:"تسجيل الدخول",regTab:"فتح حساب محل",loginId:"رقم الهاتف أو البريد الإلكتروني",
-    pass:"كلمة المرور",loginBtn:"دخول",forgotBtn:"نسيت كلمة المرور",
+    pass:"رمز الدخول / كلمة المرور",loginBtn:"دخول",forgotBtn:"نسيت كلمة المرور",
     shopNameLbl:"اسم المحل",ownerNameLbl:"اسم المالك",phoneLbl:"رقم الهاتف",emailLbl:"البريد الإلكتروني",
     passMinLbl:"كلمة المرور (6 أحرف على الأقل)",
     disclaimer:"التطبيق يحفظ سجلات المحل فقط، وليس وسيطاً بين المحل والزبون ولا جهة تحصيل، ولا يتحمل مسؤولية عدم تسديد أي زبون.",
@@ -312,20 +313,21 @@ const I18N={
     phoneN:"رقم الهاتف {n}",profileSaved:"تم حفظ بيانات المحل",maxPhonesMsg:"الحد الأقصى 3 أرقام هواتف",
     staffTitle:"فريق العمل والصلاحيات (حد أقصى 4)",
     staffPermHint:"الصلاحية المسموحة: إضافة زبون جديد، إضافة دين، أو تحصيل دين فقط (بدون حذف زبون أو حذف المحل).",
-    staffContactLbl:"رقم الهاتف أو البريد الإلكتروني",staffRoleLbl:"المسمى الوظيفي",
+    staffNameLbl:"الاسم",staffContactLbl:"الرقم أو البريد الإلكتروني",staffPassLbl:"الرمز / كلمة الدخول (6 أحرف على الأقل)",staffRoleLbl:"الصفة",
     roleAssistant:"المساعد",roleWorker:"العامل",roleAccountant:"المحاسب",
-    staffVerifyViaLbl:"إرسال رمز التحقق إلى",viaShopEmail:"إيميل المحل",viaShopPhone:"رقم هاتف المحل (واتساب)",
-    sendStaffOtpBtn:"إرسال رمز التحقق",addStaffBtn:"إضافة العضو",
-    maxStaffMsg:"الحد الأقصى 4 أشخاص فقط",staffAdded:"تمت إضافة العضو بنجاح",staffRemoved:"تم إزالة العضو",removeBtn:"إزالة",
+    addStaffBtn:"إضافة العضو",
+    maxStaffMsg:"الحد الأقصى 4 أشخاص فقط",staffAdded:"تمت إضافة العضو وتفعيل دخوله بنجاح",staffRemoved:"تم إزالة العضو وإلغاء دخوله",removeBtn:"إزالة",
     rmStaffTitle:"إزالة عضو من فريق العمل",
     rmStaffWarn:"أدخل كلمة مرورك لتأكيد إزالة ({name}) من فريق العمل.",
+    ownerOnlyErr:"هذه العملية متاحة لمالك المحل فقط",
+    byLabel:"بواسطة",
     days:["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"]
   },
   ku:{
     dir:"rtl",langName:"کوردی",
     appName:"دەفتەری قەرزەکان",tagline:"قەرزی کڕیارەکانت بە سەلامەتی تۆمار بکە و لە مۆبایلەکەتەوە چاودێری بکە",
     loginTab:"چوونەژوورەوە",regTab:"کردنەوەی هەژماری دوکان",loginId:"ژمارەی مۆبایل یان ئیمەیڵ",
-    pass:"وشەی نهێنی",loginBtn:"چوونەژوورەوە",forgotBtn:"وشەی نهێنیم لەبیرچووە",
+    pass:"کۆدی چوونەژوورەوە / وشەی نهێنی",loginBtn:"چوونەژوورەوە",forgotBtn:"وشەی نهێنیم لەبیرچووە",
     shopNameLbl:"ناوی دوکان",ownerNameLbl:"ناوی خاوەن دوکان",phoneLbl:"ژمارەی مۆبایل",emailLbl:"ئیمەیڵ",
     passMinLbl:"وشەی نهێنی (لانیکەم ٦ پیت)",
     disclaimer:"ئەپەکە تەنها تۆمارەکانی دوکان دەپارێزێت و نێوەندگیر نییە لە نێوان دوکان و کڕیار و بەرپرسیار نییە لە نەدانەوەی هیچ قەرزێک.",
@@ -367,20 +369,21 @@ const I18N={
     phoneN:"ژمارەی مۆبایل {n}",profileSaved:"زانیاری دوکان پاشەکەوت کرا",maxPhonesMsg:"زۆرترین ژمارە ٣ مۆبایلە",
     staffTitle:"ستاف و دەسەڵاتەکان (زۆرترین ٤)",
     staffPermHint:"دەسەڵاتی ڕێگەپێدراو: زیادکردنی کڕیاری نوێ، تۆمارکردنی قەرز، یان وەرگرتنی قەرز تەنها (بێ سڕینەوەی کڕیار یان دوکان).",
-    staffContactLbl:"ژمارەی مۆبایل یان ئیمەیڵ",staffRoleLbl:"ناونیشانی کار",
+    staffNameLbl:"ناو",staffContactLbl:"ژمارەی مۆبایل یان ئیمەیڵ",staffPassLbl:"کۆدی چوونەژوورەوە / وشەی نهێنی (لانیکەم ٦ پیت)",staffRoleLbl:"ناونیشانی کار",
     roleAssistant:"یاریدەدەر",roleWorker:"کرێکار",roleAccountant:"ژمێریار",
-    staffVerifyViaLbl:"ناردنی کۆدی دڵنیایی بۆ",viaShopEmail:"ئیمەیڵی دوکان",viaShopPhone:"ژمارەی مۆبایلی دوکان (واتساپ)",
-    sendStaffOtpBtn:"ناردنی کۆدی دڵنیایی",addStaffBtn:"زیادکردنی ئەندام",
-    maxStaffMsg:"زۆرترین ژمارەی ئەندام ٤ کەسە",staffAdded:"ئەندام بە سەرکەوتوویی زیاد کرا",staffRemoved:"ئەندام لابرا",removeBtn:"لابردن",
+    addStaffBtn:"زیادکردنی ئەندام",
+    maxStaffMsg:"زۆرترین ژمارەی ئەندام ٤ کەسە",staffAdded:"ئەندام زیاد کرا و هەژمارەکەی چالاک کرا",staffRemoved:"ئەندام لابرا",removeBtn:"لابردن",
     rmStaffTitle:"لابردنی ئەندام لە ستاف",
     rmStaffWarn:"وشەی نهێنی بنووسە بۆ دڵنیاکردنەوەی لابردنی ({name}).",
+    ownerOnlyErr:"ئەم کردارە تەنها بۆ خاوەن دوکانە",
+    byLabel:"لەلایەن",
     days:["یەکشەممە","دووشەممە","سێشەممە","چوارشەممە","پێنجشەممە","هەینی","شەممە"]
   },
   en:{
     dir:"ltr",langName:"English",
     appName:"Debt Ledger",tagline:"Record your customers' debts safely and track them from your phone",
     loginTab:"Sign In",regTab:"Create Shop Account",loginId:"Phone Number or Email",
-    pass:"Password",loginBtn:"Sign In",forgotBtn:"Forgot Password",
+    pass:"Access Code / Password",loginBtn:"Sign In",forgotBtn:"Forgot Password",
     shopNameLbl:"Shop Name",ownerNameLbl:"Owner Name",phoneLbl:"Phone Number",emailLbl:"Email Address",
     passMinLbl:"Password (at least 6 characters)",
     disclaimer:"The app only stores shop records. It is not an intermediary or collection agency and holds no responsibility for unpaid customer debts.",
@@ -422,17 +425,19 @@ const I18N={
     phoneN:"Phone Number {n}",profileSaved:"Shop profile saved",maxPhonesMsg:"Maximum 3 phone numbers allowed",
     staffTitle:"Staff & Permissions (Max 4)",
     staffPermHint:"Allowed permissions: add new customer, record debt, or collect payment only (no deleting customers or shop).",
-    staffContactLbl:"Phone Number or Email",staffRoleLbl:"Job Title",
+    staffNameLbl:"Name",staffContactLbl:"Phone Number or Email",staffPassLbl:"Access Code / Password (at least 6 characters)",staffRoleLbl:"Role",
     roleAssistant:"Assistant",roleWorker:"Worker",roleAccountant:"Accountant",
-    staffVerifyViaLbl:"Send verification code to",viaShopEmail:"Shop Email",viaShopPhone:"Shop Phone (WhatsApp)",
-    sendStaffOtpBtn:"Send Verification Code",addStaffBtn:"Add Member",
-    maxStaffMsg:"Maximum 4 team members allowed",staffAdded:"Member added",staffRemoved:"Member removed",removeBtn:"Remove",
+    addStaffBtn:"Add Member",
+    maxStaffMsg:"Maximum 4 team members allowed",staffAdded:"Member added and login activated",staffRemoved:"Member removed",removeBtn:"Remove",
     rmStaffTitle:"Remove Team Member",
     rmStaffWarn:"Enter your password to confirm removing ({name}) from staff.",
+    ownerOnlyErr:"This action is restricted to the shop owner",
+    byLabel:"By",
     days:["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"]
   }
 };
 const t=(k,vars)=>{let s=(I18N[lang]||I18N.ar)[k]||I18N.ar[k]||k;if(vars)Object.entries(vars).forEach(([a,b])=>s=s.replace("{"+a+"}",b));return s};
+const roleLabel=r=>r==="worker"?t("roleWorker"):r==="accountant"?t("roleAccountant"):t("roleAssistant");
 
 let pendingOtp=null;
 
@@ -454,20 +459,19 @@ function applyLang(){
   syncWa();
   syncBio();
   if(shop)badge();
-  if(view==="profile"&&shop)renderProfile();
+  if(view==="profile"&&shop&&role==="owner")renderProfile();
   if(customers.length||view==="list")renderList();
   if(view==="detail"&&curId)openDetail(curId);
 }
 
 function toast(m,tp="ok"){const e=$("toast");e.textContent=m;e.className="toast "+tp;clearTimeout(toastT);toastT=setTimeout(()=>e.className="toast hidden",2300)}
-function errMsg(e){const c=(e&&e.code)||"";const m={"auth/email-already-in-use":"هذا الرقم أو البريد مسجل مسبقاً","auth/invalid-credential":"بيانات الدخول غير صحيحة","auth/user-not-found":"بيانات الدخول غير صحيحة","auth/wrong-password":"بيانات الدخول غير صحيحة","auth/weak-password":"كلمة المرور قصيرة (6 أحرف على الأقل)","auth/network-request-failed":"لا يوجد اتصال بالإنترنت","permission-denied":"قواعد Firestore تمنع هذه العملية"};return m[c]||(e&&e.message)||"حدث خطأ ("+(c||"غير معروف")+")"}
+function errMsg(e){const c=(e&&e.code)||"";const m={"auth/email-already-in-use":"هذا الرقم أو البريد مسجل مسبقاً","auth/invalid-credential":"بيانات الدخول غير صحيحة","auth/user-not-found":"بيانات الدخول غير صحيحة","auth/wrong-password":"بيانات الدخول غير صحيحة","auth/weak-password":"الرمز أو كلمة المرور قصيرة (6 أحرف على الأقل)","auth/network-request-failed":"لا يوجد اتصال بالإنترنت","permission-denied":"لا تملك صلاحية تنفيذ هذه العملية"};return m[c]||(e&&e.message)||"حدث خطأ ("+(c||"غير معروف")+")"}
 function normPhone(raw){let d=(raw||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);if(d.startsWith("07")&&d.length===11)d="964"+d.slice(1);else if(d.startsWith("7")&&d.length===10)d="964"+d;return d}
 function authEmail(id){id=(id||"").trim();if(id.includes("@"))return id.toLowerCase();const d=normPhone(id);return d.length>=12?d+"@phone.daftar.local":""}
 function toDate(v){if(!v)return null;if(v.toDate)return v.toDate();if(v.seconds)return new Date(v.seconds*1000);const d=new Date(v);return isNaN(d)?null:d}
 function txDate(x){return toDate(x.createdAt)||toDate(x.createdAtIso)||new Date()}
 const cust=()=>customers.find(c=>c.id===curId);
 
-/* القفل البيومتري (بصمة / Face ID عبر WebAuthn) */
 function syncBio(){
   if(!$("bioT"))return;
   $("bioT").textContent=bioEnabled?t("onTxt"):t("offTxt");
@@ -557,13 +561,16 @@ document.addEventListener("visibilitychange",()=>{
 });
 
 function show(v){
-  if(v==="profile"&&role!=="owner")v="more";
+  if(v==="profile"&&role!=="owner"){
+    toast(t("ownerOnlyErr"),"err");
+    v="more";
+  }
   view=v;
   ["home","list","add","detail","profile","more"].forEach(n=>{const el=$("v-"+n);if(el)el.classList.toggle("hidden",n!==v)});
   const tab=v==="detail"||v==="add"?"list":v==="profile"?"more":v;
   document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.go===tab));
   if(v==="list")renderList();
-  if(v==="profile")renderProfile();
+  if(v==="profile"&&role==="owner")renderProfile();
   window.scrollTo(0,0);
 }
 function openSheet(h){$("sheetBody").innerHTML=h;$("sheet").classList.remove("hidden")}
@@ -657,13 +664,17 @@ async function socialAuth(providerName){
 
 onAuthStateChanged(auth,async u=>{
   if(u){if(busy)return;try{await enter(u)}catch(x){toast(errMsg(x),"err")}}
-  else{shopId=shop=null;customers=[];bioLocked=false;updateBioLockUI();$("app").classList.add("hidden");$("auth").classList.remove("hidden")}
+  else{shopId=shop=userProfile=null;role="owner";customers=[];bioLocked=false;updateBioLockUI();$("app").classList.add("hidden");$("auth").classList.remove("hidden")}
 });
 
 async function enter(user){
-  shopId=user.uid;role="owner";
+  shopId=user.uid;role="owner";userProfile=null;
   const u=await getDoc(doc(db,"users",user.uid));
-  if(u.exists()){shopId=u.data().shopId||shopId;role=u.data().role||role}
+  if(u.exists()){
+    userProfile=u.data();
+    shopId=userProfile.shopId||shopId;
+    role=userProfile.role||role;
+  }
   const s=await getDoc(doc(db,"shops",shopId));
   if(!s.exists())return toast("لم يتم العثور على بيانات المحل","err");
   shop=s.data();
@@ -680,6 +691,10 @@ function badge(){
   const exp=toDate(shop.subscriptionExpiresAt)||toDate(shop.subscriptionEndsAt)||new Date(Date.now()+2592e6);
   const days=Math.ceil((exp-new Date())/864e5);
   $("subBadge").textContent=days<=0?t("subExpired"):(shop.subscriptionStatus==="active"?t("subActive"):t("subTrial"))+" - "+t("daysLeft",{n:days});
+  if($("staffIdentityLine")){
+    const mName=(userProfile&&userProfile.name)||(auth.currentUser&&auth.currentUser.displayName)||(userProfile&&userProfile.contact)||"";
+    $("staffIdentityLine").textContent=role!=="owner"?(roleLabel(role)+(mName?" "+mName:"")):"";
+  }
 }
 function syncWa(){if($("waT")){$("waT").textContent=autoWa?t("onTxt"):t("offTxt");$("waT").className="btn sm"+(autoWa?" primary":"")}}
 $("waT").onclick=()=>{autoWa=!autoWa;localStorage.setItem("df_auto_wa",String(autoWa));syncWa()};
@@ -691,16 +706,15 @@ function renderPhoneInputs(){
 }
 function renderStaffList(){
   const staff=Array.isArray(shop.staff)?shop.staff:[];
-  const roleLabel=r=>r==="worker"?t("roleWorker"):r==="accountant"?t("roleAccountant"):t("roleAssistant");
   $("staffList").innerHTML=staff.length?staff.map((m,idx)=>`
     <div class="staff-item">
-      <div><b>${esc(m.contact)}</b><br><small class="mute">${esc(roleLabel(m.role))}</small></div>
+      <div><b>${esc(roleLabel(m.role))} ${esc(m.name||"")}</b><br><small class="mute">${esc(m.contact)}</small></div>
       <button type="button" class="btn sm danger" data-rm-staff="${idx}">${esc(t("removeBtn"))}</button>
     </div>
   `).join(""):'<p class="empty">-</p>';
 }
 function renderProfile(){
-  if(!shop)return;
+  if(!shop||role!=="owner")return;
   $("pShop").value=shop.shopName||"";
   $("pOwner").value=shop.ownerName||"";
   const existingPhones=Array.isArray(shop.phones)&&shop.phones.length?shop.phones.slice(0,3):[shop.ownerWhatsapp||""];
@@ -709,6 +723,7 @@ function renderProfile(){
   renderStaffList();
 }
 $("addPhoneFieldBtn").onclick=()=>{
+  if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
   if(profilePhones.length>=3)return toast(t("maxPhonesMsg"),"err");
   const curVals=Array.from(document.querySelectorAll(".p-phone-input")).map(i=>i.value.trim());
   profilePhones=[...curVals,""].slice(0,3);
@@ -716,6 +731,7 @@ $("addPhoneFieldBtn").onclick=()=>{
 };
 $("profileForm").onsubmit=async e=>{
   e.preventDefault();
+  if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
   const sName=$("pShop").value.trim();
   const oName=$("pOwner").value.trim();
   const rawPhones=Array.from(document.querySelectorAll(".p-phone-input")).map(i=>normPhone(i.value)).filter(Boolean).slice(0,3);
@@ -728,63 +744,72 @@ $("profileForm").onsubmit=async e=>{
   }catch(x){toast(errMsg(x),"err")}
 };
 
-$("sendStaffOtpBtn").onclick=()=>{
+$("staffForm").onsubmit=async e=>{
+  e.preventDefault();
+  if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
   const staff=Array.isArray(shop.staff)?shop.staff:[];
   if(staff.length>=4)return toast(t("maxStaffMsg"),"err");
+  const staffName=($("sName").value||"").trim();
   const contact=($("sContact").value||"").trim();
+  const staffPass=($("sPass").value||"").trim();
+  const sRole=$("sRole").value;
+  if(!staffName)return toast(t("staffNameLbl"),"err");
   if(!contact)return toast(t("staffContactLbl"),"err");
-  staffOtpCode=String(Math.floor(100000+Math.random()*900000));
-  const ch=$("sChannel").value;
-  if(ch==="whatsapp"){
-    const wa=((shop.phones&&shop.phones[0])||shop.ownerWhatsapp||ADMIN_WA);
-    window.open("https://wa.me/"+normPhone(wa)+"?text="+encodeURIComponent("رمز التحقق لإضافة عضو لفريق المحل ("+shop.shopName+"): "+staffOtpCode),"_blank");
-    toast(t("otpSentWa")+" ("+staffOtpCode+")");
-  }else{
-    const em=shop.email||(auth.currentUser&&auth.currentUser.email)||"";
-    if(em)window.open("mailto:"+encodeURIComponent(em)+"?subject="+encodeURIComponent("رمز التحقق - دفتر الديون")+"&body="+encodeURIComponent("رمز التحقق: "+staffOtpCode),"_blank");
-    toast(t("otpSentMail")+" ("+staffOtpCode+")");
+  if(staffPass.length<6)return toast(t("staffPassLbl"),"err");
+  const btn=e.target.querySelector("button[type=submit]");
+  btn.disabled=true;
+  try{
+    const token=await auth.currentUser.getIdToken();
+    const resp=await fetch(INVITE_STAFF_API,{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+      body:JSON.stringify({action:"add",staffName,contact,staffRole:sRole,password:staffPass})
+    });
+    const data=await resp.json().catch(()=>({}));
+    if(!resp.ok||!data.ok)throw new Error(data.error||"فشل إضافة العضو");
+    shop={...shop,staff:data.staff||[]};
+    $("sName").value="";
+    $("sContact").value="";
+    $("sPass").value="";
+    renderStaffList();
+    toast(t("staffAdded"));
+  }catch(x){
+    toast(errMsg(x),"err");
+  }finally{
+    btn.disabled=false;
   }
 };
 
-$("staffForm").onsubmit=async e=>{
-  e.preventDefault();
-  const staff=Array.isArray(shop.staff)?shop.staff:[];
-  if(staff.length>=4)return toast(t("maxStaffMsg"),"err");
-  const contact=($("sContact").value||"").trim();
-  const sRole=$("sRole").value;
-  const otp=($("sOtpInput").value||"").trim();
-  if(!contact)return toast(t("staffContactLbl"),"err");
-  if(!staffOtpCode||otp!==staffOtpCode)return toast(t("otpWrong"),"err");
-  const nextStaff=[...staff,{contact,role:sRole,permissions:["add_customer","add_debt","collect_debt"]}];
-  try{
-    await setDoc(doc(db,"shops",shopId),{staff:nextStaff},{merge:true});
-    shop={...shop,staff:nextStaff};
-    staffOtpCode=null;
-    $("sContact").value="";
-    $("sOtpInput").value="";
-    renderStaffList();
-    toast(t("staffAdded"));
-  }catch(x){toast(errMsg(x),"err")}
-};
-
 function removeStaffSheet(idx){
-  if(role!=="owner")return;
+  if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
   const staff=Array.isArray(shop.staff)?shop.staff:[];
   const member=staff[idx];
   if(!member)return;
-  openSheet(`<h3 class="debt">${esc(t("rmStaffTitle"))}</h3><p>${esc(t("rmStaffWarn",{name:member.contact}))}</p><form id="rmStaffF"><label>${esc(t("pass"))}<input id="rmStaffP" type="password" required></label><button class="btn danger">${esc(t("removeBtn"))}</button><button type="button" class="btn ghost" data-close>${esc(t("cancelBtn"))}</button></form>`);
+  const mLabel=(member.name||member.contact)||"";
+  openSheet(`<h3 class="debt">${esc(t("rmStaffTitle"))}</h3><p>${esc(t("rmStaffWarn",{name:mLabel}))}</p><form id="rmStaffF"><label>${esc(t("pass"))}<input id="rmStaffP" type="password" required></label><button class="btn danger">${esc(t("removeBtn"))}</button><button type="button" class="btn ghost" data-close>${esc(t("cancelBtn"))}</button></form>`);
   $("rmStaffF").onsubmit=async e=>{
     e.preventDefault();
+    const btn=e.target.querySelector("button.danger");
+    btn.disabled=true;
     try{
       const em=(auth.currentUser&&auth.currentUser.email)||(shop&&shop.email)||"";
       await reauthenticateWithCredential(auth.currentUser,EmailAuthProvider.credential(em,$("rmStaffP").value));
-      const nextStaff=staff.filter((_,i)=>i!==idx);
-      await setDoc(doc(db,"shops",shopId),{staff:nextStaff},{merge:true});
-      shop={...shop,staff:nextStaff};
+      const token=await auth.currentUser.getIdToken();
+      const resp=await fetch(INVITE_STAFF_API,{
+        method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+        body:JSON.stringify({action:"remove",contact:member.contact,staffUid:member.uid||""})
+      });
+      const data=await resp.json().catch(()=>({}));
+      if(!resp.ok||!data.ok)throw new Error(data.error||"تعذر إزالة العضو");
+      shop={...shop,staff:data.staff||staff.filter((_,i)=>i!==idx)};
       closeSheet();
       renderStaffList();
       toast(t("staffRemoved"));
-    }catch(x){toast("كلمة المرور غير صحيحة","err")}
+    }catch(x){
+      toast(errMsg(x),"err");
+      btn.disabled=false;
+    }
   };
 }
 
@@ -809,6 +834,7 @@ function themeSheet(){
     <button class="btn ghost" data-close>${esc(t("closeBtn"))}</button>`);
 }
 function subSheet(){
+  if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
   const payHtml=PAY.map(p=>`<div class="row"><span>${esc(p[0])}</span><b dir="ltr">${esc(p[1])}</b></div>`).join("");
   openSheet(`<h3>${esc(t("subTitle"))}</h3>
     <div class="row"><span>${esc(t("subFreeRow"))}</span><b>${esc(t("subFreeVal"))}</b></div>
@@ -821,7 +847,7 @@ function subSheet(){
 }
 
 function delShopWarningSheet(){
-  if(role!=="owner")return;
+  if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
   const sName=(shop&&shop.shopName)||"";
   openSheet(`<h3 class="debt">${esc(t("delShopWarnTitle"))}</h3>
     <div class="warn-box">${esc(t("delShopWarnBody",{shop:sName}))}</div>
@@ -830,7 +856,7 @@ function delShopWarningSheet(){
 }
 
 function delShopOtpSheet(){
-  if(role!=="owner")return;
+  if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
   if(!pendingOtp)pendingOtp=String(Math.floor(100000+Math.random()*900000));
   const waNum=normPhone(((shop&&shop.phones&&shop.phones[0])||(shop&&shop.ownerWhatsapp))||ADMIN_WA)||ADMIN_WA;
   const mailAddr=(shop&&shop.email)||(auth.currentUser&&auth.currentUser.email)||"";
@@ -860,7 +886,7 @@ function delShopOtpSheet(){
   }
   $("delShopForm").onsubmit=async e=>{
     e.preventDefault();
-    if(role!=="owner")return;
+    if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
     const entered=($("otpInput").value||"").trim();
     if(!pendingOtp||entered!==pendingOtp)return toast(t("otpWrong"),"err");
     const btn=e.target.querySelector("button[type=submit]");
@@ -906,10 +932,11 @@ $("list").onclick=e=>{const b=e.target.closest(".cust");if(b)openDetail(b.datase
 $("addForm").onsubmit=async e=>{
   e.preventDefault();
   const name=$("aName").value.trim(),phone=$("aPhone").value.trim(),d0=Number($("aDebt").value||0),lim=Number($("aLimit").value||0);
+  const actorName=(userProfile&&userProfile.name)||(userProfile&&userProfile.contact)||(shop&&shop.ownerName)||"";
   try{
     const ref=doc(collection(db,"shops",shopId,"customers")),b=writeBatch(db);
-    b.set(ref,{name,phone,balance:d0,totalDebt:d0,totalPaid:0,creditLimit:lim,createdAt:serverTimestamp()});
-    if(d0>0)b.set(doc(collection(db,"shops",shopId,"transactions")),{customerId:ref.id,customerName:name,type:"debt",amount:d0,note:"دين افتتاحي",byRole:role,createdAtIso:new Date().toISOString(),createdAt:serverTimestamp()});
+    b.set(ref,{name,phone,balance:d0,totalDebt:d0,totalPaid:0,creditLimit:lim,createdByUid:auth.currentUser.uid,createdByRole:role,createdAt:serverTimestamp()});
+    if(d0>0)b.set(doc(collection(db,"shops",shopId,"transactions")),{customerId:ref.id,customerName:name,type:"debt",amount:d0,note:"دين افتتاحي",byRole:role,byUid:auth.currentUser.uid,byName:actorName,createdAtIso:new Date().toISOString(),createdAt:serverTimestamp()});
     await b.commit();e.target.reset();toast("تمت إضافة الزبون");
     await loadCustomers();openDetail(ref.id);
   }catch(x){toast(errMsg(x),"err")}
@@ -926,7 +953,10 @@ async function openDetail(id){
     const s=await getDocs(query(collection(db,"shops",shopId,"transactions"),where("customerId","==",id)));
     const days=(I18N[lang]||I18N.ar).days;
     const tr=s.docs.map(d=>{const x=d.data();return {...x,d:txDate(x)}}).sort((a,b)=>b.d-a.d);
-    $("tx").innerHTML=tr.length?tr.map(x=>`<div class="txi"><div><b class="${x.type==="debt"?"debt":"ok"}">${esc(x.type==="debt"?t("debtWord"):t("payWord"))} ${fmt(x.amount)} ${esc(t("iqd"))}</b><div>${esc(x.note||"-")}</div></div><time>${days[x.d.getDay()]}<br>${x.d.getFullYear()}/${pad(x.d.getMonth()+1)}/${pad(x.d.getDate())}<br>${pad(x.d.getHours())}:${pad(x.d.getMinutes())}</time></div>`).join(""):'<p class="empty">'+esc(t("emptyTx"))+'</p>';
+    $("tx").innerHTML=tr.length?tr.map(x=>{
+      const byInfo=x.byRole&&x.byRole!=="owner"?`<small class="mute" style="display:block">${esc(t("byLabel"))}: ${esc(roleLabel(x.byRole))}${x.byName?" "+esc(x.byName):""}</small>`:"";
+      return `<div class="txi"><div><b class="${x.type==="debt"?"debt":"ok"}">${esc(x.type==="debt"?t("debtWord"):t("payWord"))} ${fmt(x.amount)} ${esc(t("iqd"))}</b><div>${esc(x.note||"-")}</div>${byInfo}</div><time>${days[x.d.getDay()]}<br>${x.d.getFullYear()}/${pad(x.d.getMonth()+1)}/${pad(x.d.getDate())}<br>${pad(x.d.getHours())}:${pad(x.d.getMinutes())}</time></div>`;
+    }).join(""):'<p class="empty">'+esc(t("emptyTx"))+'</p>';
   }catch(x){$("tx").innerHTML='<p class="empty">'+esc(t("errTx"))+'</p>'}
 }
 
@@ -946,12 +976,13 @@ function txSheet(type){
   $("txF").onsubmit=async e=>{
     e.preventDefault();
     const amt=Number($("txA").value),note=$("txN").value.trim(),bal=+c.balance||0,lim=+c.creditLimit||0;
+    const actorName=(userProfile&&userProfile.name)||(userProfile&&userProfile.contact)||(shop&&shop.ownerName)||"";
     if(!(amt>0))return;
     if(type==="pay"&&amt>bal)return toast("مبلغ التسديد أكبر من المتبقي ("+fmt(bal)+")","err");
     try{
       const b=writeBatch(db);
       b.update(doc(db,"shops",shopId,"customers",c.id),{balance:increment(type==="debt"?amt:-amt),totalDebt:increment(type==="debt"?amt:0),totalPaid:increment(type==="pay"?amt:0)});
-      b.set(doc(collection(db,"shops",shopId,"transactions")),{customerId:c.id,customerName:c.name,type,amount:amt,note,byRole:role,createdAtIso:new Date().toISOString(),createdAt:serverTimestamp()});
+      b.set(doc(collection(db,"shops",shopId,"transactions")),{customerId:c.id,customerName:c.name,type,amount:amt,note,byRole:role,byUid:auth.currentUser.uid,byName:actorName,createdAtIso:new Date().toISOString(),createdAt:serverTimestamp()});
       await b.commit();
       const upd={...c,balance:bal+(type==="debt"?amt:-amt),totalDebt:(+(c.totalDebt??bal)||0)+(type==="debt"?amt:0),totalPaid:(+c.totalPaid||0)+(type==="pay"?amt:0)};
       closeSheet();await loadCustomers();await openDetail(c.id);
@@ -961,7 +992,7 @@ function txSheet(type){
   };
 }
 function delSheet(){
-  if(role!=="owner")return;
+  if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
   const c=cust();if(!c)return;
   openSheet(`<h3 class="debt">${esc(t("delTitle"))}</h3><p>${esc(t("delWarn",{name:c.name}))}</p><form id="dF"><label>${esc(t("pass"))}<input id="dP" type="password" required></label><button class="btn danger">${esc(t("delFinalBtn"))}</button><button type="button" class="btn ghost" data-close>${esc(t("backBtn"))}</button></form>`);
   $("dF").onsubmit=async e=>{
@@ -995,6 +1026,7 @@ document.addEventListener("click",async e=>{
   else if(k==="out")await signOut(auth);
   else if(k==="fb")window.open("https://wa.me/"+ADMIN_WA+"?text="+encodeURIComponent(`السلام عليكم، ملاحظتي على دفتر الديون:\n- المحل: ${shop.shopName}\n- الرقم المرجعي: ${shop.serialId||"-"}\n- ملاحظتي: `),"_blank");
   else if(k==="renew"){
+    if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
     try{await addDoc(collection(db,"subscription_requests"),{shopId,serialId:shop.serialId||"",shopName:shop.shopName,ownerName:shop.ownerName||"",ownerWhatsapp:shop.ownerWhatsapp||"",requestedAt:serverTimestamp()})}catch(x){}
     window.open("https://wa.me/"+ADMIN_WA+"?text="+encodeURIComponent(`السلام عليكم، أطلب تفعيل أو تجديد الاشتراك:\n- المحل: ${shop.shopName}\n- الرقم المرجعي: ${shop.serialId||"-"}\n- هاتف المحل: +${shop.ownerWhatsapp||""}`),"_blank");
   }
