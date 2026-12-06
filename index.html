@@ -475,7 +475,7 @@ const I18N={
     addStaffBtn:"زیادکردنی ئەندام",
     maxStaffMsg:"زۆرترین ژمارەی ئەندام ٤ کەسە",staffAdded:"ئەندام زیاد کرا و هەژمارەکەی چالاک کرا",staffRemoved:"ئەندام لابرا",removeBtn:"لابردن",
     rmStaffTitle:"لابردنی ئەندام لە ستاف",
-    rmStaffWarn:"وشەی نهێنی بنووسە بۆ دڵنیاکردنەوەی لابردنی ({name}).",
+    rmStaffWarn:"وشەی نهێنی بنووسە بۆ دڵنیاکردنەوەی لابردنی ({name}) لە ستاف.",
     ownerOnlyErr:"ئەم کردارە تەنها بۆ خاوەن هەژمارە",
     byLabel:"لەلایەن",
     days:["یەکشەممە","دووشەممە","سێشەممە","چوارشەممە","پێنجشەممە","هەینی","شەممە"]
@@ -648,7 +648,7 @@ function applyLang(){
   if(view==="detail"&&curId)openDetail(curId);
 }
 
-function toast(m,tp="ok"){const e=$("toast");e.textContent=m;e.className="toast "+tp;clearTimeout(toastT);toastT=setTimeout(()=>e.className="toast hidden",2300)}
+function toast(m,tp="ok"){const e=$("toast");e.textContent=m;e.className="toast "+tp;clearTimeout(toastT);toastT=setTimeout(()=>e.className="toast hidden",2600)}
 function errMsg(e){const c=(e&&e.code)||"";const m={"auth/email-already-in-use":"هذا الرقم أو البريد مسجل مسبقاً","auth/invalid-credential":"بيانات الدخول غير صحيحة","auth/user-not-found":"بيانات الدخول غير صحيحة","auth/wrong-password":"بيانات الدخول غير صحيحة","auth/weak-password":"الرمز أو كلمة المرور قصيرة (6 أحرف على الأقل)","auth/network-request-failed":"لا يوجد اتصال بالإنترنت","permission-denied":"لا تملك صلاحية تنفيذ هذه العملية"};return m[c]||(e&&e.message)||"حدث خطأ ("+(c||"غير معروف")+")"}
 function normPhone(raw){let d=(raw||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);if(d.startsWith("07")&&d.length===11)d="964"+d.slice(1);else if(d.startsWith("7")&&d.length===10)d="964"+d;return d}
 function authEmail(id){id=(id||"").trim();if(id.includes("@"))return id.toLowerCase();const d=normPhone(id);return d.length>=12?d+"@phone.daftar.local":""}
@@ -657,7 +657,7 @@ function txDate(x){return toDate(x.createdAt)||toDate(x.createdAtIso)||new Date(
 const cust=()=>customers.find(c=>c.id===curId);
 
 async function sendRealEmailOtp(email,code,purpose){
-  if(!email||!SEND_OTP_API)return false;
+  if(!email||!SEND_OTP_API)return {ok:false,error:"رابط الخادم غير مضبوط"};
   try{
     const resp=await fetch(SEND_OTP_API,{
       method:"POST",
@@ -665,9 +665,10 @@ async function sendRealEmailOtp(email,code,purpose){
       body:JSON.stringify({email,code,purpose})
     });
     const data=await resp.json().catch(()=>({}));
-    return !!(resp.ok&&data.ok);
+    if(resp.ok&&data.ok)return {ok:true};
+    return {ok:false,error:data.error||"تعذر إرسال رمز التحقق من خادم التطبيق"};
   }catch(_){
-    return false;
+    return {ok:false,error:"تعذر الاتصال بخادم التطبيق"};
   }
 }
 
@@ -919,21 +920,30 @@ otpInputs.forEach((inp,idx)=>{
 });
 $("cancelOtpScreenBtn").onclick=closeVerifyOtpBox;
 
+$("rMail").oninput=()=>{
+  regOtpCode=null;
+  regOtpVerified=false;
+  closeVerifyOtpBox();
+};
+
 $("regOtpMailBtn").onclick=async()=>{
   const phone=normPhone($("rPhone").value);
   const mail=$("rMail").value.trim().toLowerCase();
   if(phone.length<12||!mail.includes("@"))return toast("أدخل رقم الهاتف والبريد الإلكتروني معاً أولاً","err");
+  const btn=$("regOtpMailBtn");
+  btn.disabled=true;
   regOtpCode=String(Math.floor(100000+Math.random()*900000));
   regOtpVerified=false;
   clearOtpSlots();
-  const sent=await sendRealEmailOtp(mail,regOtpCode,"registration");
-  if(sent){
+  const res=await sendRealEmailOtp(mail,regOtpCode,"registration");
+  btn.disabled=false;
+  if(res.ok){
     $("verifyOtpBox").classList.remove("hidden");
     otpInputs[0].focus();
     toast(t("otpSentMail"));
   }else{
     regOtpCode=null;
-    toast("تعذر إرسال رمز التحقق من خادم التطبيق، حاول مرة أخرى","err");
+    toast(res.error,"err");
   }
 };
 
@@ -941,12 +951,13 @@ $("regForm").onsubmit=async e=>{
   e.preventDefault();
   const phone=normPhone($("rPhone").value),mail=$("rMail").value.trim().toLowerCase(),activityType=$("rShop").value.trim();
   if(phone.length<12||!mail.includes("@"))return toast("يجب إدخال رقم الهاتف والبريد الإلكتروني معاً","err");
-  if(regOtpCode&&!regOtpVerified)return toast(t("otpWrong"),"err");
-  const btn=e.target.querySelector("button");btn.disabled=true;busy=true;
+  if(!regOtpVerified)return toast("يجب طلب رمز التحقق وتأكيده عبر البريد الإلكتروني أولاً","err");
+  const btn=e.target.querySelector("button[type=submit]")||e.target.querySelector("button.primary");
+  btn.disabled=true;busy=true;
   try{
     const cred=await createUserWithEmailAndPassword(auth,mail,$("rPass").value);
     const uid=cred.user.uid,name=$("rOwner").value.trim();
-    await setDoc(doc(db,"shops",uid),{shopId:uid,serialId:"DF-"+Math.floor(1000+Math.random()*9000),shopName:activityType,activityType,ownerName:name,ownerWhatsapp:phone,phones:[phone],email:mail,authProvider:"email_phone",contactVerified:regOtpVerified,staff:[],subscriptionStatus:"trial",subscriptionExpiresAt:new Date(Date.now()+2592e6).toISOString(),termsAccepted:true,createdAt:serverTimestamp()});
+    await setDoc(doc(db,"shops",uid),{shopId:uid,serialId:"DF-"+Math.floor(1000+Math.random()*9000),shopName:activityType,activityType,ownerName:name,ownerWhatsapp:phone,phones:[phone],email:mail,authProvider:"email_phone",contactVerified:true,staff:[],subscriptionStatus:"trial",subscriptionExpiresAt:new Date(Date.now()+2592e6).toISOString(),termsAccepted:true,createdAt:serverTimestamp()});
     await setDoc(doc(db,"users",uid),{uid,shopId:uid,role:"owner",name,phone,email:mail});
     regOtpCode=null;regOtpVerified=false;
     busy=false;await enter(cred.user);toast("تم إنشاء الحساب");
@@ -1231,11 +1242,11 @@ function delShopOtpSheet(){
 
   if($("sendOtpMailBtn")){
     $("sendOtpMailBtn").onclick=async()=>{
-      const sent=await sendRealEmailOtp(mailAddr,pendingOtp,"delete_shop");
-      if(sent){
+      const res=await sendRealEmailOtp(mailAddr,pendingOtp,"delete_shop");
+      if(res.ok){
         toast(t("otpSentMail"));
       }else{
-        toast("تعذر إرسال رمز التحقق من خادم التطبيق، حاول مرة أخرى","err");
+        toast(res.error,"err");
       }
     };
   }
