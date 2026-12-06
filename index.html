@@ -773,20 +773,25 @@ async function enter(user){
     shopId=userProfile.shopId||userProfile.shop_id||userProfile.ownerId||shopId;
     role=normRole(userProfile.role||userProfile.staffRole||"owner");
   }
-  let s=await getDoc(doc(db,"shops",shopId));
-  if(!s.exists()||!u.exists()||shopId!==user.uid){
-    const allShops=await getDocs(collection(db,"shops"));
-    for(const sd of allShops.docs){
-      const d=sd.data();
-      const list=Array.isArray(d.staff)?d.staff:[];
-      const hit=matchStaffMember(list,user);
-      if(hit){
-        shopId=d.shopId||sd.id;
-        role=normRole(hit.role||"assistant");
-        userProfile={uid:user.uid,shopId,role,name:hit.name||"",contact:hit.contact||"",email:(user.email||"").toLowerCase()};
-        s=sd;
-        await setDoc(doc(db,"users",user.uid),userProfile,{merge:true}).catch(()=>{});
-        break;
+  let s=null;
+  if(u.exists()&&shopId){
+    s=await getDoc(doc(db,"shops",shopId));
+  }else{
+    s=await getDoc(doc(db,"shops",user.uid));
+    if(!s.exists()){
+      const allShops=await getDocs(collection(db,"shops"));
+      for(const sd of allShops.docs){
+        const d=sd.data();
+        const list=Array.isArray(d.staff)?d.staff:[];
+        const hit=matchStaffMember(list,user);
+        if(hit){
+          shopId=d.shopId||sd.id;
+          role=normRole(hit.role||"assistant");
+          userProfile={uid:user.uid,shopId,role,name:hit.name||"",contact:hit.contact||"",email:(user.email||"").toLowerCase()};
+          s=sd;
+          await setDoc(doc(db,"users",user.uid),userProfile,{merge:true}).catch(()=>{});
+          break;
+        }
       }
     }
   }
