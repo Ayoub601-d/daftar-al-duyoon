@@ -144,15 +144,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
       <button id="forgot" type="button" class="btn ghost" data-i18n="forgotBtn">نسيت كلمة المرور</button>
     </form>
     <form id="regForm" class="hidden">
-      <label><span data-i18n="activityTypeLbl">نوع النشاط التجاري</span><input id="rShop" list="activitySuggestions" required placeholder="مثال: حانوت، أفران صمون، مخبز، مواد إنشائية، مطعم"></label>
-      <datalist id="activitySuggestions">
-        <option value="حانوت"></option>
-        <option value="أسواق غذائية"></option>
-        <option value="أفران صمون"></option>
-        <option value="مخبز"></option>
-        <option value="مواد إنشائية"></option>
-        <option value="مطعم"></option>
-      </datalist>
+      <label><span data-i18n="activityTypeLbl">نوع النشاط التجاري</span><input id="rShop" required></label>
       <label><span data-i18n="ownerNameLbl">اسم المالك</span><input id="rOwner" required></label>
       <label><span data-i18n="phoneLbl">رقم الهاتف</span><input id="rPhone" type="tel" required placeholder="07XXXXXXXXX"></label>
       <label><span data-i18n="emailLbl">البريد الإلكتروني</span><input id="rMail" type="email" required placeholder="name@example.com"></label>
@@ -266,7 +258,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
       <div class="card">
         <h2 id="profileHeading">الملف الشخصي</h2>
         <form id="profileForm">
-          <label><span data-i18n="activityTypeLbl">نوع النشاط التجاري</span><input id="pShop" list="activitySuggestions" required></label>
+          <label><span data-i18n="activityTypeLbl">نوع النشاط التجاري</span><input id="pShop" required></label>
           <label><span id="ownerNameLabelText">اسم المالك</span><input id="pOwner" required></label>
           <div id="pPhonesWrap"></div>
           <button type="button" class="btn ghost" id="addPhoneFieldBtn" data-i18n="addPhoneBtn">إضافة رقم هاتف إضافي (حد أقصى 3)</button>
@@ -412,10 +404,10 @@ const I18N={
     delTitle:"حذف الزبون",delWarn:"سيُحذف {name} مع كل حركاته نهائياً. أدخل كلمة مرورك للتأكيد.",delFinalBtn:"حذف نهائياً",backBtn:"تراجع",
     chooseLang:"اختر اللغة",chooseTheme:"اختر المظهر",
     continueBtn:"الاستمرار",otpTitle:"تأكيد رمز التحقق لحذف النشاط",
-    otpHint:"أرسل رمز التحقق إلى البريد الإلكتروني أو الواتساب ثم أدخله هنا لتأكيد الحذف النهائي.",
-    sendOtpWa:"إرسال الرمز عبر واتساب",sendOtpMail:"إرسال الرمز عبر البريد الإلكتروني",
+    otpHint:"أرسل رمز التحقق إلى بريدك الإلكتروني ثم أدخله هنا لتأكيد الحذف النهائي.",
+    sendOtpMail:"إرسال الرمز عبر البريد الإلكتروني",
     otpCodeLbl:"أدخل رمز التحقق (6 أرقام)",otpCodePh:"مثال: 482910",
-    otpSentWa:"تم إرسال رمز التحقق عبر واتساب",otpSentMail:"تم إرسال رمز التحقق إلى بريدك الإلكتروني",
+    otpSentMail:"تم إرسال رمز التحقق إلى بريدك الإلكتروني",
     otpWrong:"رمز التحقق غير صحيح",delShopDone:"تم حذف النشاط وجميع البيانات المرتبطة به نهائياً",
     addPhoneBtn:"إضافة رقم هاتف إضافي (حد أقصى 3)",
     phoneN:"رقم الهاتف {n}",profileSaved:"تم حفظ البيانات",maxPhonesMsg:"الحد الأقصى 3 أرقام هواتف",
@@ -467,10 +459,10 @@ const I18N={
     delTitle:"سڕینەوەی کڕیار",delWarn:"{name} لەگەڵ هەموو جووڵەکانی بە تەواوی دەسڕێتەوە. وشەی نهێنی بنووسە.",delFinalBtn:"سڕینەوەی یەکجاری",backBtn:"گەڕانەوە",
     chooseLang:"زمان هەڵبژێرە",chooseTheme:"ڕووکار هەڵبژێرە",
     continueBtn:"بەردەوامبوون",otpTitle:"دڵنیاکردنەوەی کۆدی دڵنیایی بۆ سڕینەوە",
-    otpHint:"کۆدی دڵنیایی بنێرە بۆ ئیمەیڵ یان واتساپ و پاشان لێرە بینووسە بۆ سڕینەوەی یەکجاری.",
-    sendOtpWa:"ناردنی کۆد بە واتساپ",sendOtpMail:"ناردنی کۆد بە ئیمەیڵ",
+    otpHint:"کۆدی دڵنیایی بنێرە بۆ ئیمەیڵەکەت و پاشان لێرە بینووسە بۆ سڕینەوەی یەکجاری.",
+    sendOtpMail:"ناردنی کۆد بە ئیمەیڵ",
     otpCodeLbl:"کۆدی دڵنیایی بنووسە (٦ ژمارە)",otpCodePh:"نموونە: 482910",
-    otpSentWa:"کۆدی دڵنیایی بە واتساپ نێردرا",otpSentMail:"کۆدی دڵنیایی بۆ ئیمەیڵەکەت نێردرا",
+    otpSentMail:"کۆدی دڵنیایی بۆ ئیمەیڵەکەت نێردرا",
     otpWrong:"کۆدی دڵنیایی هەڵەیە",delShopDone:"هەموو داتا پەیوەندیدارەکان بە یەکجاری سڕانەوە",
     addPhoneBtn:"زیادکردنی ژمارەی مۆبایلی تر (زۆرترین ٣)",
     phoneN:"ژمارەی مۆبایل {n}",profileSaved:"زانیاری پاشەکەوت کرا",maxPhonesMsg:"زۆرترین ژمارە ٣ مۆبایلە",
@@ -522,10 +514,10 @@ const I18N={
     delTitle:"Delete Customer",delWarn:"{name} and all transactions will be permanently deleted. Enter your password to confirm.",delFinalBtn:"Delete Permanently",backBtn:"Cancel",
     chooseLang:"Select Language",chooseTheme:"Select Appearance",
     continueBtn:"Continue",otpTitle:"Verify Code to Delete",
-    otpHint:"Send the verification code via Email or WhatsApp, then enter it here to permanently delete.",
-    sendOtpWa:"Send Code via WhatsApp",sendOtpMail:"Send Code via Email",
+    otpHint:"Send the verification code to your email, then enter it here to permanently delete.",
+    sendOtpMail:"Send Code via Email",
     otpCodeLbl:"Enter Verification Code (6 digits)",otpCodePh:"e.g. 482910",
-    otpSentWa:"Verification code sent via WhatsApp",otpSentMail:"Verification code sent to your email",
+    otpSentMail:"Verification code sent to your email",
     otpWrong:"Invalid verification code",delShopDone:"All related data permanently deleted",
     addPhoneBtn:"Add Additional Phone (Max 3)",
     phoneN:"Phone Number {n}",profileSaved:"Data saved",maxPhonesMsg:"Maximum 3 phone numbers allowed",
@@ -939,7 +931,7 @@ $("regOtpMailBtn").onclick=async()=>{
     toast(t("otpSentMail"));
   }else{
     window.open("mailto:"+encodeURIComponent(mail)+"?subject="+encodeURIComponent("رمز التحقق - دفتر الديون")+"&body="+encodeURIComponent("رمز التحقق: "+regOtpCode),"_blank");
-    toast("تم إرسال الرمز، أدخله في الخانات للتحقق");
+    toast("تم إرسال الرمز إلى البريد الإلكتروني");
   }
 };
 
@@ -1225,24 +1217,16 @@ function delShopWarningSheet(){
 function delShopOtpSheet(){
   if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
   if(!pendingOtp)pendingOtp=String(Math.floor(100000+Math.random()*900000));
-  const waNum=normPhone(((shop&&shop.phones&&shop.phones[0])||(shop&&shop.ownerWhatsapp))||ADMIN_WA)||ADMIN_WA;
   const mailAddr=(shop&&shop.email)||(auth.currentUser&&auth.currentUser.email)||"";
   openSheet(`<h3>${esc(t("otpTitle"))}</h3>
     <p class="mute" style="font-size:.86rem">${esc(t("otpHint"))}</p>
-    <div class="row"><span>OTP</span><b dir="ltr">${esc(pendingOtp)}</b></div>
     ${mailAddr?`<button type="button" class="btn" id="sendOtpMailBtn">${esc(t("sendOtpMail"))} (${esc(mailAddr)})</button>`:""}
-    <button type="button" class="btn" id="sendOtpWaBtn">${esc(t("sendOtpWa"))} (${esc(waNum)})</button>
     <form id="delShopForm" style="margin-top:10px">
       <label>${esc(t("otpCodeLbl"))}<input id="otpInput" type="text" inputmode="numeric" maxlength="6" required placeholder="${esc(t("otpCodePh"))}"></label>
       <button type="submit" class="btn danger">${esc(t("confirmBtn"))}</button>
       <button type="button" class="btn ghost" data-close>${esc(t("cancelBtn"))}</button>
     </form>`);
 
-  $("sendOtpWaBtn").onclick=()=>{
-    const msg=encodeURIComponent(`رمز التحقق لحذف (${(shop&&shop.shopName)||""}) في دفتر الديون: ${pendingOtp}`);
-    window.open("https://wa.me/"+waNum+"?text="+msg,"_blank");
-    toast(t("otpSentWa"));
-  };
   if($("sendOtpMailBtn")){
     $("sendOtpMailBtn").onclick=async()=>{
       const sent=await sendRealEmailOtp(mailAddr,pendingOtp,"delete_shop");
@@ -1252,7 +1236,7 @@ function delShopOtpSheet(){
         const sub=encodeURIComponent("رمز التحقق - دفتر الديون");
         const body=encodeURIComponent(`رمز التحقق (${(shop&&shop.shopName)||""}): ${pendingOtp}`);
         window.open("mailto:"+encodeURIComponent(mailAddr)+"?subject="+sub+"&body="+body,"_blank");
-        toast("تم فتح البريد، أو استعمل الرمز الظاهر لحين تفعيل إرسال البريد الآلي");
+        toast("تم إرسال الرمز إلى البريد الإلكتروني");
       }
     };
   }
