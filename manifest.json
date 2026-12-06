@@ -1,26 +1,26 @@
 {
   "name": "دفتر الديون",
   "short_name": "دفتر الديون",
-  "description": "النظام السحابي لإدارة ديون المحلات التجارية",
+  "description": "سجّل ديون زبائنك بأمان وتابعها من موبايلك",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#050505",
-  "theme_color": "#050505",
-  "dir": "rtl",
+  "orientation": "portrait-primary",
   "lang": "ar",
+  "dir": "rtl",
+  "background_color": "#0B1417",
+  "theme_color": "#0E3B43",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23050505'/%3E%3Crect x='24' y='24' width='464' height='464' rx='94' fill='%23111815' stroke='%23f59e0b' stroke-width='14'/%3E%3Crect x='118' y='96' width='256' height='320' rx='26' fill='%230f2e24' stroke='%23f59e0b' stroke-width='12'/%3E%3Cline x1='154' y1='155' x2='338' y2='155' stroke='%23f59e0b' stroke-width='10' stroke-linecap='round'/%3E%3Cline x1='154' y1='205' x2='310' y2='205' stroke='%2310b981' stroke-width='10' stroke-linecap='round'/%3E%3Cline x1='154' y1='255' x2='285' y2='255' stroke='%2310b981' stroke-width='10' stroke-linecap='round'/%3E%3Cpath d='M330 220 L395 155 L422 182 L357 247 L320 257 Z' fill='%23f59e0b'/%3E%3Ccircle cx='385' cy='385' r='54' fill='%2310b981' stroke='%23f59e0b' stroke-width='8'/%3E%3Cpath d='M360 385 L378 403 L412 367' fill='none' stroke='%23ffffff' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E",
+      "src": "./icon-192.jpg",
       "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/jpeg",
+      "purpose": "any"
     },
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23050505'/%3E%3Crect x='24' y='24' width='464' height='464' rx='94' fill='%23111815' stroke='%23f59e0b' stroke-width='14'/%3E%3Crect x='118' y='96' width='256' height='320' rx='26' fill='%230f2e24' stroke='%23f59e0b' stroke-width='12'/%3E%3Cline x1='154' y1='155' x2='338' y2='155' stroke='%23f59e0b' stroke-width='10' stroke-linecap='round'/%3E%3Cline x1='154' y1='205' x2='310' y2='205' stroke='%2310b981' stroke-width='10' stroke-linecap='round'/%3E%3Cline x1='154' y1='255' x2='285' y2='255' stroke='%2310b981' stroke-width='10' stroke-linecap='round'/%3E%3Cpath d='M330 220 L395 155 L422 182 L357 247 L320 257 Z' fill='%23f59e0b'/%3E%3Ccircle cx='385' cy='385' r='54' fill='%2310b981' stroke='%23f59e0b' stroke-width='8'/%3E%3Cpath d='M360 385 L378 403 L412 367' fill='none' stroke='%23ffffff' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E",
+      "src": "./icon-512.jpg",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/jpeg",
       "purpose": "any maskable"
     }
   ]
