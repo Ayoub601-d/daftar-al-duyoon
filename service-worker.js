@@ -1,4 +1,4 @@
-const CACHE_NAME = "daftar-al-duyoon-v5";
+const CACHE_NAME = "daftar-al-duyoon-v6";
 const ASSETS = [
   "./",
   "./index.html",
