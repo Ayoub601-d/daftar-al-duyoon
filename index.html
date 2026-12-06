@@ -128,7 +128,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
   </div>
 
   <div class="card">
-    <div class="seg"><button id="tL" class="on" type="button" data-i18n="loginTab">تسجيل الدخول</button><button id="tR" type="button" data-i18n="regTab">فتح حساب محل</button></div>
+    <div class="seg"><button id="tL" class="on" type="button" data-i18n="loginTab">تسجيل الدخول</button><button id="tR" type="button" data-i18n="regTab">فتح حساب نشاط</button></div>
     <form id="loginForm">
       <label><span data-i18n="loginId">رقم الهاتف أو البريد الإلكتروني</span><input id="lid" required autocomplete="username" placeholder="07XXXXXXXXX"></label>
       <label>
@@ -142,7 +142,15 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
       <button id="forgot" type="button" class="btn ghost" data-i18n="forgotBtn">نسيت كلمة المرور</button>
     </form>
     <form id="regForm" class="hidden">
-      <label><span data-i18n="shopNameLbl">اسم المحل</span><input id="rShop" required></label>
+      <label><span data-i18n="activityTypeLbl">نوع النشاط التجاري</span><input id="rShop" list="activitySuggestions" required placeholder="مثال: حانوت، أفران صمون، مخبز، مواد إنشائية، مطعم"></label>
+      <datalist id="activitySuggestions">
+        <option value="حانوت"></option>
+        <option value="أسواق غذائية"></option>
+        <option value="أفران صمون"></option>
+        <option value="مخبز"></option>
+        <option value="مواد إنشائية"></option>
+        <option value="مطعم"></option>
+      </datalist>
       <label><span data-i18n="ownerNameLbl">اسم المالك</span><input id="rOwner" required></label>
       <label><span data-i18n="phoneLbl">رقم الهاتف</span><input id="rPhone" type="tel" required placeholder="07XXXXXXXXX"></label>
       <label><span data-i18n="emailLbl">البريد الإلكتروني</span><input id="rMail" type="email" required placeholder="name@example.com"></label>
@@ -166,7 +174,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
         </div>
       </div>
 
-      <p class="mute" style="font-size:.8rem" data-i18n="disclaimer">التطبيق يحفظ سجلات المحل فقط، وليس وسيطاً بين المحل والزبون ولا جهة تحصيل، ولا يتحمل مسؤولية عدم تسديد أي زبون.</p>
+      <p class="mute" style="font-size:.8rem" data-i18n="disclaimer">التطبيق يحفظ سجلات النشاط فقط، وليس وسيطاً بين النشاط والزبون ولا جهة تحصيل، ولا يتحمل مسؤولية عدم تسديد أي زبون.</p>
       <label style="display:flex;gap:8px;align-items:center"><input id="rTerms" type="checkbox" required style="width:auto;margin:0"> <span data-i18n="agreeTerms">أوافق على الشروط وإخلاء المسؤولية</span></label>
       <button class="btn primary" data-i18n="createAccBtn">إنشاء الحساب (30 يوماً مجاناً)</button>
     </form>
@@ -216,19 +224,19 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 
     <section id="v-profile" class="hidden owner-only">
       <div class="card">
-        <h2 data-i18n="profileTitle">الملف الشخصي للمحل</h2>
+        <h2 id="profileHeading">الملف الشخصي</h2>
         <form id="profileForm">
-          <label><span data-i18n="shopNameLbl">اسم المحل</span><input id="pShop" required></label>
-          <label><span data-i18n="ownerNameLbl">اسم صاحب المحل</span><input id="pOwner" required></label>
+          <label><span data-i18n="activityTypeLbl">نوع النشاط التجاري</span><input id="pShop" list="activitySuggestions" required></label>
+          <label><span id="ownerNameLabelText">اسم المالك</span><input id="pOwner" required></label>
           <div id="pPhonesWrap"></div>
           <button type="button" class="btn ghost" id="addPhoneFieldBtn" data-i18n="addPhoneBtn">إضافة رقم هاتف إضافي (حد أقصى 3)</button>
-          <button type="submit" class="btn primary" data-i18n="saveProfileBtn">حفظ بيانات المحل</button>
+          <button type="submit" class="btn primary" id="saveProfileBtnText">حفظ البيانات</button>
         </form>
       </div>
 
       <div class="card">
         <h3 data-i18n="staffTitle">فريق العمل والصلاحيات (حد أقصى 4)</h3>
-        <p class="mute" style="font-size:.82rem" data-i18n="staffPermHint">الصلاحية المسموحة: إضافة زبون جديد، إضافة دين، أو تحصيل دين فقط (بدون حذف زبون أو حذف المحل).</p>
+        <p class="mute" style="font-size:.82rem" data-i18n="staffPermHint">الصلاحية المسموحة: إضافة زبون جديد، إضافة دين، أو تحصيل دين فقط (بدون حذف زبون أو حذف النشاط).</p>
         <form id="staffForm">
           <label><span data-i18n="staffNameLbl">الاسم</span><input id="sName" required></label>
           <label><span data-i18n="staffContactLbl">الرقم أو البريد الإلكتروني</span><input id="sContact" required placeholder="07XXXXXXXXX / staff@mail.com"></label>
@@ -254,7 +262,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 
     <section id="v-more" class="hidden">
       <div class="card"><h2 data-i18n="settingsTitle">الإعدادات</h2>
-        <button class="btn owner-only" data-go="profile" data-i18n="profileTitle">الملف الشخصي للمحل</button>
+        <button class="btn owner-only" data-go="profile" id="goProfileBtnText">الملف الشخصي</button>
         <div class="row"><span data-i18n="langLbl">اللغة</span><button id="langBtn" class="btn sm" type="button" data-act="lang"></button></div>
         <div class="row"><span data-i18n="themeLbl">المظهر</span><button id="themeBtn" class="btn sm" type="button" data-act="theme"></button></div>
         <div class="row"><span data-i18n="bioLbl">القفل البيومتري (بصمة / Face ID)</span><button id="bioT" class="btn sm" type="button"></button></div>
@@ -262,7 +270,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
         <button class="btn primary owner-only" data-act="sub" data-i18n="subMenuBtn">الاشتراك وتفاصيل الباقات</button>
         <button class="btn" data-act="fb" data-i18n="fbBtn">أرسل ملاحظاتك وأفكارك</button>
         <button class="btn danger" data-act="out" data-i18n="outBtn">تسجيل الخروج</button>
-        <button class="btn ghost debt owner-only" data-act="delShop" data-i18n="delShopBtn">حذف المحل نهائياً</button>
+        <button class="btn ghost debt owner-only" data-act="delShop" id="delEntityBtnText">حذف نهائياً</button>
       </div>
     </section>
   </div>
@@ -308,6 +316,7 @@ const auth=getAuth(app),db=getFirestore(app);
 const ADMIN_WA="9647700040083";
 const DELETE_SHOP_API="https://daftar-webhook.vercel.app/api/delete-shop";
 const INVITE_STAFF_API="https://daftar-webhook.vercel.app/api/invite-staff";
+const SEND_OTP_API="https://daftar-webhook.vercel.app/api/send-otp";
 const PAY=[["زين كاش","+9647700040083"],["سوبر كي","7118455562"]];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -331,11 +340,11 @@ const I18N={
     installTitle:"ثبّت التطبيق على جهازك",installDesc:"وصول أسرع وتجربة كاملة مثل تطبيق الموبايل",
     installBtn:"تثبيت",installDoneMsg:"تم تثبيت التطبيق بنجاح",
     iosInstallHint:"في متصفح Safari: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»",
-    loginTab:"تسجيل الدخول",regTab:"فتح حساب محل",loginId:"رقم الهاتف أو البريد الإلكتروني",
+    loginTab:"تسجيل الدخول",regTab:"فتح حساب نشاط",loginId:"رقم الهاتف أو البريد الإلكتروني",
     pass:"رمز الدخول / كلمة المرور",loginBtn:"دخول",forgotBtn:"نسيت كلمة المرور",
-    shopNameLbl:"اسم المحل",ownerNameLbl:"اسم المالك",phoneLbl:"رقم الهاتف",emailLbl:"البريد الإلكتروني",
+    activityTypeLbl:"نوع النشاط التجاري",ownerNameLbl:"اسم المالك",phoneLbl:"رقم الهاتف",emailLbl:"البريد الإلكتروني",
     passMinLbl:"كلمة المرور (6 أحرف على الأقل)",
-    disclaimer:"التطبيق يحفظ سجلات المحل فقط، وليس وسيطاً بين المحل والزبون ولا جهة تحصيل، ولا يتحمل مسؤولية عدم تسديد أي زبون.",
+    disclaimer:"التطبيق يحفظ سجلات النشاط فقط، وليس وسيطاً بين النشاط والزبون ولا جهة تحصيل، ولا يتحمل مسؤولية عدم تسديد أي زبون.",
     agreeTerms:"أوافق على الشروط وإخلاء المسؤولية",createAccBtn:"إنشاء الحساب (30 يوماً مجاناً)",
     optAuthTitle:"مصادقة اختيارية للرقم أو البريد",sendRegOtpWa:"مصادقة عبر واتساب",sendRegOtpMail:"مصادقة عبر البريد",
     totalRemLbl:"المتبقي الكلي على الزبائن",iqd:"د.ع",totalDebtLbl:"إجمالي الديون",paidLbl:"المسدد",customersLbl:"الزبائن",
@@ -346,40 +355,37 @@ const I18N={
     themeAuto:"تلقائي",themeDark:"مظلم",themeLight:"نهاري",
     bioLbl:"القفل البيومتري (بصمة / Face ID)",bioNotSupp:"الجهاز أو المتصفح لا يدعم القفل البيومتري",
     bioOnMsg:"تم تفعيل القفل بالبصمة / Face ID",bioOffMsg:"تم إيقاف القفل البيومتري",bioFailMsg:"فشل التحقق البيومتري",
-    bioLockTitle:"التطبيق مقفل",bioLockDesc:"أكّد البصمة أو Face ID لفتح حساب المحل",bioUnlockBtn:"فتح بالبصمة / Face ID",
+    bioLockTitle:"التطبيق مقفل",bioLockDesc:"أكّد البصمة أو Face ID لفتح حساب النشاط",bioUnlockBtn:"فتح بالبصمة / Face ID",
     autoWaLbl:"فتح واتساب تلقائياً بعد كل دين أو تسديد",
-    subMenuBtn:"الاشتراك وتفاصيل الباقات",fbBtn:"أرسل ملاحظاتك وأفكارك",outBtn:"تسجيل الخروج",delShopBtn:"حذف المحل نهائياً",
+    subMenuBtn:"الاشتراك وتفاصيل الباقات",fbBtn:"أرسل ملاحظاتك وأفكارك",outBtn:"تسجيل الخروج",
     navHome:"الرئيسية",navList:"الزبائن",navMore:"المزيد",
     subTitle:"الاشتراك",subFreeRow:"التجربة المجانية",subFreeVal:"30 يوماً",
-    subFirstRow:"الشهر الأول بعد التجربة",subFirstVal:"5,000 د.ع",
-    subMonthRow:"الاشتراك الشهري",subMonthVal:"7,500 د.ع",
+    subMonthRow:"الاشتراك الشهري الثابت",subMonthVal:"5,000 د.ع",
     payMethodsTitle:"طرق الدفع",renewBtn:"إرسال طلب تفعيل أو تجديد",closeBtn:"إغلاق",
     onTxt:"مفعّل",offTxt:"متوقف",
     subExpired:"الاشتراك منتهٍ",subActive:"اشتراك نشط",subTrial:"فترة تجريبية",daysLeft:"متبقي {n} يوم",
     limitExceeded:"تجاوز الحد الائتماني",limitInfo:"الحد الائتماني {n} د.ع",limitOver:" (تم تجاوزه)",limitOpen:"الحد الائتماني مفتوح",
     emptyCust:"لا يوجد زبائن بعد. اضغط «زبون جديد» للبدء.",loading:"جاري التحميل...",emptyTx:"لا توجد حركات بعد.",errTx:"تعذر تحميل السجل",
-    debtWord:"دين",payWord:"تسديد",amountLbl:"المبلغ (د.ع)",noteLbl:"ملاحظة",notePh:"مثال: مواد غذائية",confirmBtn:"تأكيد",cancelBtn:"إلغاء",
+    debtWord:"دين",payWord:"تسديد",amountLbl:"المبلغ (د.ع)",noteLbl:"ملاحظة",notePh:"مثال: مواد غذائية / صمون / حانوت",confirmBtn:"تأكيد",cancelBtn:"إلغاء",
     delTitle:"حذف الزبون",delWarn:"سيُحذف {name} مع كل حركاته نهائياً. أدخل كلمة مرورك للتأكيد.",delFinalBtn:"حذف نهائياً",backBtn:"تراجع",
     chooseLang:"اختر اللغة",chooseTheme:"اختر المظهر",
-    delShopWarnTitle:"تحذير نهائي: حذف المحل بالكامل",
-    delShopWarnBody:"أنت على وشك حذف المحل ({shop}) وكل الزبائن والحركات وبيانات الحساب المرتبطة به من جميع قواعد البيانات. لا يمكن استرجاع البيانات بعد الحذف.",
-    continueBtn:"الاستمرار",otpTitle:"تأكيد رمز التحقق لحذف المحل",
-    otpHint:"أرسل رمز التحقق إلى الواتساب أو البريد الإلكتروني ثم أدخله هنا لتأكيد الحذف النهائي.",
+    continueBtn:"الاستمرار",otpTitle:"تأكيد رمز التحقق لحذف النشاط",
+    otpHint:"أرسل رمز التحقق إلى البريد الإلكتروني أو الواتساب ثم أدخله هنا لتأكيد الحذف النهائي.",
     sendOtpWa:"إرسال الرمز عبر واتساب",sendOtpMail:"إرسال الرمز عبر البريد الإلكتروني",
     otpCodeLbl:"أدخل رمز التحقق (6 أرقام)",otpCodePh:"مثال: 482910",
-    otpSentWa:"تم تجهيز إرسال الرمز عبر واتساب",otpSentMail:"تم تجهيز إرسال الرمز عبر البريد الإلكتروني",
-    otpWrong:"رمز التحقق غير صحيح",delShopConfirmBtn:"تأكيد وحذف المحل نهائياً",delShopDone:"تم حذف المحل وجميع البيانات المرتبطة به نهائياً",
-    profileTitle:"الملف الشخصي للمحل",addPhoneBtn:"إضافة رقم هاتف إضافي (حد أقصى 3)",saveProfileBtn:"حفظ بيانات المحل",
-    phoneN:"رقم الهاتف {n}",profileSaved:"تم حفظ بيانات المحل",maxPhonesMsg:"الحد الأقصى 3 أرقام هواتف",
+    otpSentWa:"تم إرسال رمز التحقق عبر واتساب",otpSentMail:"تم إرسال رمز التحقق إلى بريدك الإلكتروني",
+    otpWrong:"رمز التحقق غير صحيح",delShopDone:"تم حذف النشاط وجميع البيانات المرتبطة به نهائياً",
+    addPhoneBtn:"إضافة رقم هاتف إضافي (حد أقصى 3)",
+    phoneN:"رقم الهاتف {n}",profileSaved:"تم حفظ البيانات",maxPhonesMsg:"الحد الأقصى 3 أرقام هواتف",
     staffTitle:"فريق العمل والصلاحيات (حد أقصى 4)",
-    staffPermHint:"الصلاحية المسموحة: إضافة زبون جديد، إضافة دين، أو تحصيل دين فقط (بدون حذف زبون أو حذف المحل).",
+    staffPermHint:"الصلاحية المسموحة: إضافة زبون جديد، إضافة دين، أو تحصيل دين فقط (بدون حذف زبون أو حذف النشاط).",
     staffNameLbl:"الاسم",staffContactLbl:"الرقم أو البريد الإلكتروني",staffPassLbl:"الرمز / كلمة الدخول (6 أحرف على الأقل)",staffRoleLbl:"الصفة",
     roleAssistant:"المساعد",roleWorker:"العامل",roleAccountant:"المحاسب",
     addStaffBtn:"إضافة العضو",
     maxStaffMsg:"الحد الأقصى 4 أشخاص فقط",staffAdded:"تمت إضافة العضو وتفعيل دخوله بنجاح",staffRemoved:"تم إزالة العضو وإلغاء دخوله",removeBtn:"إزالة",
     rmStaffTitle:"إزالة عضو من فريق العمل",
     rmStaffWarn:"أدخل كلمة مرورك لتأكيد إزالة ({name}) من فريق العمل.",
-    ownerOnlyErr:"هذه العملية متاحة لمالك المحل فقط",
+    ownerOnlyErr:"هذه العملية متاحة لمالك النشاط فقط",
     byLabel:"بواسطة",
     days:["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"]
   },
@@ -389,11 +395,11 @@ const I18N={
     installTitle:"ئەپەکە لەسەر ئامێرەکەت دابمەزرێنە",installDesc:"گەیشتنی خێراتر و ئەزموونێکی تەواو وەک ئەپی مۆبایل",
     installBtn:"دامەزراندن",installDoneMsg:"ئەپەکە بە سەرکەوتوویی دامەزرێندرا",
     iosInstallHint:"لە Safari: دوگمەی هاوبەشکردن دابگرە و پاشان «Add to Home Screen»",
-    loginTab:"چوونەژوورەوە",regTab:"کردنەوەی هەژماری دوکان",loginId:"ژمارەی مۆبایل یان ئیمەیڵ",
+    loginTab:"چوونەژوورەوە",regTab:"کردنەوەی هەژمار",loginId:"ژمارەی مۆبایل یان ئیمەیڵ",
     pass:"کۆدی چوونەژوورەوە / وشەی نهێنی",loginBtn:"چوونەژوورەوە",forgotBtn:"وشەی نهێنیم لەبیرچووە",
-    shopNameLbl:"ناوی دوکان",ownerNameLbl:"ناوی خاوەن دوکان",phoneLbl:"ژمارەی مۆبایل",emailLbl:"ئیمەیڵ",
+    activityTypeLbl:"جۆری چالاکی بازرگانی",ownerNameLbl:"ناوی خاوەن چالاکی",phoneLbl:"ژمارەی مۆبایل",emailLbl:"ئیمەیڵ",
     passMinLbl:"وشەی نهێنی (لانیکەم ٦ پیت)",
-    disclaimer:"ئەپەکە تەنها تۆمارەکانی دوکان دەپارێزێت و نێوەندگیر نییە لە نێوان دوکان و کڕیار و بەرپرسیار نییە لە نەدانەوەی هیچ قەرزێک.",
+    disclaimer:"ئەپەکە تەنها تۆمارەکان دەپارێزێت و نێوەندگیر نییە و بەرپرسیار نییە لە نەدانەوەی هیچ قەرزێک.",
     agreeTerms:"ڕازیم بە مەرجەکان و بەرپرسیارێتی",createAccBtn:"دروستکردنی هەژمار (٣٠ ڕۆژ بێبەرامبەر)",
     optAuthTitle:"پشتڕاستکردنەوەی ئارەزوومەندانە بۆ ژمارە یان ئیمەیڵ",sendRegOtpWa:"پشتڕاستکردنەوە بە واتساپ",sendRegOtpMail:"پشتڕاستکردنەوە بە ئیمەیڵ",
     totalRemLbl:"کۆی قەرزی ماوە لەسەر کڕیاران",iqd:"د.ع",totalDebtLbl:"کۆی قەرزەکان",paidLbl:"دراوە",customersLbl:"کڕیاران",
@@ -406,52 +412,49 @@ const I18N={
     bioOnMsg:"قفڵی پەنجەمۆر / Face ID چالاک کرا",bioOffMsg:"قفڵی بایۆمەتری ڕاگیرا",bioFailMsg:"پشتڕاستکردنەوەی بایۆمەتری سەرکەوتوو نەبوو",
     bioLockTitle:"ئەپ قفڵ کراوە",bioLockDesc:"پەنجەمۆر یان Face ID دڵنیا بکەرەوە بۆ کردنەوەی هەژمار",bioUnlockBtn:"کردنەوە بە پەنجەمۆر / Face ID",
     autoWaLbl:"کردنەوەی واتساپ بە شێوەی خۆکار دوای هەر قەرز یان دانەوەیەک",
-    subMenuBtn:"بەشداریکردن و وردەکاری پاکێجەکان",fbBtn:"تێبینی و پێشنیارەکانت بنێرە",outBtn:"چوونەدەرەوە",delShopBtn:"سڕینەوەی یەکجاری دوکان",
+    subMenuBtn:"بەشداریکردن و وردەکاری پاکێجەکان",fbBtn:"تێبینی و پێشنیارەکانت بنێرە",outBtn:"چوونەدەرەوە",
     navHome:"سەرەکی",navList:"کڕیاران",navMore:"زیاتر",
     subTitle:"بەشداریکردن",subFreeRow:"تاقیکردنەوەی بێبەرامبەر",subFreeVal:"٣٠ ڕۆژ",
-    subFirstRow:"مانگی یەکەم دوای تاقیکردنەوە",subFirstVal:"5,000 د.ع",
-    subMonthRow:"بەشداریکردنی مانگانە",subMonthVal:"7,500 د.ع",
+    subMonthRow:"بەشداریکردنی مانگانەی جێگیر",subMonthVal:"5,000 د.ع",
     payMethodsTitle:"ڕێگاکانی پارەدان",renewBtn:"ناردنی داواکاری چالاککردن یان نوێکردنەوە",closeBtn:"داخستن",
     onTxt:"چالاکە",offTxt:"وەستاوە",
     subExpired:"بەشداریکردن کۆتایی هاتووە",subActive:"بەشداریکردنی چالاک",subTrial:"ماوەی تاقیکردنەوە",daysLeft:"{n} ڕۆژ ماوە",
     limitExceeded:"سنووری قەرزی تێپەڕاندووە",limitInfo:"سنووری قەرز {n} د.ع",limitOver:" (تێپەڕێنراوە)",limitOpen:"سنووری قەرز کراوەیە",
     emptyCust:"هێشتا هیچ کڕیارێک نییە. «کڕیاری نوێ» دابگرە.",loading:"بارکردن...",emptyTx:"هێشتا هیچ جووڵەیەک نییە.",errTx:"بارکردنی تۆمار سەرکەوتوو نەبوو",
-    debtWord:"قەرز",payWord:"دانەوە",amountLbl:"بڕ (د.ع)",noteLbl:"تێبینی",notePh:"نموونە: خۆراک",confirmBtn:"دڵنیاکردنەوە",cancelBtn:"پاشگەزبوونەوە",
+    debtWord:"قەرز",payWord:"دانەوە",amountLbl:"بڕ (د.ع)",noteLbl:"تێبینی",notePh:"نموونە: خۆراک / سەمون",confirmBtn:"دڵنیاکردنەوە",cancelBtn:"پاشگەزبوونەوە",
     delTitle:"سڕینەوەی کڕیار",delWarn:"{name} لەگەڵ هەموو جووڵەکانی بە تەواوی دەسڕێتەوە. وشەی نهێنی بنووسە.",delFinalBtn:"سڕینەوەی یەکجاری",backBtn:"گەڕانەوە",
     chooseLang:"زمان هەڵبژێرە",chooseTheme:"ڕووکار هەڵبژێرە",
-    delShopWarnTitle:"ئاگاداری یەکجاری: سڕینەوەی تەواوی دوکان",
-    delShopWarnBody:"خەریکە دوکانی ({shop}) لەگەڵ هەموو کڕیاران و جووڵەکان و داتاکانی هەژمار لە هەموو بنکەدراوەکان دەسڕیتەوە. دوای سڕینەوە ناگەڕێتەوە.",
-    continueBtn:"بەردەوامبوون",otpTitle:"دڵنیاکردنەوەی کۆدی دڵنیایی بۆ سڕینەوەی دوکان",
-    otpHint:"کۆدی دڵنیایی بنێرە بۆ واتساپ یان ئیمەیڵ و پاشان لێرە بینووسە بۆ سڕینەوەی یەکجاری.",
+    continueBtn:"بەردەوامبوون",otpTitle:"دڵنیاکردنەوەی کۆدی دڵنیایی بۆ سڕینەوە",
+    otpHint:"کۆدی دڵنیایی بنێرە بۆ ئیمەیڵ یان واتساپ و پاشان لێرە بینووسە بۆ سڕینەوەی یەکجاری.",
     sendOtpWa:"ناردنی کۆد بە واتساپ",sendOtpMail:"ناردنی کۆد بە ئیمەیڵ",
     otpCodeLbl:"کۆدی دڵنیایی بنووسە (٦ ژمارە)",otpCodePh:"نموونە: 482910",
-    otpSentWa:"کۆدی دڵنیایی بۆ واتساپ ئامادەکرا",otpSentMail:"کۆدی دڵنیایی بۆ ئیمەیڵ ئامادەکرا",
-    otpWrong:"کۆدی دڵنیایی هەڵەیە",delShopConfirmBtn:"دڵنیاکردنەوە و سڕینەوەی یەکجاری دوکان",delShopDone:"دوکان و هەموو داتا پەیوەندیدارەکان بە یەکجاری سڕانەوە",
-    profileTitle:"پرۆفایلی دوکان",addPhoneBtn:"زیادکردنی ژمارەی مۆبایلی تر (زۆرترین ٣)",saveProfileBtn:"پاشەکەوتکردنی زانیاری دوکان",
-    phoneN:"ژمارەی مۆبایل {n}",profileSaved:"زانیاری دوکان پاشەکەوت کرا",maxPhonesMsg:"زۆرترین ژمارە ٣ مۆبایلە",
+    otpSentWa:"کۆدی دڵنیایی بە واتساپ نێردرا",otpSentMail:"کۆدی دڵنیایی بۆ ئیمەیڵەکەت نێردرا",
+    otpWrong:"کۆدی دڵنیایی هەڵەیە",delShopDone:"هەموو داتا پەیوەندیدارەکان بە یەکجاری سڕانەوە",
+    addPhoneBtn:"زیادکردنی ژمارەی مۆبایلی تر (زۆرترین ٣)",
+    phoneN:"ژمارەی مۆبایل {n}",profileSaved:"زانیاری پاشەکەوت کرا",maxPhonesMsg:"زۆرترین ژمارە ٣ مۆبایلە",
     staffTitle:"ستاف و دەسەڵاتەکان (زۆرترین ٤)",
-    staffPermHint:"دەسەڵاتی ڕێگەپێدراو: زیادکردنی کڕیاری نوێ، تۆمارکردنی قەرز، یان وەرگرتنی قەرز تەنها (بێ سڕینەوەی کڕیار یان دوکان).",
+    staffPermHint:"دەسەڵاتی ڕێگەپێدراو: زیادکردنی کڕیاری نوێ، تۆمارکردنی قەرز، یان وەرگرتنی قەرز تەنها.",
     staffNameLbl:"ناو",staffContactLbl:"ژمارەی مۆبایل یان ئیمەیڵ",staffPassLbl:"کۆدی چوونەژوورەوە / وشەی نهێنی (لانیکەم ٦ پیت)",staffRoleLbl:"ناونیشانی کار",
     roleAssistant:"یاریدەدەر",roleWorker:"کرێکار",roleAccountant:"ژمێریار",
     addStaffBtn:"زیادکردنی ئەندام",
     maxStaffMsg:"زۆرترین ژمارەی ئەندام ٤ کەسە",staffAdded:"ئەندام زیاد کرا و هەژمارەکەی چالاک کرا",staffRemoved:"ئەندام لابرا",removeBtn:"لابردن",
     rmStaffTitle:"لابردنی ئەندام لە ستاف",
     rmStaffWarn:"وشەی نهێنی بنووسە بۆ دڵنیاکردنەوەی لابردنی ({name}).",
-    ownerOnlyErr:"ئەم کردارە تەنها بۆ خاوەن دوکانە",
+    ownerOnlyErr:"ئەم کردارە تەنها بۆ خاوەن هەژمارە",
     byLabel:"لەلایەن",
     days:["یەکشەممە","دووشەممە","سێشەممە","چوارشەممە","پێنجشەممە","هەینی","شەممە"]
   },
   en:{
     dir:"ltr",langName:"English",
-    appName:"Debt Ledger",tagline:"Record your customers' debts safely and track them from your phone",
+    appName:"Debt Ledger",tagline:"Record debts safely and track them from your phone",
     installTitle:"Install App on Your Device",installDesc:"Faster access and a full mobile app experience",
     installBtn:"Install",installDoneMsg:"App installed successfully",
     iosInstallHint:"In Safari: tap Share then «Add to Home Screen»",
-    loginTab:"Sign In",regTab:"Create Shop Account",loginId:"Phone Number or Email",
+    loginTab:"Sign In",regTab:"Create Account",loginId:"Phone Number or Email",
     pass:"Access Code / Password",loginBtn:"Sign In",forgotBtn:"Forgot Password",
-    shopNameLbl:"Shop Name",ownerNameLbl:"Owner Name",phoneLbl:"Phone Number",emailLbl:"Email Address",
+    activityTypeLbl:"Business Activity Type",ownerNameLbl:"Owner Name",phoneLbl:"Phone Number",emailLbl:"Email Address",
     passMinLbl:"Password (at least 6 characters)",
-    disclaimer:"The app only stores shop records. It is not an intermediary or collection agency and holds no responsibility for unpaid customer debts.",
+    disclaimer:"The app only stores business records. It is not an intermediary or collection agency and holds no responsibility for unpaid debts.",
     agreeTerms:"I agree to the terms and disclaimer",createAccBtn:"Create Account (30 Days Free)",
     optAuthTitle:"Optional Phone or Email Verification",sendRegOtpWa:"Verify via WhatsApp",sendRegOtpMail:"Verify via Email",
     totalRemLbl:"Total Remaining Balance",iqd:"IQD",totalDebtLbl:"Total Debts",paidLbl:"Paid",customersLbl:"Customers",
@@ -462,40 +465,37 @@ const I18N={
     themeAuto:"Auto",themeDark:"Dark",themeLight:"Light",
     bioLbl:"Biometric Lock (Fingerprint / Face ID)",bioNotSupp:"Your device or browser does not support biometric lock",
     bioOnMsg:"Fingerprint / Face ID lock enabled",bioOffMsg:"Biometric lock disabled",bioFailMsg:"Biometric verification failed",
-    bioLockTitle:"App Locked",bioLockDesc:"Verify Fingerprint or Face ID to unlock the shop",bioUnlockBtn:"Unlock with Fingerprint / Face ID",
+    bioLockTitle:"App Locked",bioLockDesc:"Verify Fingerprint or Face ID to unlock",bioUnlockBtn:"Unlock with Fingerprint / Face ID",
     autoWaLbl:"Open WhatsApp automatically after each debt or payment",
-    subMenuBtn:"Subscription & Plans",fbBtn:"Send Feedback & Ideas",outBtn:"Sign Out",delShopBtn:"Permanently Delete Shop",
+    subMenuBtn:"Subscription & Plans",fbBtn:"Send Feedback & Ideas",outBtn:"Sign Out",
     navHome:"Home",navList:"Customers",navMore:"More",
     subTitle:"Subscription",subFreeRow:"Free Trial",subFreeVal:"30 Days",
-    subFirstRow:"First Month After Trial",subFirstVal:"5,000 IQD",
-    subMonthRow:"Monthly Subscription",subMonthVal:"7,500 IQD",
+    subMonthRow:"Fixed Monthly Subscription",subMonthVal:"5,000 IQD",
     payMethodsTitle:"Payment Methods",renewBtn:"Request Activation or Renewal",closeBtn:"Close",
     onTxt:"On",offTxt:"Off",
     subExpired:"Subscription Expired",subActive:"Active Subscription",subTrial:"Free Trial",daysLeft:"{n} days left",
     limitExceeded:"Credit limit exceeded",limitInfo:"Credit limit: {n} IQD",limitOver:" (Exceeded)",limitOpen:"Credit limit: Unlimited",
     emptyCust:"No customers yet. Tap «New Customer» to start.",loading:"Loading...",emptyTx:"No transactions yet.",errTx:"Failed to load history",
-    debtWord:"Debt",payWord:"Payment",amountLbl:"Amount (IQD)",noteLbl:"Note",notePh:"e.g. Groceries",confirmBtn:"Confirm",cancelBtn:"Cancel",
+    debtWord:"Debt",payWord:"Payment",amountLbl:"Amount (IQD)",noteLbl:"Note",notePh:"e.g. Groceries / Canteen",confirmBtn:"Confirm",cancelBtn:"Cancel",
     delTitle:"Delete Customer",delWarn:"{name} and all transactions will be permanently deleted. Enter your password to confirm.",delFinalBtn:"Delete Permanently",backBtn:"Cancel",
     chooseLang:"Select Language",chooseTheme:"Select Appearance",
-    delShopWarnTitle:"Final Warning: Permanent Shop Deletion",
-    delShopWarnBody:"You are about to permanently delete ({shop}) along with all customers, transactions, and account data across databases. This action cannot be undone.",
-    continueBtn:"Continue",otpTitle:"Verify Code to Delete Shop",
-    otpHint:"Send the verification code via WhatsApp or Email, then enter it here to permanently delete the shop.",
+    continueBtn:"Continue",otpTitle:"Verify Code to Delete",
+    otpHint:"Send the verification code via Email or WhatsApp, then enter it here to permanently delete.",
     sendOtpWa:"Send Code via WhatsApp",sendOtpMail:"Send Code via Email",
     otpCodeLbl:"Enter Verification Code (6 digits)",otpCodePh:"e.g. 482910",
-    otpSentWa:"Verification code prepared for WhatsApp",otpSentMail:"Verification code prepared for Email",
-    otpWrong:"Invalid verification code",delShopConfirmBtn:"Confirm & Delete Shop Permanently",delShopDone:"Shop and all related data permanently deleted",
-    profileTitle:"Shop Profile",addPhoneBtn:"Add Additional Phone (Max 3)",saveProfileBtn:"Save Shop Profile",
-    phoneN:"Phone Number {n}",profileSaved:"Shop profile saved",maxPhonesMsg:"Maximum 3 phone numbers allowed",
+    otpSentWa:"Verification code sent via WhatsApp",otpSentMail:"Verification code sent to your email",
+    otpWrong:"Invalid verification code",delShopDone:"All related data permanently deleted",
+    addPhoneBtn:"Add Additional Phone (Max 3)",
+    phoneN:"Phone Number {n}",profileSaved:"Data saved",maxPhonesMsg:"Maximum 3 phone numbers allowed",
     staffTitle:"Staff & Permissions (Max 4)",
-    staffPermHint:"Allowed permissions: add new customer, record debt, or collect payment only (no deleting customers or shop).",
+    staffPermHint:"Allowed permissions: add new customer, record debt, or collect payment only.",
     staffNameLbl:"Name",staffContactLbl:"Phone Number or Email",staffPassLbl:"Access Code / Password (at least 6 characters)",staffRoleLbl:"Role",
     roleAssistant:"Assistant",roleWorker:"Worker",roleAccountant:"Accountant",
     addStaffBtn:"Add Member",
     maxStaffMsg:"Maximum 4 team members allowed",staffAdded:"Member added and login activated",staffRemoved:"Member removed",removeBtn:"Remove",
     rmStaffTitle:"Remove Team Member",
     rmStaffWarn:"Enter your password to confirm removing ({name}) from staff.",
-    ownerOnlyErr:"This action is restricted to the shop owner",
+    ownerOnlyErr:"This action is restricted to the account owner",
     byLabel:"By",
     days:["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"]
   }
@@ -503,6 +503,23 @@ const I18N={
 const t=(k,vars)=>{let s=(I18N[lang]||I18N.ar)[k]||I18N.ar[k]||k;if(vars)Object.entries(vars).forEach(([a,b])=>s=s.replace("{"+a+"}",b));return s};
 const normRole=r=>{const v=String(r||"").trim().toLowerCase();if(v==="worker"||v==="عامل"||v==="العامل")return "worker";if(v==="accountant"||v==="محاسب"||v==="المحاسب")return "accountant";if(v==="assistant"||v==="مساعد"||v==="المساعد"||v==="staff"||v==="موظف")return "assistant";return v||"owner"};
 const roleLabel=r=>{const nr=normRole(r);return nr==="worker"?t("roleWorker"):nr==="accountant"?t("roleAccountant"):t("roleAssistant")};
+
+function isCanteenActivity(){
+  const raw=((shop&&shop.shopName)||$("rShop").value||"").trim();
+  return /حانوت/i.test(raw);
+}
+function entityNoun(){
+  if(lang==="en")return isCanteenActivity()?"Canteen":"Business";
+  if(lang==="ku")return isCanteenActivity()?"حانوت":"چالاکی";
+  return isCanteenActivity()?"الحانوت":"النشاط";
+}
+function applyEntityLabels(){
+  const noun=entityNoun();
+  if($("profileHeading"))$("profileHeading").textContent=lang==="en"?`${noun} Profile`:lang==="ku"?`پرۆفایلی ${noun}`:`الملف الشخصي لـ${noun}`;
+  if($("goProfileBtnText"))$("goProfileBtnText").textContent=lang==="en"?`${noun} Profile`:lang==="ku"?`پرۆفایلی ${noun}`:`الملف الشخصي لـ${noun}`;
+  if($("saveProfileBtnText"))$("saveProfileBtnText").textContent=lang==="en"?`Save ${noun} Data`:lang==="ku"?`پاشەکەوتکردنی زانیاری ${noun}`:`حفظ بيانات ${noun}`;
+  if($("delEntityBtnText"))$("delEntityBtnText").textContent=lang==="en"?`Permanently Delete ${noun}`:lang==="ku"?`سڕینەوەی یەکجاری ${noun}`:`حذف ${noun} نهائياً`;
+}
 
 let pendingOtp=null;
 
@@ -559,6 +576,7 @@ function applyLang(){
   document.querySelectorAll(".lang-bar button").forEach(b=>b.classList.toggle("on",b.dataset.lang===lang));
   if($("langBtn"))$("langBtn").textContent=d.langName;
   applyTheme();
+  applyEntityLabels();
   syncWa();
   syncBio();
   updateInstallUI();
@@ -575,6 +593,21 @@ function authEmail(id){id=(id||"").trim();if(id.includes("@"))return id.toLowerC
 function toDate(v){if(!v)return null;if(v.toDate)return v.toDate();if(v.seconds)return new Date(v.seconds*1000);const d=new Date(v);return isNaN(d)?null:d}
 function txDate(x){return toDate(x.createdAt)||toDate(x.createdAtIso)||new Date()}
 const cust=()=>customers.find(c=>c.id===curId);
+
+async function sendRealEmailOtp(email,code,purpose){
+  if(!email||!SEND_OTP_API)return false;
+  try{
+    const resp=await fetch(SEND_OTP_API,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({email,code,purpose})
+    });
+    const data=await resp.json().catch(()=>({}));
+    return !!(resp.ok&&data.ok);
+  }catch(_){
+    return false;
+  }
+}
 
 function syncBio(){
   if(!$("bioT"))return;
@@ -704,7 +737,9 @@ $("forgot").onclick=async()=>{
   else window.open("https://wa.me/"+ADMIN_WA+"?text="+encodeURIComponent("السلام عليكم، نسيت كلمة المرور لحساب دفتر الديون. رقمي: "+id),"_blank");
 };
 
-function triggerRegOtp(channel){
+$("rShop").oninput=applyEntityLabels;
+
+async function triggerRegOtp(channel){
   const phone=normPhone($("rPhone").value);
   const mail=$("rMail").value.trim().toLowerCase();
   if(phone.length<12||!mail.includes("@"))return toast("أدخل رقم الهاتف والبريد الإلكتروني معاً أولاً","err");
@@ -716,8 +751,13 @@ function triggerRegOtp(channel){
     window.open("https://wa.me/"+phone+"?text="+encodeURIComponent("رمز التحقق لحساب دفتر الديون: "+regOtpCode),"_blank");
     toast(t("otpSentWa"));
   }else{
-    window.open("mailto:"+encodeURIComponent(mail)+"?subject="+encodeURIComponent("رمز التحقق - دفتر الديون")+"&body="+encodeURIComponent("رمز التحقق: "+regOtpCode),"_blank");
-    toast(t("otpSentMail"));
+    const sent=await sendRealEmailOtp(mail,regOtpCode,"registration");
+    if(sent){
+      toast(t("otpSentMail"));
+    }else{
+      window.open("mailto:"+encodeURIComponent(mail)+"?subject="+encodeURIComponent("رمز التحقق - دفتر الديون")+"&body="+encodeURIComponent("رمز التحقق: "+regOtpCode),"_blank");
+      toast("تم فتح البريد، أو استعمل الرمز الظاهر للتحقق لحين تفعيل إرسال البريد الآلي");
+    }
   }
 }
 $("regOtpWaBtn").onclick=()=>triggerRegOtp("whatsapp");
@@ -725,7 +765,7 @@ $("regOtpMailBtn").onclick=()=>triggerRegOtp("email");
 
 $("regForm").onsubmit=async e=>{
   e.preventDefault();
-  const phone=normPhone($("rPhone").value),mail=$("rMail").value.trim().toLowerCase();
+  const phone=normPhone($("rPhone").value),mail=$("rMail").value.trim().toLowerCase(),activityType=$("rShop").value.trim();
   if(phone.length<12||!mail.includes("@"))return toast("يجب إدخال رقم الهاتف والبريد الإلكتروني معاً","err");
   if(regOtpCode){
     const inp=($("rOtpInput").value||"").trim();
@@ -736,7 +776,7 @@ $("regForm").onsubmit=async e=>{
   try{
     const cred=await createUserWithEmailAndPassword(auth,mail,$("rPass").value);
     const uid=cred.user.uid,name=$("rOwner").value.trim();
-    await setDoc(doc(db,"shops",uid),{shopId:uid,serialId:"DF-"+Math.floor(1000+Math.random()*9000),shopName:$("rShop").value.trim(),ownerName:name,ownerWhatsapp:phone,phones:[phone],email:mail,authProvider:"email_phone",contactVerified:regOtpVerified,staff:[],subscriptionStatus:"trial",subscriptionExpiresAt:new Date(Date.now()+2592e6).toISOString(),termsAccepted:true,createdAt:serverTimestamp()});
+    await setDoc(doc(db,"shops",uid),{shopId:uid,serialId:"DF-"+Math.floor(1000+Math.random()*9000),shopName:activityType,activityType,ownerName:name,ownerWhatsapp:phone,phones:[phone],email:mail,authProvider:"email_phone",contactVerified:regOtpVerified,staff:[],subscriptionStatus:"trial",subscriptionExpiresAt:new Date(Date.now()+2592e6).toISOString(),termsAccepted:true,createdAt:serverTimestamp()});
     await setDoc(doc(db,"users",uid),{uid,shopId:uid,role:"owner",name,phone,email:mail});
     regOtpCode=null;regOtpVerified=false;
     busy=false;await enter(cred.user);toast("تم إنشاء الحساب");
@@ -795,7 +835,7 @@ async function enter(user){
       }
     }
   }
-  if(!s||!s.exists())return toast("لم يتم العثور على بيانات المحل","err");
+  if(!s||!s.exists())return toast("لم يتم العثور على بيانات النشاط","err");
   shop=s.data();
   if(shopId!==user.uid&&role==="owner"){
     const stList=Array.isArray(shop.staff)?shop.staff:[];
@@ -803,7 +843,8 @@ async function enter(user){
     role=normRole((hit&&hit.role)||"assistant");
   }
   document.body.classList.toggle("is-owner",role==="owner");
-  $("shopName").textContent=shop.shopName;
+  $("shopName").textContent=shop.shopName||shop.activityType||"";
+  applyEntityLabels();
   badge();
   syncWa();
   syncBio();
@@ -839,7 +880,8 @@ function renderStaffList(){
 }
 function renderProfile(){
   if(!shop||role!=="owner")return;
-  $("pShop").value=shop.shopName||"";
+  applyEntityLabels();
+  $("pShop").value=shop.shopName||shop.activityType||"";
   $("pOwner").value=shop.ownerName||"";
   const existingPhones=Array.isArray(shop.phones)&&shop.phones.length?shop.phones.slice(0,3):[shop.ownerWhatsapp||""];
   profilePhones=existingPhones.length?existingPhones:[""];
@@ -861,9 +903,10 @@ $("profileForm").onsubmit=async e=>{
   const rawPhones=Array.from(document.querySelectorAll(".p-phone-input")).map(i=>normPhone(i.value)).filter(Boolean).slice(0,3);
   if(!rawPhones.length)return toast(t("phoneLbl"),"err");
   try{
-    await setDoc(doc(db,"shops",shopId),{shopName:sName,ownerName:oName,phones:rawPhones,ownerWhatsapp:rawPhones[0]},{merge:true});
-    shop={...shop,shopName:sName,ownerName:oName,phones:rawPhones,ownerWhatsapp:rawPhones[0]};
+    await setDoc(doc(db,"shops",shopId),{shopName:sName,activityType:sName,ownerName:oName,phones:rawPhones,ownerWhatsapp:rawPhones[0]},{merge:true});
+    shop={...shop,shopName:sName,activityType:sName,ownerName:oName,phones:rawPhones,ownerWhatsapp:rawPhones[0]};
     $("shopName").textContent=shop.shopName;
+    applyEntityLabels();
     toast(t("profileSaved"));
   }catch(x){toast(errMsg(x),"err")}
 };
@@ -980,7 +1023,6 @@ function subSheet(){
   const payHtml=PAY.map(p=>`<div class="row"><span>${esc(p[0])}</span><b dir="ltr">${esc(p[1])}</b></div>`).join("");
   openSheet(`<h3>${esc(t("subTitle"))}</h3>
     <div class="row"><span>${esc(t("subFreeRow"))}</span><b>${esc(t("subFreeVal"))}</b></div>
-    <div class="row"><span>${esc(t("subFirstRow"))}</span><b>${esc(t("subFirstVal"))}</b></div>
     <div class="row"><span>${esc(t("subMonthRow"))}</span><b>${esc(t("subMonthVal"))}</b></div>
     <h3 style="margin-top:14px">${esc(t("payMethodsTitle"))}</h3>
     ${payHtml}
@@ -991,8 +1033,15 @@ function subSheet(){
 function delShopWarningSheet(){
   if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
   const sName=(shop&&shop.shopName)||"";
-  openSheet(`<h3 class="debt">${esc(t("delShopWarnTitle"))}</h3>
-    <div class="warn-box">${esc(t("delShopWarnBody",{shop:sName}))}</div>
+  const noun=entityNoun();
+  const warnTitle=lang==="en"?`Final Warning: Permanent ${noun} Deletion`:lang==="ku"?`ئاگاداری یەکجاری: سڕینەوەی تەواوی ${noun}`:`تحذير نهائي: حذف ${noun} بالكامل`;
+  const warnBody=lang==="en"
+    ?`You are about to permanently delete (${sName}) along with all customers, transactions, and account data. This action cannot be undone.`
+    :lang==="ku"
+    ?`خەریکە (${sName}) لەگەڵ هەموو کڕیاران و جووڵەکان و داتاکانی هەژمار بە یەکجاری بسڕیتەوە. دوای سڕینەوە ناگەڕێتەوە.`
+    :`أنت على وشك حذف (${sName}) وكل الزبائن والحركات وبيانات الحساب المرتبطة به نهائياً. لا يمكن استرجاع البيانات بعد الحذف.`;
+  openSheet(`<h3 class="debt">${esc(warnTitle)}</h3>
+    <div class="warn-box">${esc(warnBody)}</div>
     <button class="btn danger" data-act="delShopOtpStep">${esc(t("continueBtn"))}</button>
     <button class="btn ghost" data-close>${esc(t("cancelBtn"))}</button>`);
 }
@@ -1005,25 +1054,30 @@ function delShopOtpSheet(){
   openSheet(`<h3>${esc(t("otpTitle"))}</h3>
     <p class="mute" style="font-size:.86rem">${esc(t("otpHint"))}</p>
     <div class="row"><span>OTP</span><b dir="ltr">${esc(pendingOtp)}</b></div>
-    <button type="button" class="btn" id="sendOtpWaBtn">${esc(t("sendOtpWa"))} (${esc(waNum)})</button>
     ${mailAddr?`<button type="button" class="btn" id="sendOtpMailBtn">${esc(t("sendOtpMail"))} (${esc(mailAddr)})</button>`:""}
+    <button type="button" class="btn" id="sendOtpWaBtn">${esc(t("sendOtpWa"))} (${esc(waNum)})</button>
     <form id="delShopForm" style="margin-top:10px">
       <label>${esc(t("otpCodeLbl"))}<input id="otpInput" type="text" inputmode="numeric" maxlength="6" required placeholder="${esc(t("otpCodePh"))}"></label>
-      <button type="submit" class="btn danger">${esc(t("delShopConfirmBtn"))}</button>
+      <button type="submit" class="btn danger">${esc(t("confirmBtn"))}</button>
       <button type="button" class="btn ghost" data-close>${esc(t("cancelBtn"))}</button>
     </form>`);
 
   $("sendOtpWaBtn").onclick=()=>{
-    const msg=encodeURIComponent(`رمز التحقق لحذف المحل (${(shop&&shop.shopName)||""}) في دفتر الديون: ${pendingOtp}`);
+    const msg=encodeURIComponent(`رمز التحقق لحذف (${(shop&&shop.shopName)||""}) في دفتر الديون: ${pendingOtp}`);
     window.open("https://wa.me/"+waNum+"?text="+msg,"_blank");
     toast(t("otpSentWa"));
   };
   if($("sendOtpMailBtn")){
-    $("sendOtpMailBtn").onclick=()=>{
-      const sub=encodeURIComponent("رمز التحقق لحذف المحل - دفتر الديون");
-      const body=encodeURIComponent(`رمز التحقق لحذف المحل (${(shop&&shop.shopName)||""}): ${pendingOtp}`);
-      window.open("mailto:"+encodeURIComponent(mailAddr)+"?subject="+sub+"&body="+body,"_blank");
-      toast(t("otpSentMail"));
+    $("sendOtpMailBtn").onclick=async()=>{
+      const sent=await sendRealEmailOtp(mailAddr,pendingOtp,"delete_shop");
+      if(sent){
+        toast(t("otpSentMail"));
+      }else{
+        const sub=encodeURIComponent("رمز التحقق - دفتر الديون");
+        const body=encodeURIComponent(`رمز التحقق (${(shop&&shop.shopName)||""}): ${pendingOtp}`);
+        window.open("mailto:"+encodeURIComponent(mailAddr)+"?subject="+sub+"&body="+body,"_blank");
+        toast("تم فتح البريد، أو استعمل الرمز الظاهر لحين تفعيل إرسال البريد الآلي");
+      }
     };
   }
   $("delShopForm").onsubmit=async e=>{
@@ -1043,7 +1097,7 @@ function delShopOtpSheet(){
         }
       });
       const data=await resp.json().catch(()=>({}));
-      if(!resp.ok||!data.ok)throw new Error(data.error||"تعذر حذف المحل وحساب الدخول");
+      if(!resp.ok||!data.ok)throw new Error(data.error||"تعذر حذف البيانات وحساب الدخول");
       pendingOtp=null;
       closeSheet();
       toast(t("delShopDone"));
@@ -1165,11 +1219,11 @@ document.addEventListener("click",async e=>{
   else if(k==="theme")themeSheet();
   else if(k==="sub")subSheet();
   else if(k==="out")await signOut(auth);
-  else if(k==="fb")window.open("https://wa.me/"+ADMIN_WA+"?text="+encodeURIComponent(`السلام عليكم، ملاحظتي على دفتر الديون:\n- المحل: ${shop.shopName}\n- الرقم المرجعي: ${shop.serialId||"-"}\n- ملاحظتي: `),"_blank");
+  else if(k==="fb")window.open("https://wa.me/"+ADMIN_WA+"?text="+encodeURIComponent(`السلام عليكم، ملاحظتي على دفتر الديون:\n- النشاط: ${shop.shopName}\n- الرقم المرجعي: ${shop.serialId||"-"}\n- ملاحظتي: `),"_blank");
   else if(k==="renew"){
     if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
-    try{await addDoc(collection(db,"subscription_requests"),{shopId,serialId:shop.serialId||"",shopName:shop.shopName,ownerName:shop.ownerName||"",ownerWhatsapp:shop.ownerWhatsapp||"",requestedAt:serverTimestamp()})}catch(x){}
-    window.open("https://wa.me/"+ADMIN_WA+"?text="+encodeURIComponent(`السلام عليكم، أطلب تفعيل أو تجديد الاشتراك:\n- المحل: ${shop.shopName}\n- الرقم المرجعي: ${shop.serialId||"-"}\n- هاتف المحل: +${shop.ownerWhatsapp||""}`),"_blank");
+    try{await addDoc(collection(db,"subscription_requests"),{shopId,serialId:shop.serialId||"",shopName:shop.shopName,ownerName:shop.ownerName||"",ownerWhatsapp:shop.ownerWhatsapp||"",amountIqd:5000,requestedAt:serverTimestamp()})}catch(x){}
+    window.open("https://wa.me/"+ADMIN_WA+"?text="+encodeURIComponent(`السلام عليكم، أطلب تفعيل أو تجديد الاشتراك (5,000 د.ع):\n- النشاط: ${shop.shopName}\n- الرقم المرجعي: ${shop.serialId||"-"}\n- الهاتف: +${shop.ownerWhatsapp||""}`),"_blank");
   }
 });
 
