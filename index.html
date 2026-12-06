@@ -926,14 +926,14 @@ $("regOtpMailBtn").onclick=async()=>{
   regOtpCode=String(Math.floor(100000+Math.random()*900000));
   regOtpVerified=false;
   clearOtpSlots();
-  $("verifyOtpBox").classList.remove("hidden");
-  otpInputs[0].focus();
   const sent=await sendRealEmailOtp(mail,regOtpCode,"registration");
   if(sent){
+    $("verifyOtpBox").classList.remove("hidden");
+    otpInputs[0].focus();
     toast(t("otpSentMail"));
   }else{
-    window.open("mailto:"+encodeURIComponent(mail)+"?subject="+encodeURIComponent("رمز التحقق - دفتر الديون")+"&body="+encodeURIComponent("رمز التحقق: "+regOtpCode),"_blank");
-    toast("تم إرسال الرمز إلى البريد الإلكتروني");
+    regOtpCode=null;
+    toast("تعذر إرسال رمز التحقق من خادم التطبيق، حاول مرة أخرى","err");
   }
 };
 
@@ -1235,10 +1235,7 @@ function delShopOtpSheet(){
       if(sent){
         toast(t("otpSentMail"));
       }else{
-        const sub=encodeURIComponent("رمز التحقق - دفتر الديون");
-        const body=encodeURIComponent(`رمز التحقق (${(shop&&shop.shopName)||""}): ${pendingOtp}`);
-        window.open("mailto:"+encodeURIComponent(mailAddr)+"?subject="+sub+"&body="+body,"_blank");
-        toast("تم إرسال الرمز إلى البريد الإلكتروني");
+        toast("تعذر إرسال رمز التحقق من خادم التطبيق، حاول مرة أخرى","err");
       }
     };
   }
