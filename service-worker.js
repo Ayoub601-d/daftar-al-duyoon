@@ -1,10 +1,10 @@
-const CACHE_NAME = "daftar-al-duyoon-v4";
+const CACHE_NAME = "daftar-al-duyoon-v5";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./icon-192.jpg",
-  "./icon-512.jpg"
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
