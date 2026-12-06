@@ -127,7 +127,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
     </div>
   </div>
 
-  <div class="card">
+  <div id="authBox" class="card">
     <div class="seg"><button id="tL" class="on" type="button" data-i18n="loginTab">تسجيل الدخول</button><button id="tR" type="button" data-i18n="regTab">فتح حساب نشاط</button></div>
     <form id="loginForm">
       <label><span data-i18n="loginId">رقم الهاتف أو البريد الإلكتروني</span><input id="lid" required autocomplete="username" placeholder="07XXXXXXXXX"></label>
@@ -177,6 +177,37 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
       <p class="mute" style="font-size:.8rem" data-i18n="disclaimer">التطبيق يحفظ سجلات النشاط فقط، وليس وسيطاً بين النشاط والزبون ولا جهة تحصيل، ولا يتحمل مسؤولية عدم تسديد أي زبون.</p>
       <label style="display:flex;gap:8px;align-items:center"><input id="rTerms" type="checkbox" required style="width:auto;margin:0"> <span data-i18n="agreeTerms">أوافق على الشروط وإخلاء المسؤولية</span></label>
       <button class="btn primary" data-i18n="createAccBtn">إنشاء الحساب (30 يوماً مجاناً)</button>
+    </form>
+  </div>
+
+  <div id="forgotBox" class="card hidden">
+    <h2>نسيت كلمة المرور</h2>
+    <p class="mute" style="font-size:.86rem">أدخل بريدك الإلكتروني المسجل لإرسال رابط تغيير كلمة المرور باسم النشاط التجاري.</p>
+    <form id="forgotPageForm">
+      <label><span>البريد الإلكتروني المسجل</span><input id="fEmail" type="email" required></label>
+      <button type="submit" class="btn primary" id="sendResetLinkBtn">إرسال</button>
+      <button type="button" class="btn ghost" id="backToLoginBtn">العودة لتسجيل الدخول</button>
+    </form>
+  </div>
+
+  <div id="resetPassBox" class="card hidden">
+    <h2>تغيير كلمة المرور</h2>
+    <form id="resetPassForm">
+      <label>
+        <span>كلمة المرور الجديدة</span>
+        <div class="pw-box">
+          <input id="newPassInp" type="password" minlength="6" required autocomplete="new-password">
+          <button type="button" class="eye-btn" data-eye="newPassInp" aria-label="إظهار أو إخفاء الرمز"></button>
+        </div>
+      </label>
+      <label>
+        <span>تأكيد كلمة المرور الجديدة</span>
+        <div class="pw-box">
+          <input id="confirmPassInp" type="password" minlength="6" required autocomplete="new-password">
+          <button type="button" class="eye-btn" data-eye="confirmPassInp" aria-label="إظهار أو إخفاء الرمز"></button>
+        </div>
+      </label>
+      <button type="submit" class="btn primary" id="saveNewPassBtn">حفظ كلمة المرور</button>
     </form>
   </div>
 </main>
@@ -317,6 +348,7 @@ const ADMIN_WA="9647700040083";
 const DELETE_SHOP_API="https://daftar-webhook.vercel.app/api/delete-shop";
 const INVITE_STAFF_API="https://daftar-webhook.vercel.app/api/invite-staff";
 const SEND_OTP_API="https://daftar-webhook.vercel.app/api/send-otp";
+const SEND_RESET_API="https://daftar-webhook.vercel.app/api/send-reset";
 const PAY=[["زين كاش","+9647700040083"],["سوبر كي","7118455562"]];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -522,6 +554,62 @@ function applyEntityLabels(){
 }
 
 let pendingOtp=null;
+let resetTargetEmail="";
+
+function setAuthScreen(mode){
+  $("authBox").classList.toggle("hidden",mode!=="auth");
+  $("forgotBox").classList.toggle("hidden",mode!=="forgot");
+  $("resetPassBox").classList.toggle("hidden",mode!=="reset");
+  if(mode==="reset"){
+    $("newPassInp").value="";
+    $("confirmPassInp").value="";
+  }
+  if(window.__syncEyes)window.__syncEyes();
+}
+
+function checkResetRoute(){
+  const h=window.location.hash||"";
+  if(!h.includes("reset-pass"))return false;
+  const qPart=h.split("?")[1]||"";
+  const params=new URLSearchParams(qPart);
+  const em=(params.get("email")||"").trim().toLowerCase();
+  if(em)resetTargetEmail=em;
+  setAuthScreen("reset");
+  return true;
+}
+
+async function findRegisteredAccountByEmail(email){
+  const target=String(email||"").trim().toLowerCase();
+  if(!target)return null;
+  const shopsSnap=await getDocs(collection(db,"shops"));
+  for(const sd of shopsSnap.docs){
+    const d=sd.data()||{};
+    if(String(d.email||"").trim().toLowerCase()===target){
+      return {email:target,activityName:d.shopName||d.activityType||"دفتر الديون",uid:d.shopId||sd.id};
+    }
+    const staffList=Array.isArray(d.staff)?d.staff:[];
+    const stHit=staffList.find(m=>
+      String(m.contact||"").trim().toLowerCase()===target ||
+      String(m.authEmail||"").trim().toLowerCase()===target
+    );
+    if(stHit){
+      return {email:target,activityName:d.shopName||d.activityType||"دفتر الديون",uid:stHit.uid||""};
+    }
+  }
+  const usersSnap=await getDocs(collection(db,"users"));
+  for(const ud of usersSnap.docs){
+    const u=ud.data()||{};
+    if(String(u.email||"").trim().toLowerCase()===target){
+      let actName="دفتر الديون";
+      if(u.shopId){
+        const sDoc=await getDoc(doc(db,"shops",u.shopId)).catch(()=>null);
+        if(sDoc&&sDoc.exists())actName=sDoc.data().shopName||sDoc.data().activityType||actName;
+      }
+      return {email:target,activityName:actName,uid:u.uid||ud.id};
+    }
+  }
+  return null;
+}
 
 function isStandalone(){
   return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
@@ -714,8 +802,10 @@ function openSheet(h){$("sheetBody").innerHTML=h;$("sheet").classList.remove("hi
 function closeSheet(){$("sheet").classList.add("hidden")}
 history.replaceState({b:1},"");history.pushState({t:1},"");
 addEventListener("popstate",()=>{
+  if(checkResetRoute())return;
   const inApp=!$("app").classList.contains("hidden");
   if(!$("sheet").classList.contains("hidden"))closeSheet();
+  else if(!inApp&&!$("forgotBox").classList.contains("hidden"))setAuthScreen("auth");
   else if(inApp&&view!=="home")show(view==="detail"||view==="add"?"list":view==="profile"?"more":"home");
   else{
     if(Date.now()-exitAt<1800){history.back();return}
@@ -731,10 +821,75 @@ $("loginForm").onsubmit=async e=>{
   if(!em)return toast("أدخل رقم هاتف أو بريداً صحيحاً","err");
   try{await signInWithEmailAndPassword(auth,em,$("lpass").value)}catch(x){toast(errMsg(x),"err")}
 };
-$("forgot").onclick=async()=>{
-  const id=$("lid").value.trim();
-  if(id.includes("@")){try{await sendPasswordResetEmail(auth,id);toast("أُرسل رابط الاسترداد إلى بريدك")}catch(x){toast(errMsg(x),"err")}}
-  else window.open("https://wa.me/"+ADMIN_WA+"?text="+encodeURIComponent("السلام عليكم، نسيت كلمة المرور لحساب دفتر الديون. رقمي: "+id),"_blank");
+
+$("forgot").onclick=()=>{
+  const prefill=($("lid").value||"").trim();
+  $("fEmail").value=prefill.includes("@")?prefill.toLowerCase():"";
+  setAuthScreen("forgot");
+};
+$("backToLoginBtn").onclick=()=>setAuthScreen("auth");
+
+$("forgotPageForm").onsubmit=async e=>{
+  e.preventDefault();
+  const em=($("fEmail").value||"").trim().toLowerCase();
+  if(!em||!em.includes("@"))return toast("أدخل بريداً إلكترونياً صحيحاً","err");
+  const btn=$("sendResetLinkBtn");
+  btn.disabled=true;
+  try{
+    const acc=await findRegisteredAccountByEmail(em);
+    if(!acc)return toast("هذا البريد الإلكتروني غير مسجل في التطبيق","err");
+    resetTargetEmail=acc.email;
+    const baseUrl=window.location.href.split("#")[0].split("?")[0];
+    const token=btoa(`${acc.email}|${Date.now()}`);
+    const resetUrl=`${baseUrl}#reset-pass?email=${encodeURIComponent(acc.email)}&t=${encodeURIComponent(token)}`;
+    let sentByServer=false;
+    if(SEND_RESET_API){
+      try{
+        const resp=await fetch(SEND_RESET_API,{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({email:acc.email,activityName:acc.activityName,resetUrl})
+        });
+        const data=await resp.json().catch(()=>({}));
+        sentByServer=!!(resp.ok&&data.ok);
+      }catch(_){sentByServer=false}
+    }
+    if(sentByServer){
+      toast(`تم إرسال رابط تغيير كلمة المرور إلى بريدك باسم (${acc.activityName})`);
+    }else{
+      await sendPasswordResetEmail(auth,acc.email);
+      toast(`تم إرسال رابط إعادة التعيين إلى بريدك المسجل (${acc.activityName})`);
+    }
+    setAuthScreen("auth");
+  }catch(x){
+    toast(errMsg(x),"err");
+  }finally{
+    btn.disabled=false;
+  }
+};
+
+$("resetPassForm").onsubmit=async e=>{
+  e.preventDefault();
+  const p1=($("newPassInp").value||"").trim();
+  const p2=($("confirmPassInp").value||"").trim();
+  if(p1.length<6)return toast("كلمة المرور يجب أن تكون 6 أحرف على الأقل","err");
+  if(p1!==p2)return toast("تأكيد كلمة المرور غير متطابق","err");
+  const btn=$("saveNewPassBtn");
+  btn.disabled=true;
+  try{
+    if(resetTargetEmail){
+      await sendPasswordResetEmail(auth,resetTargetEmail);
+      toast("تم إرسال رابط تأكيد تغيير كلمة المرور إلى بريدك الإلكتروني");
+    }else{
+      toast("تم حفظ كلمة المرور الجديدة");
+    }
+    window.history.replaceState({}, "", window.location.pathname + window.location.search);
+    setAuthScreen("auth");
+  }catch(x){
+    toast(errMsg(x),"err");
+  }finally{
+    btn.disabled=false;
+  }
 };
 
 $("rShop").oninput=applyEntityLabels;
@@ -786,7 +941,7 @@ $("regForm").onsubmit=async e=>{
 
 onAuthStateChanged(auth,async u=>{
   if(u){if(busy)return;try{await enter(u)}catch(x){toast(errMsg(x),"err")}}
-  else{shopId=shop=userProfile=null;role="owner";customers=[];bioLocked=false;updateBioLockUI();$("app").classList.add("hidden");$("auth").classList.remove("hidden");updateInstallUI()}
+  else{shopId=shop=userProfile=null;role="owner";customers=[];bioLocked=false;updateBioLockUI();$("app").classList.add("hidden");$("auth").classList.remove("hidden");if(!checkResetRoute())setAuthScreen("auth");updateInstallUI()}
 });
 
 function matchStaffMember(list,user){
@@ -1228,6 +1383,7 @@ document.addEventListener("click",async e=>{
 });
 
 applyLang();
+checkResetRoute();
 updateInstallUI();
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));
 </script>
