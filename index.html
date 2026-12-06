@@ -339,7 +339,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 
 <script type="module">
 import {initializeApp,getApps} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,EmailAuthProvider,reauthenticateWithCredential,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,EmailAuthProvider,reauthenticateWithCredential,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,doc,getDoc,setDoc,deleteDoc,getDocs,addDoc,collection,query,where,writeBatch,increment,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app=getApps().length?getApps()[0]:initializeApp({apiKey:"AIzaSyAbRuZeqkG9BMcQHENjk3RlgIf5mOpiEic",authDomain:"auoob-4364f.firebaseapp.com",projectId:"auoob-4364f",storageBucket:"auoob-4364f.appspot.com",messagingSenderId:"116147586102",appId:"1:116147586102:web:ab778e1f2f6247040d8497"});
@@ -349,6 +349,7 @@ const DELETE_SHOP_API="https://daftar-webhook.vercel.app/api/delete-shop";
 const INVITE_STAFF_API="https://daftar-webhook.vercel.app/api/invite-staff";
 const SEND_OTP_API="https://daftar-webhook.vercel.app/api/send-otp";
 const SEND_RESET_API="https://daftar-webhook.vercel.app/api/send-reset";
+const RESET_PASSWORD_API="https://daftar-webhook.vercel.app/api/reset-password";
 const PAY=[["زين كاش","+9647700040083"],["سوبر كي","7118455562"]];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -555,6 +556,7 @@ function applyEntityLabels(){
 
 let pendingOtp=null;
 let resetTargetEmail="";
+let resetToken="";
 
 function setAuthScreen(mode){
   $("authBox").classList.toggle("hidden",mode!=="auth");
@@ -573,7 +575,9 @@ function checkResetRoute(){
   const qPart=h.split("?")[1]||"";
   const params=new URLSearchParams(qPart);
   const em=(params.get("email")||"").trim().toLowerCase();
+  const tk=(params.get("token")||"").trim();
   if(em)resetTargetEmail=em;
+  if(tk)resetToken=tk;
   setAuthScreen("reset");
   return true;
 }
@@ -815,7 +819,7 @@ $("forgotPageForm").onsubmit=async e=>{
     });
     const data=await resp.json().catch(()=>({}));
     if(!resp.ok||!data.ok){
-      return toast(data.error||"تعذر إرسال الرابط الآن","err");
+      return toast(data.error||"لا يوجد حساب بهذا البريد","err");
     }
     const actLabel=data.activityName||activityName;
     toast(`تم إرسال رابط تغيير كلمة المرور إلى بريدك باسم (${actLabel})`);
@@ -833,15 +837,21 @@ $("resetPassForm").onsubmit=async e=>{
   const p2=($("confirmPassInp").value||"").trim();
   if(p1.length<6)return toast("كلمة المرور يجب أن تكون 6 أحرف على الأقل","err");
   if(p1!==p2)return toast("تأكيد كلمة المرور غير متطابق","err");
+  if(!resetTargetEmail||!resetToken)return toast("الرابط غير مكتمل، اطلب رابط تغيير جديد من نسيت كلمة المرور","err");
   const btn=$("saveNewPassBtn");
   btn.disabled=true;
   try{
-    if(resetTargetEmail){
-      await sendPasswordResetEmail(auth,resetTargetEmail);
-      toast("تم إرسال رابط تأكيد تغيير كلمة المرور إلى بريدك الإلكتروني");
-    }else{
-      toast("تم حفظ كلمة المرور الجديدة");
+    const resp=await fetch(RESET_PASSWORD_API,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({email:resetTargetEmail,token:resetToken,newPassword:p1})
+    });
+    const data=await resp.json().catch(()=>({}));
+    if(!resp.ok||!data.ok){
+      return toast(data.error||"تعذر تحديث كلمة المرور","err");
     }
+    toast("تم تحديث كلمة المرور بنجاح، يمكنك تسجيل الدخول بالرمز الجديد");
+    resetToken="";
     window.history.replaceState({}, "", window.location.pathname + window.location.search);
     setAuthScreen("auth");
   }catch(x){
