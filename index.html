@@ -578,39 +578,6 @@ function checkResetRoute(){
   return true;
 }
 
-async function findRegisteredAccountByEmail(email){
-  const target=String(email||"").trim().toLowerCase();
-  if(!target)return null;
-  const shopsSnap=await getDocs(collection(db,"shops"));
-  for(const sd of shopsSnap.docs){
-    const d=sd.data()||{};
-    if(String(d.email||"").trim().toLowerCase()===target){
-      return {email:target,activityName:d.shopName||d.activityType||"دفتر الديون",uid:d.shopId||sd.id};
-    }
-    const staffList=Array.isArray(d.staff)?d.staff:[];
-    const stHit=staffList.find(m=>
-      String(m.contact||"").trim().toLowerCase()===target ||
-      String(m.authEmail||"").trim().toLowerCase()===target
-    );
-    if(stHit){
-      return {email:target,activityName:d.shopName||d.activityType||"دفتر الديون",uid:stHit.uid||""};
-    }
-  }
-  const usersSnap=await getDocs(collection(db,"users"));
-  for(const ud of usersSnap.docs){
-    const u=ud.data()||{};
-    if(String(u.email||"").trim().toLowerCase()===target){
-      let actName="دفتر الديون";
-      if(u.shopId){
-        const sDoc=await getDoc(doc(db,"shops",u.shopId)).catch(()=>null);
-        if(sDoc&&sDoc.exists())actName=sDoc.data().shopName||sDoc.data().activityType||actName;
-      }
-      return {email:target,activityName:actName,uid:u.uid||ud.id};
-    }
-  }
-  return null;
-}
-
 function isStandalone(){
   return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
 }
@@ -836,30 +803,22 @@ $("forgotPageForm").onsubmit=async e=>{
   const btn=$("sendResetLinkBtn");
   btn.disabled=true;
   try{
-    const acc=await findRegisteredAccountByEmail(em);
-    if(!acc)return toast("هذا البريد الإلكتروني غير مسجل في التطبيق","err");
-    resetTargetEmail=acc.email;
+    resetTargetEmail=em;
     const baseUrl=window.location.href.split("#")[0].split("?")[0];
-    const token=btoa(`${acc.email}|${Date.now()}`);
-    const resetUrl=`${baseUrl}#reset-pass?email=${encodeURIComponent(acc.email)}&t=${encodeURIComponent(token)}`;
-    let sentByServer=false;
-    if(SEND_RESET_API){
-      try{
-        const resp=await fetch(SEND_RESET_API,{
-          method:"POST",
-          headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({email:acc.email,activityName:acc.activityName,resetUrl})
-        });
-        const data=await resp.json().catch(()=>({}));
-        sentByServer=!!(resp.ok&&data.ok);
-      }catch(_){sentByServer=false}
+    const token=btoa(`${em}|${Date.now()}`);
+    const resetUrl=`${baseUrl}#reset-pass?email=${encodeURIComponent(em)}&t=${encodeURIComponent(token)}`;
+    const activityName=((shop&&(shop.shopName||shop.activityType))||($("rShop")&&$("rShop").value)||"دفتر الديون").trim()||"دفتر الديون";
+    const resp=await fetch(SEND_RESET_API,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({email:em,activityName,resetUrl})
+    });
+    const data=await resp.json().catch(()=>({}));
+    if(!resp.ok||!data.ok){
+      return toast(data.error||"تعذر إرسال الرابط الآن","err");
     }
-    if(sentByServer){
-      toast(`تم إرسال رابط تغيير كلمة المرور إلى بريدك باسم (${acc.activityName})`);
-    }else{
-      await sendPasswordResetEmail(auth,acc.email);
-      toast(`تم إرسال رابط إعادة التعيين إلى بريدك المسجل (${acc.activityName})`);
-    }
+    const actLabel=data.activityName||activityName;
+    toast(`تم إرسال رابط تغيير كلمة المرور إلى بريدك باسم (${actLabel})`);
     setAuthScreen("auth");
   }catch(x){
     toast(errMsg(x),"err");
