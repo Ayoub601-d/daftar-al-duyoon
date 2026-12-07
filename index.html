@@ -663,7 +663,10 @@ async function loadAdminRequests(){
       </div>
     `).join("");
   }catch(x){
-    box.innerHTML='<p class="empty">تعذر تحميل الطلبات</p>';
+    console.error("loadAdminRequests error:",x);
+    const code=(x&&x.code)?` (${x.code})`:"";
+    const reason=errMsg(x);
+    box.innerHTML=`<div class="warn-box"><b>تعذر تحميل الطلبات${esc(code)}</b><br><small>${esc(reason)}</small></div>`;
   }
 }
 async function approveSubscriptionRequest(reqId,shopRefId,serialRefId,btn){
