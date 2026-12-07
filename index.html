@@ -38,6 +38,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 .btn.ghost{background:transparent;border:1px solid var(--line)}
 .btn.sm{width:auto;min-height:38px;margin:0;padding:6px 14px}
 .btn:active{transform:scale(.98)}
+.btn.locked-op{opacity:.55}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);padding:4px;border-radius:14px;margin-bottom:16px}
 .seg button{border:0;background:transparent;padding:10px;border-radius:10px;font:inherit;font-weight:700;color:var(--mute);cursor:pointer}
 .seg button.on{background:var(--card);color:var(--ink)}
@@ -55,6 +56,9 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 .top h1{font-size:1.15rem;margin:0}
 .staff-header-sub{font-size:.95rem;font-weight:700;color:#D8F3EC;margin-top:2px}
 .pill{display:inline-block;font-size:.76rem;font-weight:600;padding:2px 10px;border-radius:99px;background:rgba(224,168,58,.18);color:var(--gold);margin-top:4px}
+.pill.expired{background:rgba(180,53,42,.28);color:#FFD6D1}
+.expired-banner{background:rgba(180,53,42,.12);border:1px solid var(--debt);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:.88rem}
+.expired-banner b{display:block;color:var(--debt);margin-bottom:2px}
 .hero{background:var(--brand);color:#F3F7F6;border-radius:22px;padding:22px 20px;margin-bottom:12px}
 .hero small{color:#A9C4C1}
 .hero .big{font-size:2.3rem;font-weight:700;line-height:1.2;margin:2px 0 14px}
@@ -94,6 +98,12 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 .staff-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .bio-lock{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
 .bio-box{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;text-align:center}
+.req-card{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;background:var(--bg)}
+.req-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.req-code{font-weight:700;color:var(--accent);background:var(--soft);padding:2px 8px;border-radius:8px;font-size:.85rem}
+.req-meta{font-size:.86rem;color:var(--mute)}
+.secret-trigger{background:none;border:0;color:var(--mute);font:inherit;font-size:.76rem;cursor:pointer;opacity:.55;margin:10px auto 0;display:block}
+.secret-trigger:hover{opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -108,6 +118,20 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
     <button type="button" class="btn ghost" id="bioSignOutBtn" data-i18n="outBtn">تسجيل الخروج</button>
   </div>
 </div>
+
+<section id="adminView" class="wrap hidden">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+      <div>
+        <h2 style="margin:0">إدارة طلبات الاشتراك</h2>
+        <small class="mute">فعّل الطلب بضغطة واحدة بعد تأكيد استلام المبلغ</small>
+      </div>
+      <button type="button" class="btn sm ghost" id="adminRefreshBtn">تحديث</button>
+    </div>
+    <div id="adminRequestsList"><p class="empty">جاري تحميل الطلبات...</p></div>
+    <button type="button" class="btn ghost" id="adminExitBtn">خروج من لوحة الإدارة</button>
+  </div>
+</section>
 
 <main id="auth" class="wrap">
   <div class="brand">
@@ -183,6 +207,8 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
     </div>
   </div>
 
+  <button type="button" class="secret-trigger" id="openAdminGateBtn">•</button>
+
   <div id="forgotBox" class="card hidden">
     <h2>نسيت كلمة المرور</h2>
     <p class="mute" style="font-size:.86rem">أدخل بريدك الإلكتروني المسجل لإرسال رابط تغيير كلمة المرور باسم النشاط التجاري.</p>
@@ -222,10 +248,16 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
     <span id="subBadge" class="pill owner-only"></span>
   </div></header>
   <div class="wrap">
+    <div id="expiredBanner" class="expired-banner hidden">
+      <b data-i18n="subExpiredTitle">انتهت صلاحية الاشتراك</b>
+      <span id="expiredBannerDesc"></span>
+      <button type="button" class="btn primary sm owner-only" style="margin-top:8px" data-act="sub" data-i18n="renewNowBtn">تجديد الاشتراك الآن</button>
+    </div>
+
     <section id="v-home">
       <div class="hero"><small data-i18n="totalRemLbl">المتبقي الكلي على الزبائن</small><div class="big"><span id="hRem">0</span><i data-i18n="iqd">د.ع</i></div>
         <div class="mini"><div><small data-i18n="totalDebtLbl">إجمالي الديون</small><b id="hDebt">0</b></div><div><small data-i18n="paidLbl">المسدد</small><b id="hPaid">0</b></div><div><small data-i18n="customersLbl">الزبائن</small><b id="hCount">0</b></div></div></div>
-      <button class="btn primary" data-go="add" data-i18n="newCustBtn">زبون جديد</button>
+      <button id="homeNewCustBtn" class="btn primary" data-go="add" data-i18n="newCustBtn">زبون جديد</button>
       <button class="btn" data-go="list" data-i18n="custListBtn">قائمة الزبائن</button>
     </section>
 
@@ -250,7 +282,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
       <h2 id="dName"></h2><div id="dPhone" class="mute" dir="ltr" style="text-align:start"></div>
       <div id="dStats" class="stats"></div>
       <div id="dLimit" class="mute" style="margin-bottom:12px;font-size:.84rem"></div>
-      <div class="acts"><button class="btn danger" data-act="debt" data-i18n="addDebtBtn">تسجيل دين</button><button class="btn primary" data-act="pay" data-i18n="addPayBtn">تسديد دفعة</button></div>
+      <div class="acts"><button id="detDebtBtn" class="btn danger" data-act="debt" data-i18n="addDebtBtn">تسجيل دين</button><button id="detPayBtn" class="btn primary" data-act="pay" data-i18n="addPayBtn">تسديد دفعة</button></div>
       <button class="btn" data-act="wa" data-i18n="waRemindBtn">إرسال تذكير واتساب</button>
       <button class="btn ghost owner-only" data-act="del" data-i18n="delCustBtn">حذف الزبون</button>
       <h3 style="margin-top:20px" data-i18n="txLogTitle">سجل الحركات</h3><div id="tx"></div>
@@ -343,7 +375,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 <script type="module">
 import {initializeApp,getApps} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,EmailAuthProvider,reauthenticateWithCredential,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,deleteDoc,getDocs,addDoc,collection,query,where,writeBatch,increment,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,deleteDoc,getDocs,collection,query,where,writeBatch,increment,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app=getApps().length?getApps()[0]:initializeApp({apiKey:"AIzaSyAbRuZeqkG9BMcQHENjk3RlgIf5mOpiEic",authDomain:"auoob-4364f.firebaseapp.com",projectId:"auoob-4364f",storageBucket:"auoob-4364f.appspot.com",messagingSenderId:"116147586102",appId:"1:116147586102:web:ab778e1f2f6247040d8497"});
 const auth=getAuth(app),db=getFirestore(app);
@@ -353,6 +385,7 @@ const INVITE_STAFF_API="https://daftar-webhook.vercel.app/api/invite-staff";
 const SEND_OTP_API="https://daftar-webhook.vercel.app/api/send-otp";
 const SEND_RESET_API="https://daftar-webhook.vercel.app/api/send-reset";
 const RESET_PASSWORD_API="https://daftar-webhook.vercel.app/api/reset-password";
+const ADMIN_PASSCODE_HASH="91e20581b3957f5ba9bc8ef49b94f15f63cf50983b219225e1e48d29cf597c60";
 const PAY=[["زين كاش","+9647700040083"],["سوبر كي","7118455562"]];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -368,6 +401,7 @@ let theme=localStorage.getItem("df_theme")||"auto";
 let regOtpCode=null,regOtpVerified=false,profilePhones=[""];
 let deferredInstallPrompt=null;
 let installDismissed=localStorage.getItem("df_install_dismissed")==="true";
+let adminUnlocked=false;
 
 const I18N={
   ar:{
@@ -400,6 +434,10 @@ const I18N={
     payMethodsTitle:"طرق الدفع",renewBtn:"إرسال طلب تفعيل أو تجديد",closeBtn:"إغلاق",
     onTxt:"مفعّل",offTxt:"متوقف",
     subExpired:"الاشتراك منتهٍ",subActive:"اشتراك نشط",subTrial:"فترة تجريبية",daysLeft:"متبقي {n} يوم",
+    subExpiredTitle:"انتهت صلاحية الاشتراك",
+    subExpiredOwnerDesc:"يمكنك الاطلاع على السجلات والأرصدة، لكن إضافة زبائن أو تسجيل ديون ودفعات جديدة متوقف حتى تجديد الاشتراك.",
+    subExpiredStaffDesc:"انتهى اشتراك هذا النشاط. يمكنك الاطلاع على السجلات فقط، يرجى إبلاغ صاحب النشاط لتجديد الاشتراك.",
+    renewNowBtn:"تجديد الاشتراك الآن",
     limitExceeded:"تجاوز الحد الائتماني",limitInfo:"الحد الائتماني {n} د.ع",limitOver:" (تم تجاوزه)",limitOpen:"الحد الائتماني مفتوح",
     emptyCust:"لا يوجد زبائن بعد. اضغط «زبون جديد» للبدء.",loading:"جاري التحميل...",emptyTx:"لا توجد حركات بعد.",errTx:"تعذر تحميل السجل",
     debtWord:"دين",payWord:"تسديد",amountLbl:"المبلغ (د.ع)",noteLbl:"ملاحظة",notePh:"مثال: مواد غذائية / صمون / حانوت",confirmBtn:"تأكيد",cancelBtn:"إلغاء",
@@ -455,6 +493,10 @@ const I18N={
     payMethodsTitle:"ڕێگاکانی پارەدان",renewBtn:"ناردنی داواکاری چالاککردن یان نوێکردنەوە",closeBtn:"داخستن",
     onTxt:"چالاکە",offTxt:"وەستاوە",
     subExpired:"بەشداریکردن کۆتایی هاتووە",subActive:"بەشداریکردنی چالاک",subTrial:"ماوەی تاقیکردنەوە",daysLeft:"{n} ڕۆژ ماوە",
+    subExpiredTitle:"ماوەی بەشداریکردن کۆتایی هاتووە",
+    subExpiredOwnerDesc:"دەتوانیت سەیری تۆمار و باڵانسەکان بکەیت، بەڵام زیادکردنی کڕیار یان قەرز و دانەوەی نوێ ڕاگیراوە تا نوێکردنەوەی بەشداریکردن.",
+    subExpiredStaffDesc:"بەشداریکردنی ئەم چالاکییە کۆتایی هاتووە. تەنها سەیرکردنی تۆمارەکان کراوەیە، تکایە خاوەن چالاکی ئاگادار بکەرەوە.",
+    renewNowBtn:"نوێکردنەوەی بەشداریکردن ئێستا",
     limitExceeded:"سنووری قەرزی تێپەڕاندووە",limitInfo:"سنووری قەرز {n} د.ع",limitOver:" (تێپەڕێنراوە)",limitOpen:"سنووری قەرز کراوەیە",
     emptyCust:"هێشتا هیچ کڕیارێک نییە. «کڕیاری نوێ» دابگرە.",loading:"بارکردن...",emptyTx:"هێشتا هیچ جووڵەیەک نییە.",errTx:"بارکردنی تۆمار سەرکەوتوو نەبوو",
     debtWord:"قەرز",payWord:"دانەوە",amountLbl:"بڕ (د.ع)",noteLbl:"تێبینی",notePh:"نموونە: خۆراک / سەمون",confirmBtn:"دڵنیاکردنەوە",cancelBtn:"پاشگەزبوونەوە",
@@ -510,6 +552,10 @@ const I18N={
     payMethodsTitle:"Payment Methods",renewBtn:"Request Activation or Renewal",closeBtn:"Close",
     onTxt:"On",offTxt:"Off",
     subExpired:"Subscription Expired",subActive:"Active Subscription",subTrial:"Free Trial",daysLeft:"{n} days left",
+    subExpiredTitle:"Subscription Expired",
+    subExpiredOwnerDesc:"You can still view existing records and balances, but adding customers or recording new debts and payments is paused until renewal.",
+    subExpiredStaffDesc:"This business subscription has expired. View-only mode is active; please notify the business owner to renew.",
+    renewNowBtn:"Renew Subscription Now",
     limitExceeded:"Credit limit exceeded",limitInfo:"Credit limit: {n} IQD",limitOver:" (Exceeded)",limitOpen:"Credit limit: Unlimited",
     emptyCust:"No customers yet. Tap «New Customer» to start.",loading:"Loading...",emptyTx:"No transactions yet.",errTx:"Failed to load history",
     debtWord:"Debt",payWord:"Payment",amountLbl:"Amount (IQD)",noteLbl:"Note",notePh:"e.g. Groceries / Canteen",confirmBtn:"Confirm",cancelBtn:"Cancel",
@@ -539,6 +585,143 @@ const I18N={
 const t=(k,vars)=>{let s=(I18N[lang]||I18N.ar)[k]||I18N.ar[k]||k;if(vars)Object.entries(vars).forEach(([a,b])=>s=s.replace("{"+a+"}",b));return s};
 const normRole=r=>{const v=String(r||"").trim().toLowerCase();if(v==="worker"||v==="عامل"||v==="العامل")return "worker";if(v==="accountant"||v==="محاسب"||v==="المحاسب")return "accountant";if(v==="assistant"||v==="مساعد"||v==="المساعد"||v==="staff"||v==="موظف")return "assistant";return v||"owner"};
 const roleLabel=r=>{const nr=normRole(r);return nr==="worker"?t("roleWorker"):nr==="accountant"?t("roleAccountant"):t("roleAssistant")};
+
+function getSubDays(){
+  if(!shop)return 30;
+  const exp=toDate(shop.subscriptionExpiresAt)||toDate(shop.subscriptionEndsAt)||new Date(Date.now()+2592e6);
+  return Math.ceil((exp-new Date())/864e5);
+}
+function isSubExpired(){
+  return !!shop&&getSubDays()<=0;
+}
+function requireActiveSub(){
+  if(!isSubExpired())return true;
+  if(role==="owner"){
+    toast(t("subExpiredTitle"),"err");
+    subSheet();
+  }else{
+    toast(t("subExpiredStaffDesc"),"err");
+  }
+  return false;
+}
+
+async function sha256Hex(str){
+  const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+function showAdminScreen(){
+  $("auth").classList.add("hidden");
+  $("app").classList.add("hidden");
+  $("adminView").classList.remove("hidden");
+  loadAdminRequests();
+}
+function hideAdminScreen(){
+  $("adminView").classList.add("hidden");
+  if(auth.currentUser&&shop){$("app").classList.remove("hidden")}
+  else{$("auth").classList.remove("hidden");setAuthScreen("auth")}
+}
+function openAdminGateSheet(){
+  openSheet(`<h3>دخول الإدارة</h3>
+    <p class="mute" style="font-size:.86rem">أدخل الرمز السري لفتح قائمة طلبات الاشتراك</p>
+    <form id="adminGateForm">
+      <label><span>الرمز السري</span>
+        <div class="pw-box">
+          <input id="adminCodeInp" type="password" required autocomplete="off">
+          <button type="button" class="eye-btn" data-eye="adminCodeInp" aria-label="إظهار أو إخفاء الرمز"></button>
+        </div>
+      </label>
+      <button type="submit" class="btn primary">دخول الإدارة</button>
+      <button type="button" class="btn ghost" data-close>إلغاء</button>
+    </form>`);
+  $("adminGateForm").onsubmit=async e=>{
+    e.preventDefault();
+    const h=await sha256Hex(($("adminCodeInp").value||"").trim());
+    if(h!==ADMIN_PASSCODE_HASH)return toast("الرمز السري غير صحيح","err");
+    adminUnlocked=true;
+    closeSheet();
+    showAdminScreen();
+  };
+}
+async function loadAdminRequests(){
+  const box=$("adminRequestsList");
+  box.innerHTML='<p class="empty">جاري تحميل الطلبات...</p>';
+  try{
+    const snap=await getDocs(collection(db,"subscription_requests"));
+    const items=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>(x.status||"pending")==="pending");
+    if(!items.length){
+      box.innerHTML='<p class="empty">لا توجد طلبات اشتراك معلقة حالياً.</p>';
+      return;
+    }
+    box.innerHTML=items.map(r=>`
+      <div class="req-card">
+        <div class="req-head">
+          <b>${esc(r.shopName||"-")}</b>
+          <span class="req-code">${esc(r.serialId||r.shopId||"-")}</span>
+        </div>
+        <div class="req-meta">المالك: ${esc(r.ownerName||"-")}</div>
+        <div class="req-meta" dir="ltr" style="text-align:start">الهاتف: ${esc(r.ownerWhatsapp||"-")}</div>
+        <div class="req-meta">المبلغ: <b>${fmt(r.amountIqd||5000)} د.ع</b></div>
+        <button type="button" class="btn primary" data-approve-req="${esc(r.id)}" data-shop-ref="${esc(r.shopId||"")}" data-serial-ref="${esc(r.serialId||"")}">تفعيل 30 يوم</button>
+      </div>
+    `).join("");
+  }catch(x){
+    box.innerHTML='<p class="empty">تعذر تحميل الطلبات</p>';
+  }
+}
+async function approveSubscriptionRequest(reqId,shopRefId,serialRefId,btn){
+  btn.disabled=true;
+  try{
+    let targetDocId=shopRefId||"";
+    let targetSnap=targetDocId?await getDoc(doc(db,"shops",targetDocId)):null;
+    if(!targetSnap||!targetSnap.exists()){
+      const all=await getDocs(collection(db,"shops"));
+      const found=all.docs.find(d=>{
+        const data=d.data();
+        return (targetDocId&&(d.id===targetDocId||data.shopId===targetDocId))||(serialRefId&&(data.serialId===serialRefId||d.id===serialRefId));
+      });
+      if(!found)throw new Error("لم يتم العثور على مستند النشاط");
+      targetDocId=found.id;
+      targetSnap=found;
+    }
+    const sData=targetSnap.data();
+    const curExp=toDate(sData.subscriptionExpiresAt)||toDate(sData.subscriptionEndsAt);
+    const baseTime=(curExp&&curExp.getTime()>Date.now())?curExp.getTime():Date.now();
+    const nextIso=new Date(baseTime+2592e6).toISOString();
+    const b=writeBatch(db);
+    b.set(doc(db,"shops",targetDocId),{subscriptionStatus:"active",subscriptionExpiresAt:nextIso},{merge:true});
+    b.set(doc(db,"subscription_requests",reqId),{status:"approved",approvedAt:serverTimestamp(),activatedUntil:nextIso},{merge:true});
+    await b.commit();
+    if(shop&&(shopId===targetDocId||shop.shopId===targetDocId||(serialRefId&&shop.serialId===serialRefId))){
+      shop={...shop,subscriptionStatus:"active",subscriptionExpiresAt:nextIso};
+      badge();
+    }
+    toast("تم تفعيل الاشتراك لمدة 30 يوماً بنجاح");
+    await loadAdminRequests();
+  }catch(x){
+    toast(errMsg(x),"err");
+    btn.disabled=false;
+  }
+}
+$("openAdminGateBtn").onclick=openAdminGateSheet;
+$("adminRefreshBtn").onclick=loadAdminRequests;
+$("adminExitBtn").onclick=()=>{
+  adminUnlocked=false;
+  if((window.location.hash||"").includes("admin"))window.history.replaceState({}, "", window.location.pathname + window.location.search);
+  hideAdminScreen();
+};
+$("adminRequestsList").onclick=e=>{
+  const btn=e.target.closest("[data-approve-req]");
+  if(!btn)return;
+  approveSubscriptionRequest(btn.dataset.approveReq,btn.dataset.shopRef,btn.dataset.serialRef,btn);
+};
+function checkAdminRoute(){
+  if((window.location.hash||"").startsWith("#admin")){
+    if(adminUnlocked){showAdminScreen();return true}
+    openAdminGateSheet();
+    return true;
+  }
+  return false;
+}
 
 function isCanteenActivity(){
   const raw=((shop&&shop.shopName)||$("rShop").value||"").trim();
@@ -761,6 +944,7 @@ document.addEventListener("visibilitychange",()=>{
 });
 
 function show(v){
+  if(v==="add"&&!requireActiveSub())return;
   if(v==="profile"&&role!=="owner"){
     toast(t("ownerOnlyErr"),"err");
     v="more";
@@ -780,6 +964,7 @@ addEventListener("popstate",()=>{
   if(checkResetRoute())return;
   const inApp=!$("app").classList.contains("hidden");
   if(!$("sheet").classList.contains("hidden"))closeSheet();
+  else if(!$("adminView").classList.contains("hidden"))hideAdminScreen();
   else if(!inApp&&!$("verifyOtpBox").classList.contains("hidden"))closeVerifyOtpBox();
   else if(!inApp&&!$("forgotBox").classList.contains("hidden"))setAuthScreen("auth");
   else if(inApp&&view!=="home")show(view==="detail"||view==="add"?"list":view==="profile"?"more":"home");
@@ -957,7 +1142,8 @@ $("regForm").onsubmit=async e=>{
   try{
     const cred=await createUserWithEmailAndPassword(auth,mail,$("rPass").value);
     const uid=cred.user.uid,name=$("rOwner").value.trim();
-    await setDoc(doc(db,"shops",uid),{shopId:uid,serialId:"DF-"+Math.floor(1000+Math.random()*9000),shopName:activityType,activityType,ownerName:name,ownerWhatsapp:phone,phones:[phone],email:mail,authProvider:"email_phone",contactVerified:true,staff:[],subscriptionStatus:"trial",subscriptionExpiresAt:new Date(Date.now()+2592e6).toISOString(),termsAccepted:true,createdAt:serverTimestamp()});
+    const dfId="DF-"+Math.floor(1000+Math.random()*9000);
+    await setDoc(doc(db,"shops",uid),{shopId:uid,ownerUid:uid,serialId:dfId,shopName:activityType,activityType,ownerName:name,ownerWhatsapp:phone,phones:[phone],email:mail,authProvider:"email_phone",contactVerified:true,staff:[],subscriptionStatus:"trial",subscriptionExpiresAt:new Date(Date.now()+2592e6).toISOString(),termsAccepted:true,createdAt:serverTimestamp()});
     await setDoc(doc(db,"users",uid),{uid,shopId:uid,role:"owner",name,phone,email:mail});
     regOtpCode=null;regOtpVerified=false;
     busy=false;await enter(cred.user);toast("تم إنشاء الحساب");
@@ -967,7 +1153,7 @@ $("regForm").onsubmit=async e=>{
 
 onAuthStateChanged(auth,async u=>{
   if(u){if(busy)return;try{await enter(u)}catch(x){toast(errMsg(x),"err")}}
-  else{shopId=shop=userProfile=null;role="owner";customers=[];bioLocked=false;updateBioLockUI();$("app").classList.add("hidden");$("auth").classList.remove("hidden");if(!checkResetRoute())setAuthScreen("auth");updateInstallUI()}
+  else{shopId=shop=userProfile=null;role="owner";customers=[];bioLocked=false;updateBioLockUI();$("app").classList.add("hidden");$("auth").classList.remove("hidden");if(!checkResetRoute()){setAuthScreen("auth");checkAdminRoute()}updateInstallUI()}
 });
 
 function matchStaffMember(list,user){
@@ -1003,10 +1189,18 @@ async function enter(user){
       const allShops=await getDocs(collection(db,"shops"));
       for(const sd of allShops.docs){
         const d=sd.data();
+        if(d.ownerUid===user.uid){
+          shopId=sd.id;
+          role="owner";
+          userProfile={uid:user.uid,shopId,role:"owner",name:d.ownerName||"",phone:d.ownerWhatsapp||"",email:(user.email||"").toLowerCase()};
+          s=sd;
+          await setDoc(doc(db,"users",user.uid),userProfile,{merge:true}).catch(()=>{});
+          break;
+        }
         const list=Array.isArray(d.staff)?d.staff:[];
         const hit=matchStaffMember(list,user);
         if(hit){
-          shopId=d.shopId||sd.id;
+          shopId=sd.id;
           role=normRole(hit.role||"assistant");
           userProfile={uid:user.uid,shopId,role,name:hit.name||"",contact:hit.contact||"",email:(user.email||"").toLowerCase()};
           s=sd;
@@ -1018,7 +1212,7 @@ async function enter(user){
   }
   if(!s||!s.exists())return toast("لم يتم العثور على بيانات النشاط","err");
   shop=s.data();
-  if(shopId!==user.uid&&role==="owner"){
+  if(shopId!==user.uid&&shop.ownerUid!==user.uid&&role==="owner"){
     const stList=Array.isArray(shop.staff)?shop.staff:[];
     const hit=matchStaffMember(stList,user);
     role=normRole((hit&&hit.role)||"assistant");
@@ -1034,9 +1228,17 @@ async function enter(user){
   if(bioEnabled){bioLocked=true;updateBioLockUI()}
 }
 function badge(){
-  const exp=toDate(shop.subscriptionExpiresAt)||toDate(shop.subscriptionEndsAt)||new Date(Date.now()+2592e6);
-  const days=Math.ceil((exp-new Date())/864e5);
-  $("subBadge").textContent=days<=0?t("subExpired"):(shop.subscriptionStatus==="active"?t("subActive"):t("subTrial"))+" - "+t("daysLeft",{n:days});
+  const days=getSubDays();
+  const expired=days<=0;
+  $("subBadge").textContent=expired?t("subExpired"):(shop.subscriptionStatus==="active"?t("subActive"):t("subTrial"))+" - "+t("daysLeft",{n:days});
+  $("subBadge").classList.toggle("expired",expired);
+  if($("expiredBanner")){
+    $("expiredBanner").classList.toggle("hidden",!expired);
+    if($("expiredBannerDesc"))$("expiredBannerDesc").textContent=role==="owner"?t("subExpiredOwnerDesc"):t("subExpiredStaffDesc");
+  }
+  if($("homeNewCustBtn"))$("homeNewCustBtn").classList.toggle("locked-op",expired);
+  if($("detDebtBtn"))$("detDebtBtn").classList.toggle("locked-op",expired);
+  if($("detPayBtn"))$("detPayBtn").classList.toggle("locked-op",expired);
   if($("staffIdentityLine")){
     const mName=(userProfile&&userProfile.name)||(auth.currentUser&&auth.currentUser.displayName)||(userProfile&&userProfile.contact)||"";
     $("staffIdentityLine").textContent=role!=="owner"?(roleLabel(role)+(mName?" "+mName:"")):"";
@@ -1297,6 +1499,7 @@ $("list").onclick=e=>{const b=e.target.closest(".cust");if(b)openDetail(b.datase
 
 $("addForm").onsubmit=async e=>{
   e.preventDefault();
+  if(!requireActiveSub())return;
   const name=$("aName").value.trim(),phone=$("aPhone").value.trim(),d0=Number($("aDebt").value||0),lim=Number($("aLimit").value||0);
   const actorName=(userProfile&&userProfile.name)||(userProfile&&userProfile.contact)||(shop&&shop.ownerName)||"";
   try{
@@ -1337,10 +1540,12 @@ function sendWa(c,tx){
 }
 
 function txSheet(type){
+  if(!requireActiveSub())return;
   const c=cust();if(!c)return;
   openSheet(`<h3>${esc(type==="debt"?t("addDebtBtn"):t("addPayBtn"))}</h3><p class="mute">${esc(c.name)}</p><form id="txF"><label>${esc(t("amountLbl"))}<input id="txA" type="number" min="250" inputmode="numeric" required></label><label>${esc(t("noteLbl"))}<input id="txN" placeholder="${esc(t("notePh"))}"></label><button class="btn primary">${esc(t("confirmBtn"))}</button><button type="button" class="btn ghost" data-close>${esc(t("cancelBtn"))}</button></form>`);
   $("txF").onsubmit=async e=>{
     e.preventDefault();
+    if(!requireActiveSub())return;
     const amt=Number($("txA").value),note=$("txN").value.trim(),bal=+c.balance||0,lim=+c.creditLimit||0;
     const actorName=(userProfile&&userProfile.name)||(userProfile&&userProfile.contact)||(shop&&shop.ownerName)||"";
     if(!(amt>0))return;
@@ -1392,13 +1597,15 @@ document.addEventListener("click",async e=>{
   else if(k==="fb")window.open("https://wa.me/"+ADMIN_WA+"?text="+encodeURIComponent(`السلام عليكم، ملاحظتي على دفتر الديون:\n- النشاط: ${shop.shopName}\n- الرقم المرجعي: ${shop.serialId||"-"}\n- ملاحظتي: `),"_blank");
   else if(k==="renew"){
     if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
-    try{await addDoc(collection(db,"subscription_requests"),{shopId,serialId:shop.serialId||"",shopName:shop.shopName,ownerName:shop.ownerName||"",ownerWhatsapp:shop.ownerWhatsapp||"",amountIqd:5000,requestedAt:serverTimestamp()})}catch(x){}
-    window.open("https://wa.me/"+ADMIN_WA+"?text="+encodeURIComponent(`السلام عليكم، أطلب تفعيل أو تجديد الاشتراك (5,000 د.ع):\n- النشاط: ${shop.shopName}\n- الرقم المرجعي: ${shop.serialId||"-"}\n- الهاتف: +${shop.ownerWhatsapp||""}`),"_blank");
+    const dfCode=shop.serialId||shopId;
+    const reqDocId=`${dfCode}_${Date.now()}`;
+    try{await setDoc(doc(db,"subscription_requests",reqDocId),{shopId,serialId:dfCode,shopName:shop.shopName,ownerName:shop.ownerName||"",ownerWhatsapp:shop.ownerWhatsapp||"",amountIqd:5000,status:"pending",requestedAt:serverTimestamp()})}catch(x){}
+    window.open("https://wa.me/"+ADMIN_WA+"?text="+encodeURIComponent(`السلام عليكم، أطلب تفعيل أو تجديد الاشتراك (5,000 د.ع):\n- النشاط: ${shop.shopName}\n- الرقم المرجعي: ${dfCode}\n- الهاتف: +${shop.ownerWhatsapp||""}`),"_blank");
   }
 });
 
 applyLang();
-checkResetRoute();
+if(!checkResetRoute()){setAuthScreen("auth");checkAdminRoute()}
 updateInstallUI();
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));
 </script>
