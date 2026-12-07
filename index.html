@@ -640,17 +640,38 @@ function openAdminGateSheet(){
     showAdminScreen();
   };
 }
+function reqTimeMs(r){
+  const d=toDate(r.requestedAt)||toDate(r.requestedAtIso)||toDate(r.createdAt);
+  if(d)return d.getTime();
+  const m=String(r.id||"").match(/_(\d{10,})$/);
+  return m?Number(m[1]):0;
+}
+function fmtReqDate(r){
+  const d=toDate(r.requestedAt)||toDate(r.requestedAtIso)||toDate(r.createdAt);
+  if(!d){
+    const m=String(r.id||"").match(/_(\d{10,})$/);
+    if(!m)return "";
+    const fd=new Date(Number(m[1]));
+    return isNaN(fd)?"":`${fd.getFullYear()}/${pad(fd.getMonth()+1)}/${pad(fd.getDate())} ${pad(fd.getHours())}:${pad(fd.getMinutes())}`;
+  }
+  return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 async function loadAdminRequests(){
   const box=$("adminRequestsList");
   box.innerHTML='<p class="empty">جاري تحميل الطلبات...</p>';
   try{
     const snap=await getDocs(collection(db,"subscription_requests"));
-    const items=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>(x.status||"pending")==="pending");
+    const items=snap.docs
+      .map(d=>({id:d.id,...d.data()}))
+      .filter(x=>(x.status||"pending")==="pending")
+      .sort((a,b)=>reqTimeMs(b)-reqTimeMs(a));
     if(!items.length){
       box.innerHTML='<p class="empty">لا توجد طلبات اشتراك معلقة حالياً.</p>';
       return;
     }
-    box.innerHTML=items.map(r=>`
+    box.innerHTML=items.map(r=>{
+      const dtStr=fmtReqDate(r);
+      return `
       <div class="req-card">
         <div class="req-head">
           <b>${esc(r.shopName||"-")}</b>
@@ -659,9 +680,10 @@ async function loadAdminRequests(){
         <div class="req-meta">المالك: ${esc(r.ownerName||"-")}</div>
         <div class="req-meta" dir="ltr" style="text-align:start">الهاتف: ${esc(r.ownerWhatsapp||"-")}</div>
         <div class="req-meta">المبلغ: <b>${fmt(r.amountIqd||5000)} د.ع</b></div>
+        ${dtStr?`<div class="req-meta" dir="ltr" style="text-align:start">الوقت: ${esc(dtStr)}</div>`:""}
         <button type="button" class="btn primary" data-approve-req="${esc(r.id)}" data-shop-ref="${esc(r.shopId||"")}" data-serial-ref="${esc(r.serialId||"")}">تفعيل 30 يوم</button>
       </div>
-    `).join("");
+    `}).join("");
   }catch(x){
     console.error("loadAdminRequests error:",x);
     const code=(x&&x.code)?` (${x.code})`:"";
@@ -690,13 +712,13 @@ async function approveSubscriptionRequest(reqId,shopRefId,serialRefId,btn){
     const nextIso=new Date(baseTime+2592e6).toISOString();
     const b=writeBatch(db);
     b.set(doc(db,"shops",targetDocId),{subscriptionStatus:"active",subscriptionExpiresAt:nextIso},{merge:true});
-    b.set(doc(db,"subscription_requests",reqId),{status:"approved",approvedAt:serverTimestamp(),activatedUntil:nextIso},{merge:true});
+    b.delete(doc(db,"subscription_requests",reqId));
     await b.commit();
     if(shop&&(shopId===targetDocId||shop.shopId===targetDocId||(serialRefId&&shop.serialId===serialRefId))){
       shop={...shop,subscriptionStatus:"active",subscriptionExpiresAt:nextIso};
       badge();
     }
-    toast("تم تفعيل الاشتراك لمدة 30 يوماً بنجاح");
+    toast("تم تفعيل الاشتراك 30 يوماً وحذف الطلب تلقائياً");
     await loadAdminRequests();
   }catch(x){
     toast(errMsg(x),"err");
@@ -1600,7 +1622,7 @@ document.addEventListener("click",async e=>{
     if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
     const dfCode=shop.serialId||shopId;
     const reqDocId=`${dfCode}_${Date.now()}`;
-    try{await setDoc(doc(db,"subscription_requests",reqDocId),{shopId,serialId:dfCode,shopName:shop.shopName,ownerName:shop.ownerName||"",ownerWhatsapp:shop.ownerWhatsapp||"",amountIqd:5000,status:"pending",requestedAt:serverTimestamp()})}catch(x){}
+    try{await setDoc(doc(db,"subscription_requests",reqDocId),{shopId,serialId:dfCode,shopName:shop.shopName,ownerName:shop.ownerName||"",ownerWhatsapp:shop.ownerWhatsapp||"",amountIqd:5000,status:"pending",requestedAtIso:new Date().toISOString(),requestedAt:serverTimestamp()})}catch(x){}
     window.open("https://wa.me/"+ADMIN_WA+"?text="+encodeURIComponent(`السلام عليكم، أطلب تفعيل أو تجديد الاشتراك (5,000 د.ع):\n- النشاط: ${shop.shopName}\n- الرقم المرجعي: ${dfCode}\n- الهاتف: +${shop.ownerWhatsapp||""}`),"_blank");
   }
 });
