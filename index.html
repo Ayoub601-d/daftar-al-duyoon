@@ -4,439 +4,304 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>دفتر الديون</title>
-<link rel="manifest" href="./manifest.json">
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<link rel="apple-touch-icon" href="./icon-512.png">
-<meta name="theme-color" content="#0E3B43">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#F2F5F4;--card:#fff;--ink:#10242A;--mute:#5E6F73;--line:#DCE4E3;--brand:#0E3B43;--accent:#0E6B5C;--gold:#E0A83A;--debt:#B4352A;--soft:#E6F0EE}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B1417;--card:#122025;--ink:#EAF1F0;--mute:#93A7AA;--line:#233539;--brand:#0A2A30;--accent:#3CB39C;--debt:#F08074;--soft:#17302F}}
-:root[data-theme="dark"]{--bg:#0B1417;--card:#122025;--ink:#EAF1F0;--mute:#93A7AA;--line:#233539;--brand:#0A2A30;--accent:#3CB39C;--debt:#F08074;--soft:#17302F}
+:root{--bg:#F4F6F5;--card:#FFF;--ink:#132023;--mute:#647578;--line:#DCE3E2;--brand:#0A2A30;--accent:#239A86;--debt:#D9534F;--soft:#EBF6F3;--gold:#D99B26}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;line-height:1.6;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;line-height:1.6}
 .hidden{display:none!important}
-body:not(.is-owner) .owner-only{display:none!important}
-body.is-owner .staff-only{display:none!important}
-.wrap{max-width:640px;margin:0 auto;padding:16px}
+.wrap{max-width:480px;margin:0 auto;padding:16px 16px 88px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
 h1,h2,h3{margin:0 0 8px}
 .mute,small{color:var(--mute)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
-label{display:block;font-weight:600;font-size:.88rem;margin-bottom:12px}
-input,select{display:block;width:100%;margin-top:6px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit}
-input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
-.pw-box{position:relative;margin-top:6px}
-.pw-box input{margin-top:0;padding-inline-end:44px}
-.eye-btn{position:absolute;inset-inline-end:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer}
-.eye-btn:hover{background:var(--soft)}
-.eye-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;padding:10px 16px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;margin-top:8px;background:var(--soft);color:var(--ink);transition:transform .12s ease,opacity .15s ease,background-color .15s ease}
-.btn.primary{background:var(--accent);color:#fff}
-.btn.danger{background:var(--debt);color:#fff}
-.btn.ghost{background:transparent;border:1px solid var(--line)}
-.btn.sm{width:auto;min-height:38px;margin:0;padding:6px 14px}
+label{display:block;font-weight:600;font-size:.9rem;margin-bottom:12px}
+input,select,textarea{display:block;width:100%;margin-top:6px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:#FBFDFC;color:var(--ink);font:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;background:#FFF}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;padding:10px 16px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;margin-top:8px;background:var(--soft);color:var(--brand);transition:transform .12s ease,opacity .15s ease}
+.btn.primary{background:var(--brand);color:#FFF}
+.btn.accent{background:var(--accent);color:#FFF}
+.btn.danger{background:#FDECEC;color:var(--debt)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn.sm{width:auto;min-height:38px;margin:0;padding:6px 12px}
 .btn:active{transform:scale(.98)}
-.btn:disabled{opacity:.65;cursor:not-allowed;transform:none}
-.btn.locked-op{opacity:.55}
-.btn-spinner{width:16px;height:16px;border:2.2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:btnSpin .7s linear infinite;flex:none}
-@keyframes btnSpin{to{transform:rotate(360deg)}}
-@keyframes pageFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-#app>div>section:not(.hidden),#auth>div.card:not(.hidden),#adminView:not(.hidden)>div.card{animation:pageFade .2s ease-out}
-.net-banner{background:rgba(224,168,58,.16);border:1px solid var(--gold);color:var(--ink);border-radius:12px;padding:9px 12px;margin-bottom:12px;font-size:.84rem;font-weight:600;text-align:center}
-.social-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.social-grid .btn{margin-top:0;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-.social-ico{width:20px;height:20px;flex:none;display:inline-block}
-.auth-divider{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:.8rem;margin:14px 0 10px}
-.auth-divider::before,.auth-divider::after{content:"";flex:1;height:1px;background:var(--line)}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);padding:4px;border-radius:14px;margin-bottom:16px}
-.seg button{border:0;background:transparent;padding:10px;border-radius:10px;font:inherit;font-weight:700;color:var(--mute);cursor:pointer}
-.seg button.on{background:var(--card);color:var(--ink)}
-.lang-bar{display:flex;justify-content:center;gap:6px;margin-top:12px}
-.lang-bar button{border:1px solid var(--line);background:var(--card);color:var(--mute);padding:5px 12px;border-radius:99px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
-.lang-bar button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-.brand{text-align:center;padding:20px 0 14px}
-.brand b{display:block;font-size:1.7rem;color:var(--accent)}
-.install-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--accent);border-radius:14px;padding:10px 12px;margin-bottom:12px}
-.install-banner b{display:block;font-size:.9rem}
-.install-banner small{display:block;font-size:.78rem}
-.install-actions{display:flex;gap:6px;flex:none}
-.top{background:var(--brand);color:#F3F7F6;padding:calc(16px + env(safe-area-inset-top)) 16px 20px}
-.top .wrap{padding:0}
-.top h1{font-size:1.15rem;margin:0}
-.staff-header-sub{font-size:.95rem;font-weight:700;color:#D8F3EC;margin-top:2px}
-.pill{display:inline-block;font-size:.76rem;font-weight:600;padding:2px 10px;border-radius:99px;background:rgba(224,168,58,.18);color:var(--gold);margin-top:4px}
-.pill.expired{background:rgba(180,53,42,.28);color:#FFD6D1}
-.expired-banner{background:rgba(180,53,42,.12);border:1px solid var(--debt);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:.88rem}
-.expired-banner b{display:block;color:var(--debt);margin-bottom:2px}
-.hero{background:var(--brand);color:#F3F7F6;border-radius:22px;padding:22px 20px;margin-bottom:12px}
-.hero small{color:#A9C4C1}
-.hero .big{font-size:2.3rem;font-weight:700;line-height:1.2;margin:2px 0 14px}
-.hero .big i{font-size:1rem;font-style:normal;font-weight:500;color:#A9C4C1;margin-inline-start:6px}
-.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.mini div{background:rgba(255,255,255,.07);border-radius:12px;padding:10px;text-align:center}
-.mini b{display:block;font-size:.95rem}
-.cust{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;font:inherit;color:inherit;cursor:pointer}
-.av{flex:none;width:42px;height:42px;border-radius:50%;background:var(--soft);color:var(--accent);display:grid;place-items:center;font-weight:700}
-.cinfo{flex:1;min-width:0;display:flex;flex-direction:column}
-.cinfo small{direction:ltr;text-align:start}
-.bal{font-weight:700;text-align:end}.bal small{display:block;font-weight:400}
-.debt{color:var(--debt)}.ok{color:var(--accent)}
-.flag{font-style:normal;font-size:.72rem;color:var(--debt)}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
-.stats div{background:var(--bg);border-radius:12px;padding:10px;text-align:center}
-.stats small{display:block}
-.txi{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
-.txi time{font-size:.76rem;color:var(--mute);text-align:end;white-space:nowrap}
-.empty{text-align:center;color:var(--mute);padding:18px 0}
-.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.acts .btn{margin:0}
-.tabbar{position:fixed;inset-inline:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:20}
-.tabbar button{border:0;background:none;padding:10px 0 8px;font:inherit;font-size:.76rem;font-weight:600;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
-.tabbar button.on{color:var(--accent)}
-.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.sheet{position:fixed;inset:0;z-index:50;background:rgba(5,15,18,.6);display:flex;align-items:flex-end;justify-content:center}
-.sheet>div{background:var(--card);width:100%;max-width:640px;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
-.toast{position:fixed;top:calc(14px + env(safe-area-inset-top));inset-inline:16px;margin:auto;max-width:420px;z-index:99;padding:12px 16px;border-radius:12px;font-weight:600;text-align:center;color:#fff;background:var(--brand)}
-.toast.err{background:var(--debt)}.toast.ok{background:var(--accent)}
-.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
-.row:first-of-type{border:0}
-.warn-box{background:rgba(180,53,42,.12);border:1px solid var(--debt);border-radius:12px;padding:12px;margin:10px 0 14px;font-size:.9rem}
-.info-box{background:var(--soft);border-radius:12px;padding:12px;margin:8px 0 12px;font-size:.86rem}
-.otp-slots{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;direction:ltr;margin-top:8px}
-.otp-digit{margin-top:0;padding:10px 4px;text-align:center;font-size:1.2rem;font-weight:700;border-radius:10px}
-.staff-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
-.bio-lock{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
-.bio-box{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;text-align:center}
-.req-card{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;background:var(--bg)}
-.req-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
-.req-code{font-weight:700;color:var(--accent);background:var(--soft);padding:2px 8px;border-radius:8px;font-size:.85rem}
-.req-meta{font-size:.86rem;color:var(--mute)}
-.secret-trigger{background:none;border:0;color:var(--mute);font:inherit;font-size:.76rem;cursor:pointer;opacity:.55;margin:10px auto 0;display:block}
-.secret-trigger:hover{opacity:1}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.btn:disabled{opacity:.65;cursor:not-allowed}
+.spinner{display:inline-block;width:16px;height:16px;border:2.2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#EEF3F2;padding:4px;border-radius:12px;margin-bottom:14px}
+.tab{border:0;background:0;padding:9px;border-radius:9px;font:inherit;font-weight:700;color:var(--mute);cursor:pointer}
+.tab.on{background:#FFF;color:var(--brand)}
+.lang-bar{display:flex;justify-content:center;gap:6px;margin-bottom:12px}
+.lang-btn{border:1px solid var(--line);background:#FFF;color:var(--ink);padding:5px 12px;border-radius:99px;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+.lang-btn.on{background:var(--brand);color:#FFF;border-color:var(--brand)}
+.social-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.social-btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:#FFF;color:var(--ink);font:inherit;font-weight:700;font-size:.88rem;cursor:pointer;padding:8px 10px}
+.social-btn:hover{background:#F8FAFA}
+.social-btn svg{width:19px;height:19px;flex-shrink:0}
+.pass-wrap{position:relative}
+.pass-wrap input{padding-inline-end:42px}
+.pass-eye{position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);border:0;background:0;color:var(--mute);cursor:pointer;padding:4px;display:flex;align-items:center}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.78rem;font-weight:700;background:var(--soft);color:var(--accent)}
+.badge.warn{background:#FFF6E0;color:#9A6700}
+.badge.err{background:#FDECEC;color:var(--debt)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.stat b{display:block;font-size:1.25rem;margin-top:4px;color:var(--debt)}
+.stat.ok b{color:var(--accent)}
+.cust{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;background:#FFF;cursor:pointer}
+.cust b{display:block}
+.amt{font-weight:700;color:var(--debt)}
+.amt.zero{color:var(--accent)}
+.tx{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);gap:8px}
+.tx:last-child{border:0}
+.tx .plus{color:var(--debt);font-weight:700}
+.tx .minus{color:var(--accent);font-weight:700}
+.nav{position:fixed;bottom:0;inset-inline:0;background:#FFF;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);max-width:480px;margin:0 auto;z-index:20}
+.nav button{border:0;background:0;padding:10px 4px;font:inherit;font-size:.82rem;font-weight:700;color:var(--mute);cursor:pointer}
+.nav button.on{color:var(--brand);border-top:2px solid var(--brand)}
+.toast{position:fixed;top:16px;inset-inline:16px;margin:auto;max-width:420px;z-index:99;padding:12px 16px;border-radius:12px;font-weight:700;text-align:center;color:#FFF;background:var(--brand)}
+.toast.ok{background:var(--accent)}.toast.err{background:var(--debt)}
+.modal-bg{position:fixed;inset:0;background:rgba(10,20,24,.5);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.modal{background:#FFF;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:20px;max-height:88vh;overflow:auto}
+.divider{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:.82rem;margin:12px 0}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.info-box{background:#F7FAF9;border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;font-size:.88rem}
 </style>
 </head>
 <body>
 <div id="toast" class="toast hidden" role="status"></div>
-<div id="netBanner" class="net-banner wrap hidden" style="margin-top:10px;margin-bottom:0" data-i18n="offlineBanner">أنت تعمل حالياً بدون إنترنت — سيتم حفظ التعديلات ومزامنتها تلقائياً عند عودة الاتصال</div>
 
-<div id="bioLock" class="bio-lock hidden" role="dialog" aria-modal="true">
-  <div class="bio-box">
-    <h2 data-i18n="bioLockTitle">التطبيق مقفل</h2>
-    <p class="mute" style="font-size:.9rem" data-i18n="bioLockDesc">أكّد البصمة أو Face ID لفتح حساب المحل</p>
-    <button type="button" class="btn primary" id="bioUnlockBtn" data-i18n="bioUnlockBtn">فتح بالبصمة / Face ID</button>
-    <button type="button" class="btn ghost" id="bioSignOutBtn" data-i18n="outBtn">تسجيل الخروج</button>
+<!-- شاشة الدخول والإنشاء -->
+<section id="authView" class="wrap">
+  <div class="lang-bar">
+    <button type="button" class="lang-btn on" data-lang="ar">العربية</button>
+    <button type="button" class="lang-btn" data-lang="ku">کوردی</button>
+    <button type="button" class="lang-btn" data-lang="en">English</button>
   </div>
-</div>
 
-<section id="adminView" class="wrap hidden">
   <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
-      <div>
-        <h2 style="margin:0">إدارة طلبات الاشتراك</h2>
-        <small class="mute">فعّل الطلب بضغطة واحدة بعد تأكيد استلام المبلغ</small>
-      </div>
-      <button type="button" class="btn sm ghost" id="adminRefreshBtn">تحديث</button>
+    <div class="tabs">
+      <button type="button" class="tab on" id="tabLogin" data-t="tabLogin">تسجيل الدخول</button>
+      <button type="button" class="tab" id="tabReg" data-t="tabReg">فتح حساب نشاط</button>
     </div>
-    <div id="adminRequestsList"><p class="empty">جاري تحميل الطلبات...</p></div>
-    <button type="button" class="btn ghost" id="adminExitBtn">خروج من لوحة الإدارة</button>
-  </div>
-</section>
-
-<main id="auth" class="wrap">
-  <div class="brand">
-    <b data-i18n="appName">دفتر الديون</b>
-    <span class="mute" data-i18n="tagline">سجّل ديون زبائنك بأمان وتابعها من موبايلك</span>
-    <div class="lang-bar">
-      <button type="button" data-lang="ar">العربية</button>
-      <button type="button" data-lang="ku">کوردی</button>
-      <button type="button" data-lang="en">English</button>
-    </div>
-  </div>
-
-  <div id="installBar" class="install-banner hidden">
-    <div>
-      <b data-i18n="installTitle">ثبّت التطبيق على جهازك</b>
-      <small class="mute" data-i18n="installDesc">وصول أسرع وتجربة كاملة مثل تطبيق الموبايل</small>
-    </div>
-    <div class="install-actions">
-      <button type="button" class="btn sm primary" id="installAppBtn" data-i18n="installBtn">تثبيت</button>
-      <button type="button" class="btn sm ghost" id="dismissInstallBtn" data-i18n="closeBtn">إغلاق</button>
-    </div>
-  </div>
-
-  <div id="authBox" class="card">
-    <div class="seg"><button id="tL" class="on" type="button" data-i18n="loginTab">تسجيل الدخول</button><button id="tR" type="button" data-i18n="regTab">فتح حساب نشاط</button></div>
 
     <div class="social-grid">
-      <button type="button" class="btn" id="googleAuthBtn" aria-label="Google">
-        <svg class="social-ico" viewBox="0 0 24 24" aria-hidden="true">
-          <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
-          <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
-          <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/>
-          <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+      <button type="button" class="social-btn" id="googleBtn">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M23.49 12.27c0-.78-.07-1.54-.2-2.27H12v4.51h6.47c-.28 1.5-1.12 2.77-2.38 3.62v3.01h3.85c2.25-2.07 3.55-5.13 3.55-8.77z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.94-2.91l-3.85-3.01c-1.07.72-2.44 1.15-4.09 1.15-3.14 0-5.8-2.12-6.75-4.97H1.27v3.1C3.25 21.31 7.31 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.25 14.26c-.24-.72-.38-1.49-.38-2.26s.14-1.54.38-2.26V6.64H1.27A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.27 5.36l3.98-3.1z"/>
+          <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.94 1.19 15.24 0 12 0 7.31 0 3.25 2.69 1.27 6.64l3.98 3.1c.95-2.85 3.61-4.97 6.75-4.97z"/>
         </svg>
+        <span>Google</span>
       </button>
-      <button type="button" class="btn" id="facebookAuthBtn" aria-label="Facebook">
-        <svg class="social-ico" viewBox="0 0 24 24" aria-hidden="true">
-          <path fill="#1877F2" d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+      <button type="button" class="social-btn" id="fbBtn">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#1877F2" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.95.93-1.95 1.88v2.26h3.32l-.53 3.49h-2.79V24C19.61 23.1 24 18.1 24 12.07z"/>
         </svg>
+        <span>Facebook</span>
       </button>
     </div>
-    <button type="button" class="btn ghost" id="phoneOtpLoginBtn" data-i18n="phoneOtpBtn">الدخول برقم الهاتف (رمز SMS)</button>
-    <div class="auth-divider"><span data-i18n="orDivider">أو</span></div>
+
+    <button type="button" class="btn ghost" id="openPhoneLoginBtn" style="margin-top:0">الدخول برقم الهاتف (رمز SMS)</button>
+
+    <div class="divider" data-t="orTxt">أو</div>
 
     <form id="loginForm">
-      <label><span data-i18n="loginId">رقم الهاتف أو البريد الإلكتروني</span><input id="lid" required autocomplete="username" placeholder="07XXXXXXXXX"></label>
-      <label>
-        <span data-i18n="pass">رمز الدخول / كلمة المرور</span>
-        <div class="pw-box">
+      <label><span data-t="idLbl">رقم الهاتف أو البريد الإلكتروني</span><input id="lid" type="text" required autocomplete="username" placeholder="07XXXXXXXXX"></label>
+      <label><span data-t="passLbl">رمز الدخول / كلمة المرور</span>
+        <span class="pass-wrap">
           <input id="lpass" type="password" required autocomplete="current-password">
-          <button type="button" class="eye-btn" data-eye="lpass" aria-label="إظهار أو إخفاء الرمز"></button>
-        </div>
+          <button type="button" class="pass-eye" data-eye="lpass" aria-label="إظهار الرمز">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </span>
       </label>
-      <button type="submit" class="btn primary" id="loginSubmitBtn" data-i18n="loginBtn">دخول</button>
-      <button id="forgot" type="button" class="btn ghost" data-i18n="forgotBtn">نسيت كلمة المرور</button>
+      <button type="submit" class="btn primary" id="loginSubmitBtn" data-t="loginBtn">دخول</button>
+      <button type="button" class="btn ghost" id="forgotPassBtn" data-t="forgotBtn">نسيت كلمة المرور</button>
     </form>
 
     <form id="regForm" class="hidden">
-      <label><span data-i18n="activityTypeLbl">نوع النشاط التجاري</span><input id="rShop" required></label>
-      <label><span data-i18n="ownerNameLbl">اسم المالك</span><input id="rOwner" required></label>
-      <label><span data-i18n="phoneLbl">رقم الهاتف</span><input id="rPhone" type="tel" required placeholder="07XXXXXXXXX"></label>
-      <label><span data-i18n="emailLbl">البريد الإلكتروني</span><input id="rMail" type="email" required placeholder="name@example.com"></label>
-      <label>
-        <span data-i18n="passMinLbl">كلمة المرور (6 أحرف على الأقل)</span>
-        <div class="pw-box">
-          <input id="rPass" type="password" minlength="6" required autocomplete="new-password">
-          <button type="button" class="eye-btn" data-eye="rPass" aria-label="إظهار أو إخفاء الرمز"></button>
-        </div>
+      <label><span data-t="shopLbl">اسم المحل أو النشاط</span><input id="rshop" required placeholder="مثال: أسواق النور"></label>
+      <label><span data-t="ownerLbl">اسم المالك</span><input id="rowner" required></label>
+      <label><span data-t="phoneLbl">رقم الهاتف</span><input id="rphone" type="tel" required placeholder="07XXXXXXXXX"></label>
+      <label><span data-t="emailLbl">البريد الإلكتروني</span><input id="remail" type="email" required placeholder="name@example.com"></label>
+      <label><span data-t="passLbl">رمز الدخول / كلمة المرور</span>
+        <span class="pass-wrap">
+          <input id="rpass" type="password" required minlength="6" autocomplete="new-password">
+          <button type="button" class="pass-eye" data-eye="rpass" aria-label="إظهار الرمز">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </span>
       </label>
-
-      <div style="margin-bottom:12px">
-        <button type="button" class="btn" id="regOtpMailBtn" data-i18n="sendRegOtpMail">رمز التحقق</button>
-      </div>
-
-      <p class="mute" style="font-size:.8rem" data-i18n="disclaimer">التطبيق يحفظ سجلات النشاط فقط، وليس وسيطاً بين النشاط والزبون ولا جهة تحصيل، ولا يتحمل مسؤولية عدم تسديد أي زبون.</p>
-      <label style="display:flex;gap:8px;align-items:center"><input id="rTerms" type="checkbox" required style="width:auto;margin:0"> <span data-i18n="agreeTerms">أوافق على الشروط وإخلاء المسؤولية</span></label>
-      <button type="submit" class="btn primary" id="regSubmitBtn" data-i18n="createAccBtn">إنشاء الحساب (30 يوماً مجاناً)</button>
+      <button type="submit" class="btn accent" id="regSubmitBtn" data-t="regBtn">إنشاء الحساب</button>
     </form>
+  </div>
+</section>
 
-    <div id="verifyOtpBox" class="card hidden" style="margin-top:12px">
-      <h3 data-i18n="otpCodeLbl">أدخل رمز التحقق (6 أرقام)</h3>
-      <p class="mute" style="font-size:.84rem" id="verifyOtpHint">تم إرسال رمز التحقق إلى بريدك الإلكتروني. أدخل الأرقام الستة في الخانات المخصصة.</p>
-      <div class="otp-slots" id="otpSlots">
-        <input type="text" inputmode="numeric" maxlength="6" class="otp-digit" aria-label="الرقم 1">
-        <input type="text" inputmode="numeric" maxlength="6" class="otp-digit" aria-label="الرقم 2">
-        <input type="text" inputmode="numeric" maxlength="6" class="otp-digit" aria-label="الرقم 3">
-        <input type="text" inputmode="numeric" maxlength="6" class="otp-digit" aria-label="الرقم 4">
-        <input type="text" inputmode="numeric" maxlength="6" class="otp-digit" aria-label="الرقم 5">
-        <input type="text" inputmode="numeric" maxlength="6" class="otp-digit" aria-label="الرقم 6">
-      </div>
-      <div id="otpStatusMsg" class="mute" style="font-size:.82rem;margin-top:8px"></div>
-      <button type="button" class="btn ghost" id="cancelOtpScreenBtn" data-i18n="cancelBtn">إلغاء</button>
+<!-- التطبيق الرئيسي -->
+<section id="appView" class="wrap hidden">
+  <div class="topbar">
+    <div>
+      <h2 id="shopTitle" style="margin:0"></h2>
+      <small id="shopMeta"></small>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <span id="subBadge" class="badge"></span>
+      <button type="button" class="btn sm ghost" id="logoutBtn" data-t="logoutBtn">خروج</button>
     </div>
   </div>
 
-  <button type="button" class="secret-trigger" id="openAdminGateBtn">•</button>
-
-  <div id="forgotBox" class="card hidden">
-    <h2 data-i18n="forgotBtn">نسيت كلمة المرور</h2>
-    <p class="mute" style="font-size:.86rem" data-i18n="forgotDesc">أدخل بريدك الإلكتروني المسجل لإرسال رابط تغيير كلمة المرور باسم النشاط التجاري.</p>
-    <form id="forgotPageForm">
-      <label><span data-i18n="emailLbl">البريد الإلكتروني</span><input id="fEmail" type="email" required></label>
-      <button type="submit" class="btn primary" id="sendResetLinkBtn" data-i18n="sendBtn">إرسال</button>
-      <button type="button" class="btn ghost" id="backToLoginBtn" data-i18n="backToLoginBtn">العودة لتسجيل الدخول</button>
-    </form>
+  <div id="subAlert" class="card hidden" style="border-color:var(--debt);background:#FFF8F8">
+    <b style="color:var(--debt)" data-t="subExpiredTitle">الاشتراك منتهٍ أو غير مفعّل</b>
+    <p id="subAlertText" class="mute" style="margin:6px 0 10px;font-size:.9rem"></p>
+    <button type="button" class="btn accent" id="openSubBtn" data-t="reqSubBtn">طلب تفعيل الاشتراك</button>
   </div>
 
-  <div id="resetPassBox" class="card hidden">
-    <h2 data-i18n="resetPassTitle">تغيير كلمة المرور</h2>
-    <form id="resetPassForm">
-      <label>
-        <span data-i18n="newPassLbl">كلمة المرور الجديدة</span>
-        <div class="pw-box">
-          <input id="newPassInp" type="password" minlength="6" required autocomplete="new-password">
-          <button type="button" class="eye-btn" data-eye="newPassInp" aria-label="إظهار أو إخفاء الرمز"></button>
-        </div>
-      </label>
-      <label>
-        <span data-i18n="confirmPassLbl">تأكيد كلمة المرور الجديدة</span>
-        <div class="pw-box">
-          <input id="confirmPassInp" type="password" minlength="6" required autocomplete="new-password">
-          <button type="button" class="eye-btn" data-eye="confirmPassInp" aria-label="إظهار أو إخفاء الرمز"></button>
-        </div>
-      </label>
-      <button type="submit" class="btn primary" id="saveNewPassBtn" data-i18n="saveNewPassBtn">حفظ كلمة المرور</button>
-    </form>
+  <div id="tabCustomers">
+    <div class="stats">
+      <div class="stat"><span class="mute" data-t="totalDebt">إجمالي الديون</span><b id="stDebt">0</b></div>
+      <div class="stat ok"><span class="mute" data-t="custCount">عدد الزبائن</span><b id="stCount">0</b></div>
+    </div>
+    <input id="searchInp" type="search" placeholder="بحث باسم الزبون أو رقمه..." style="margin-bottom:12px">
+    <button type="button" class="btn primary" id="openAddCustBtn" data-t="addCustBtn">+ إضافة زبون</button>
+    <div id="custList" style="margin-top:12px"></div>
   </div>
-</main>
 
-<div id="app" class="hidden">
-  <header class="top"><div class="wrap">
-    <h1 id="shopName"></h1>
-    <div id="staffIdentityLine" class="staff-header-sub staff-only"></div>
-    <span id="subBadge" class="pill owner-only"></span>
-  </div></header>
-  <div class="wrap">
-    <div id="expiredBanner" class="expired-banner hidden">
-      <b data-i18n="subExpiredTitle">انتهت صلاحية الاشتراك</b>
-      <span id="expiredBannerDesc"></span>
-      <button type="button" class="btn primary sm owner-only" style="margin-top:8px" data-act="sub" data-i18n="renewNowBtn">تجديد الاشتراك الآن</button>
+  <div id="tabAddTx" class="hidden">
+    <div class="card">
+      <h3 data-t="newTxTitle">تسجيل حركة مالية</h3>
+      <form id="txForm">
+        <label><span data-t="chooseCust">الزبون</span><select id="txCust" required></select></label>
+        <label><span data-t="txType">نوع الحركة</span>
+          <select id="txType">
+            <option value="debt" data-t="debtPlus">دين جديد (+)</option>
+            <option value="payment" data-t="payMinus">تسديد / دفعة (-)</option>
+          </select>
+        </label>
+        <label><span data-t="amount">المبلغ</span><input id="txAmt" type="number" min="1" step="any" required></label>
+        <label><span data-t="note">ملاحظة</span><input id="txNote" placeholder="مثال: مواد غذائية"></label>
+        <button type="submit" class="btn accent" id="txSubmitBtn" data-t="saveTxBtn">حفظ الحركة</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="tabSettings" class="hidden">
+    <div class="card">
+      <h3 data-t="shopInfoTitle">بيانات النشاط والاشتراك</h3>
+      <p id="shopDetails" class="mute" style="font-size:.9rem"></p>
+      <button type="button" class="btn accent" id="openSubBtn2" data-t="reqSubBtn">طلب تفعيل الاشتراك</button>
     </div>
 
-    <section id="v-home">
-      <div class="hero"><small data-i18n="totalRemLbl">المتبقي الكلي على الزبائن</small><div class="big"><span id="hRem">0</span><i data-i18n="iqd">د.ع</i></div>
-        <div class="mini"><div><small data-i18n="totalDebtLbl">إجمالي الديون</small><b id="hDebt">0</b></div><div><small data-i18n="paidLbl">المسدد</small><b id="hPaid">0</b></div><div><small data-i18n="customersLbl">الزبائن</small><b id="hCount">0</b></div></div></div>
-      <button id="homeNewCustBtn" class="btn primary" data-go="add" data-i18n="newCustBtn">زبون جديد</button>
-      <button class="btn" data-go="list" data-i18n="custListBtn">قائمة الزبائن</button>
-    </section>
-
-    <section id="v-list" class="hidden">
-      <h2 data-i18n="customersLbl">الزبائن</h2>
-      <input id="q" type="search" data-i18n-ph="searchPh" placeholder="ابحث بالاسم أو الرقم" style="margin-bottom:12px">
-      <div id="list"></div>
-    </section>
-
-    <section id="v-add" class="hidden"><div class="card">
-      <h2 data-i18n="newCustBtn">زبون جديد</h2>
-      <form id="addForm">
-        <label><span data-i18n="custNameLbl">اسم الزبون</span><input id="aName" required></label>
-        <label><span data-i18n="phoneLbl">رقم الهاتف</span><input id="aPhone" type="tel" required placeholder="07XXXXXXXXX"></label>
-        <label><span data-i18n="openDebtLbl">الدين الافتتاحي (اختياري)</span><input id="aDebt" type="number" min="0" inputmode="numeric"></label>
-        <label><span data-i18n="creditLimLbl">الحد الائتماني (0 = مفتوح)</span><input id="aLimit" type="number" min="0" inputmode="numeric"></label>
-        <button type="submit" class="btn primary" id="saveCustSubmitBtn" data-i18n="saveCustBtn">حفظ الزبون</button>
-      </form></div>
-    </section>
-
-    <section id="v-detail" class="hidden"><div class="card">
-      <h2 id="dName"></h2><div id="dPhone" class="mute" dir="ltr" style="text-align:start"></div>
-      <div id="dStats" class="stats"></div>
-      <div id="dLimit" class="mute" style="margin-bottom:12px;font-size:.84rem"></div>
-      <div class="acts"><button id="detDebtBtn" class="btn danger" data-act="debt" data-i18n="addDebtBtn">تسجيل دين</button><button id="detPayBtn" class="btn primary" data-act="pay" data-i18n="addPayBtn">تسديد دفعة</button></div>
-      <button class="btn" data-act="wa" data-i18n="waRemindBtn">إرسال تذكير واتساب</button>
-      <button class="btn ghost owner-only" data-act="del" data-i18n="delCustBtn">حذف الزبون</button>
-      <h3 style="margin-top:20px" data-i18n="txLogTitle">سجل الحركات</h3><div id="tx"></div>
-    </div></section>
-
-    <section id="v-profile" class="hidden owner-only">
-      <div class="card">
-        <h2 id="profileHeading">الملف الشخصي</h2>
-        <form id="profileForm">
-          <label><span data-i18n="activityTypeLbl">نوع النشاط التجاري</span><input id="pShop" required></label>
-          <label><span id="ownerNameLabelText">اسم المالك</span><input id="pOwner" required></label>
-          <div id="pPhonesWrap"></div>
-          <button type="button" class="btn ghost" id="addPhoneFieldBtn" data-i18n="addPhoneBtn">إضافة رقم هاتف إضافي (حد أقصى 3)</button>
-          <button type="submit" class="btn primary" id="saveProfileBtnText">حفظ البيانات</button>
-        </form>
-      </div>
-
-      <div class="card">
-        <h3 data-i18n="staffTitle">فريق العمل والصلاحيات (حد أقصى 4)</h3>
-        <p class="mute" style="font-size:.82rem" data-i18n="staffPermHint">الصلاحية المسموحة: إضافة زبون جديد، إضافة دين، أو تحصيل دين فقط (بدون حذف زبون أو حذف النشاط).</p>
-        <form id="staffForm">
-          <label><span data-i18n="staffNameLbl">الاسم</span><input id="sName" required></label>
-          <label><span data-i18n="staffContactLbl">الرقم أو البريد الإلكتروني</span><input id="sContact" required placeholder="07XXXXXXXXX / staff@mail.com"></label>
-          <label>
-            <span data-i18n="staffPassLbl">الرمز / كلمة الدخول (6 أحرف على الأقل)</span>
-            <div class="pw-box">
-              <input id="sPass" type="password" minlength="6" required placeholder="******">
-              <button type="button" class="eye-btn" data-eye="sPass" aria-label="إظهار أو إخفاء الرمز"></button>
-            </div>
-          </label>
-          <label><span data-i18n="staffRoleLbl">الصفة</span>
-            <select id="sRole">
-              <option value="accountant" data-i18n="roleAccountant">المحاسب</option>
-              <option value="worker" data-i18n="roleWorker">العامل</option>
-              <option value="assistant" data-i18n="roleAssistant">المساعد</option>
-            </select>
-          </label>
-          <button type="submit" class="btn primary" id="addStaffSubmitBtn" data-i18n="addStaffBtn">إضافة العضو</button>
-        </form>
-        <div id="staffList" style="margin-top:14px"></div>
-      </div>
-    </section>
-
-    <section id="v-more" class="hidden">
-      <div class="card"><h2 data-i18n="settingsTitle">الإعدادات</h2>
-        <button class="btn owner-only" data-go="profile" id="goProfileBtnText">الملف الشخصي</button>
-        <div class="row"><span data-i18n="langLbl">اللغة</span><button id="langBtn" class="btn sm" type="button" data-act="lang"></button></div>
-        <div class="row"><span data-i18n="themeLbl">المظهر</span><button id="themeBtn" class="btn sm" type="button" data-act="theme"></button></div>
-        <div class="row"><span data-i18n="bioLbl">القفل البيومتري (بصمة / Face ID)</span><button id="bioT" class="btn sm" type="button"></button></div>
-        <div class="row"><span data-i18n="autoWaLbl">فتح واتساب تلقائياً بعد كل دين أو تسديد</span><button id="waT" class="btn sm" type="button"></button></div>
-        <button class="btn primary owner-only" data-act="sub" data-i18n="subMenuBtn">الاشتراك وتفاصيل الباقات</button>
-        <button class="btn" data-act="fb" data-i18n="fbBtn">أرسل ملاحظاتك وأفكارك</button>
-        <button class="btn danger" data-act="out" data-i18n="outBtn">تسجيل الخروج</button>
-        <button class="btn ghost debt owner-only" data-act="delShop" id="delEntityBtnText">حذف نهائياً</button>
-      </div>
-    </section>
+    <div class="card" id="staffCard">
+      <h3 data-t="staffTitle">حساب الموظف</h3>
+      <p class="mute" style="font-size:.88rem" data-t="staffDesc">إضافة موظف يقرأ الزبائن ويسجّل الحركات ولا يمكنه حذف السجلات أو تغيير إعدادات النشاط.</p>
+      <div id="staffStatus" class="info-box"></div>
+      <form id="staffForm">
+        <label><span data-t="staffName">اسم الموظف</span><input id="stName" required></label>
+        <label><span data-t="staffEmail">البريد الإلكتروني للموظف</span><input id="stEmail" type="email" required></label>
+        <label><span data-t="staffPass">كلمة مرور الموظف</span><input id="stPass" type="password" required minlength="6"></label>
+        <button type="submit" class="btn primary" id="staffSubmitBtn" data-t="createStaffBtn">إنشاء حساب الموظف</button>
+      </form>
+    </div>
   </div>
-  <nav class="tabbar">
-    <button data-go="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span data-i18n="navHome">الرئيسية</span></button>
-    <button data-go="list"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span data-i18n="navList">الزبائن</span></button>
-    <button data-go="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span data-i18n="navMore">المزيد</span></button>
-  </nav>
+</section>
+
+<nav id="bottomNav" class="nav hidden">
+  <button type="button" class="on" data-nav="tabCustomers" data-t="navCust">الزبائن</button>
+  <button type="button" data-nav="tabAddTx" data-t="navTx">حركة جديدة</button>
+  <button type="button" data-nav="tabSettings" data-t="navSet">الإعدادات</button>
+</nav>
+
+<!-- نافذة تفاصيل الزبون -->
+<div id="custModal" class="modal-bg hidden">
+  <div class="modal">
+    <div class="topbar">
+      <div>
+        <h3 id="mCustName" style="margin:0"></h3>
+        <small id="mCustPhone" class="mute"></small>
+      </div>
+      <button type="button" class="btn sm ghost" id="closeCustModal">✕</button>
+    </div>
+    <p><span class="mute" data-t="curBalance">الرصيد الحالي:</span> <b id="mCustBal" class="amt"></b></p>
+    <div class="row">
+      <button type="button" class="btn accent" id="mAddDebtBtn">+ دين</button>
+      <button type="button" class="btn primary" id="mAddPayBtn">- تسديد</button>
+    </div>
+    <button type="button" class="btn ghost" id="mWaBtn" data-t="waBtn">إرسال كشف عبر واتساب</button>
+    <button type="button" class="btn danger" id="mDelCustBtn" data-t="delCustBtn">حذف الزبون</button>
+    <h4 style="margin:14px 0 6px" data-t="txHistory">سجل الحركات</h4>
+    <div id="mTxList"></div>
+  </div>
 </div>
-<div id="sheet" class="sheet hidden"><div id="sheetBody"></div></div>
-<div id="recaptcha-container" class="hidden"></div>
 
-<script>
-(function(){
-  const openSvg='<svg viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/></svg>';
-  const closedSvg='<svg viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><path d="M4 20L20 4"/></svg>';
-  function syncEyes(){
-    document.querySelectorAll("[data-eye]").forEach(btn=>{
-      const inp=document.getElementById(btn.getAttribute("data-eye"));
-      btn.innerHTML=(inp&&inp.type==="text")?closedSvg:openSvg;
-    });
-  }
-  window.__syncEyes=syncEyes;
-  document.addEventListener("click",e=>{
-    const btn=e.target.closest("[data-eye]");
-    if(!btn)return;
-    const inp=document.getElementById(btn.getAttribute("data-eye"));
-    if(!inp)return;
-    inp.type=inp.type==="password"?"text":"password";
-    syncEyes();
-  },true);
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",syncEyes);
-  else syncEyes();
-})();
-</script>
+<!-- نافذة إضافة زبون -->
+<div id="addCustModal" class="modal-bg hidden">
+  <div class="modal">
+    <div class="topbar">
+      <h3 style="margin:0" data-t="addCustTitle">إضافة زبون جديد</h3>
+      <button type="button" class="btn sm ghost" id="closeAddCust">✕</button>
+    </div>
+    <form id="addCustForm">
+      <label><span data-t="custName">اسم الزبون</span><input id="cName" required></label>
+      <label><span data-t="custPhone">رقم الهاتف / واتساب</span><input id="cPhone" type="tel" placeholder="07XXXXXXXXX"></label>
+      <label><span data-t="openBal">رصيد افتتاحي</span><input id="cBal" type="number" step="any" value="0"></label>
+      <button type="submit" class="btn accent" id="addCustSubmitBtn" data-t="saveBtn">حفظ</button>
+    </form>
+  </div>
+</div>
+
+<!-- نافذة طلب الاشتراك -->
+<div id="subModal" class="modal-bg hidden">
+  <div class="modal">
+    <div class="topbar">
+      <h3 style="margin:0" data-t="subReqTitle">طلب تفعيل الاشتراك</h3>
+      <button type="button" class="btn sm ghost" id="closeSubModal">✕</button>
+    </div>
+    <p class="mute" style="font-size:.88rem" data-t="subReqDesc">أرسل طلب الاشتراك وسيتم تفعيله بعد تأكيد التحويل.</p>
+    <form id="subForm">
+      <label><span data-t="planLbl">الباقة</span>
+        <select id="subPlan">
+          <option value="monthly_5000">شهري — 5,000 د.ع</option>
+          <option value="quarterly_13500">3 أشهر — 13,500 د.ع</option>
+          <option value="yearly_50000">سنوي — 50,000 د.ع</option>
+        </select>
+      </label>
+      <label><span data-t="waLbl">رقم واتساب للتواصل</span><input id="subWa" type="tel" required placeholder="07XXXXXXXXX"></label>
+      <label><span data-t="note">ملاحظة التحويل</span><input id="subNote" placeholder="رقم العملية أو اسم المرسل"></label>
+      <button type="submit" class="btn accent" id="subSubmitBtn" data-t="sendReqBtn">إرسال طلب الاشتراك</button>
+    </form>
+  </div>
+</div>
+
+<!-- نافذة الدخول برقم الهاتف (SMS) -->
+<div id="phoneModal" class="modal-bg hidden">
+  <div class="modal">
+    <div class="topbar">
+      <h3 style="margin:0">الدخول برقم الهاتف</h3>
+      <button type="button" class="btn sm ghost" id="closePhoneModal">✕</button>
+    </div>
+    <label><span>رقم الهاتف مع رمز الدولة</span><input id="smsPhoneInp" type="tel" placeholder="+9647XXXXXXXXX"></label>
+    <div id="recaptcha-container" style="margin:10px 0"></div>
+    <button type="button" class="btn primary" id="sendSmsBtn">إرسال رمز التحقق</button>
+    <div id="otpStep" class="hidden" style="margin-top:12px">
+      <label><span>رمز التحقق (OTP)</span><input id="smsCodeInp" type="text" inputmode="numeric" placeholder="123456"></label>
+      <button type="button" class="btn accent" id="verifySmsBtn">تأكيد الدخول</button>
+    </div>
+  </div>
+</div>
+
 <script type="module">
-import {initializeApp,getApps} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {initializeApp,getApps,deleteApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getAuth,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  GoogleAuthProvider,
-  FacebookAuthProvider,
-  signInWithPopup,
-  signInWithRedirect,
-  getRedirectResult,
-  RecaptchaVerifier,
-  signInWithPhoneNumber,
-  EmailAuthProvider,
-  reauthenticateWithCredential,
-  signOut,
-  onAuthStateChanged
+  getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,
+  signOut,GoogleAuthProvider,FacebookAuthProvider,signInWithPopup,signInWithRedirect,
+  getRedirectResult,sendPasswordResetEmail,RecaptchaVerifier,signInWithPhoneNumber
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  initializeFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
-  doc,
-  getDoc,
-  setDoc,
-  deleteDoc,
-  getDocs,
-  collection,
-  query,
-  where,
-  writeBatch,
-  increment,
-  serverTimestamp
+  getFirestore,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,collection,
+  query,orderBy,onSnapshot,serverTimestamp,increment,writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={
@@ -447,1535 +312,633 @@ const firebaseConfig={
   messagingSenderId:"116147586102",
   appId:"1:116147586102:web:ab778e1f2f6247040d8497"
 };
-const app=getApps().length?getApps()[0]:initializeApp(firebaseConfig);
+
+const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
-auth.languageCode=localStorage.getItem("df_lang")||"ar";
-let db;
-try{
-  db=initializeFirestore(app,{
-    localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})
-  });
-}catch(_){
-  db=initializeFirestore(app);
-}
-
-const ADMIN_WA="9647700040083";
-const DELETE_SHOP_API="https://daftar-webhook.vercel.app/api/delete-shop";
-const INVITE_STAFF_API="https://daftar-webhook.vercel.app/api/invite-staff";
-const SEND_OTP_API="https://daftar-webhook.vercel.app/api/send-otp";
-const SEND_RESET_API="https://daftar-webhook.vercel.app/api/send-reset";
-const RESET_PASSWORD_API="https://daftar-webhook.vercel.app/api/reset-password";
+const db=getFirestore(app);
 const ADMIN_PASSCODE="Ayoub@Alkhafaji.1994";
-const PAY=[["زين كاش","+9647700040083"],["سوبر كي","7118455562"]];
-const PLANS=[
-  {id:"starter",price:5000,labelAr:"5,000 د.ع / شهر — تشغيل + تنبيه واتساب يدوي",labelKu:"5,000 د.ع / مانگ — کارپێکردن + ئاگادارکردنەوەی واتساپ بە دەست",labelEn:"5,000 IQD / mo — App + Manual WhatsApp"},
-  {id:"growth",price:7500,labelAr:"7,500 د.ع / شهر — تذكير واتساب شهري تلقائي + مزايا إضافية",labelKu:"7,500 د.ع / مانگ — بیرخستنەوەی مانگانەی خۆکار + تایبەتمەندی زیاتر",labelEn:"7,500 IQD / mo — Monthly Auto WhatsApp + Extra Features"},
-  {id:"pro",price:10000,labelAr:"10,000 د.ع / شهر — 3 تذكيرات واتساب شهرياً + كامل المزايا",labelKu:"10,000 د.ع / مانگ — ٣ بیرخستنەوەی مانگانە + هەموو تایبەتمەندییەکان",labelEn:"10,000 IQD / mo — 3 Monthly WhatsApp + Full Features"}
-];
-
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt=n=>Number(n||0).toLocaleString("en-US");
-const pad=n=>String(n).padStart(2,"0");
-
-function setBtnLoading(btn,isLoading,loadingText){
-  if(!btn)return;
-  if(isLoading){
-    if(!btn.dataset.origHtml)btn.dataset.origHtml=btn.innerHTML;
-    btn.disabled=true;
-    btn.innerHTML=`<span class="btn-spinner" aria-hidden="true"></span><span>${esc(loadingText||"جاري التحميل...")}</span>`;
-  }else{
-    btn.disabled=false;
-    if(btn.dataset.origHtml){
-      btn.innerHTML=btn.dataset.origHtml;
-      delete btn.dataset.origHtml;
-    }
-  }
-}
-
-let shopId=null,shop=null,role="owner",userProfile=null,customers=[],curId=null,view="home",busy=false,exitAt=0,toastT;
-let autoWa=localStorage.getItem("df_auto_wa")!=="false";
-let bioEnabled=localStorage.getItem("df_bio_enabled")==="true";
-let bioCredId=localStorage.getItem("df_bio_cred_id")||"";
-let bioLocked=false;
-let lang=localStorage.getItem("df_lang")||"ar";
-let theme=localStorage.getItem("df_theme")||"auto";
-let regOtpCode=null,regOtpVerified=false,profilePhones=[""];
-let deferredInstallPrompt=null;
-let installDismissed=localStorage.getItem("df_install_dismissed")==="true";
-let adminUnlocked=false;
-let phoneConfirmationResult=null;
-let phoneRecaptchaVerifier=null;
 
 const I18N={
   ar:{
-    dir:"rtl",langName:"العربية",
-    appName:"دفتر الديون",tagline:"سجّل ديون زبائنك بأمان وتابعها من موبايلك",
-    offlineBanner:"أنت تعمل حالياً بدون إنترنت — سيتم حفظ التعديلات ومزامنتها تلقائياً عند عودة الاتصال",
-    installTitle:"ثبّت التطبيق على جهازك",installDesc:"وصول أسرع وتجربة كاملة مثل تطبيق الموبايل",
-    installBtn:"تثبيت",installDoneMsg:"تم تثبيت التطبيق بنجاح",
-    iosInstallHint:"في متصفح Safari: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»",
-    loginTab:"تسجيل الدخول",regTab:"فتح حساب نشاط",loginId:"رقم الهاتف أو البريد الإلكتروني",
-    pass:"رمز الدخول / كلمة المرور",loginBtn:"دخول",forgotBtn:"نسيت كلمة المرور",
-    phoneOtpBtn:"الدخول برقم الهاتف (رمز SMS)",orDivider:"أو",
-    loadingTxt:"جاري التحميل...",
-    forgotDesc:"أدخل بريدك الإلكتروني المسجل لإرسال رابط تغيير كلمة المرور باسم النشاط التجاري.",
-    sendBtn:"إرسال",backToLoginBtn:"العودة لتسجيل الدخول",
-    resetPassTitle:"تغيير كلمة المرور",newPassLbl:"كلمة المرور الجديدة",
-    confirmPassLbl:"تأكيد كلمة المرور الجديدة",saveNewPassBtn:"حفظ كلمة المرور",
-    activityTypeLbl:"نوع النشاط التجاري",ownerNameLbl:"اسم المالك",phoneLbl:"رقم الهاتف",emailLbl:"البريد الإلكتروني",
-    passMinLbl:"كلمة المرور (6 أحرف على الأقل)",
-    disclaimer:"التطبيق يحفظ سجلات النشاط فقط، وليس وسيطاً بين النشاط والزبون ولا جهة تحصيل، ولا يتحمل مسؤولية عدم تسديد أي زبون.",
-    agreeTerms:"أوافق على الشروط وإخلاء المسؤولية",createAccBtn:"إنشاء الحساب (30 يوماً مجاناً)",
-    sendRegOtpMail:"رمز التحقق",
-    totalRemLbl:"المتبقي الكلي على الزبائن",iqd:"د.ع",totalDebtLbl:"إجمالي الديون",paidLbl:"المسدد",customersLbl:"الزبائن",
-    newCustBtn:"زبون جديد",custListBtn:"قائمة الزبائن",searchPh:"ابحث بالاسم أو الرقم",
-    custNameLbl:"اسم الزبون",openDebtLbl:"الدين الافتتاحي (اختياري)",creditLimLbl:"الحد الائتماني (0 = مفتوح)",saveCustBtn:"حفظ الزبون",
-    addDebtBtn:"تسجيل دين",addPayBtn:"تسديد دفعة",waRemindBtn:"إرسال تذكير واتساب",delCustBtn:"حذف الزبون",txLogTitle:"سجل الحركات",
-    settingsTitle:"الإعدادات",langLbl:"اللغة",themeLbl:"المظهر",
-    themeAuto:"تلقائي",themeDark:"مظلم",themeLight:"نهاري",
-    bioLbl:"القفل البيومتري (بصمة / Face ID)",bioNotSupp:"الجهاز أو المتصفح لا يدعم القفل البيومتري",
-    bioOnMsg:"تم تفعيل القفل بالبصمة / Face ID",bioOffMsg:"تم إيقاف القفل البيومتري",bioFailMsg:"فشل التحقق البيومتري",
-    bioLockTitle:"التطبيق مقفل",bioLockDesc:"أكّد البصمة أو Face ID لفتح حساب النشاط",bioUnlockBtn:"فتح بالبصمة / Face ID",
-    autoWaLbl:"فتح واتساب تلقائياً بعد كل دين أو تسديد",
-    subMenuBtn:"الاشتراك وتفاصيل الباقات",fbBtn:"أرسل ملاحظاتك وأفكارك",outBtn:"تسجيل الخروج",
-    navHome:"الرئيسية",navList:"الزبائن",navMore:"المزيد",
-    subTitle:"الاشتراك والباقات",subFreeRow:"التجربة المجانية",subFreeVal:"30 يوماً",
-    subMonthRow:"الباقات الشهرية",subMonthVal:"5,000 / 7,500 / 10,000 د.ع",
-    payMethodsTitle:"طرق الدفع",renewBtn:"إرسال طلب تفعيل أو تجديد",closeBtn:"إغلاق",
-    onTxt:"مفعّل",offTxt:"متوقف",
-    subExpired:"الاشتراك منتهٍ",subActive:"اشتراك نشط",subTrial:"فترة تجريبية",daysLeft:"متبقي {n} يوم",
-    subExpiredTitle:"انتهت صلاحية الاشتراك",
-    subExpiredOwnerDesc:"يمكنك الاطلاع على السجلات والأرصدة، لكن إضافة زبائن أو تسجيل ديون ودفعات جديدة متوقف حتى تجديد الاشتراك.",
-    subExpiredStaffDesc:"انتهى اشتراك هذا النشاط. يمكنك الاطلاع على السجلات فقط، يرجى إبلاغ صاحب النشاط لتجديد الاشتراك.",
-    renewNowBtn:"تجديد الاشتراك الآن",
-    limitExceeded:"تجاوز الحد الائتماني",limitInfo:"الحد الائتماني {n} د.ع",limitOver:" (تم تجاوزه)",limitOpen:"الحد الائتماني مفتوح",
-    emptyCust:"لا يوجد زبائن بعد. اضغط «زبون جديد» للبدء.",loading:"جاري التحميل...",emptyTx:"لا توجد حركات بعد.",errTx:"تعذر تحميل السجل",
-    debtWord:"دين",payWord:"تسديد",amountLbl:"المبلغ (د.ع)",noteLbl:"ملاحظة",notePh:"مثال: مواد غذائية / صمون / حانوت",confirmBtn:"تأكيد",cancelBtn:"إلغاء",
-    delTitle:"حذف الزبون",delWarn:"سيُحذف {name} مع كل حركاته نهائياً. أدخل كلمة مرورك للتأكيد.",delFinalBtn:"حذف نهائياً",backBtn:"تراجع",
-    chooseLang:"اختر اللغة",chooseTheme:"اختر المظهر",
-    continueBtn:"الاستمرار",otpTitle:"تأكيد رمز التحقق لحذف النشاط",
-    otpHint:"أرسل رمز التحقق إلى بريدك الإلكتروني ثم أدخله هنا لتأكيد الحذف النهائي.",
-    sendOtpMail:"إرسال الرمز عبر البريد الإلكتروني",
-    otpCodeLbl:"أدخل رمز التحقق (6 أرقام)",otpCodePh:"مثال: 482910",
-    otpSentMail:"تم إرسال رمز التحقق إلى بريدك الإلكتروني",
-    otpWrong:"رمز التحقق غير صحيح",delShopDone:"تم حذف النشاط وجميع البيانات المرتبطة به نهائياً",
-    addPhoneBtn:"إضافة رقم هاتف إضافي (حد أقصى 3)",
-    phoneN:"رقم الهاتف {n}",profileSaved:"تم حفظ البيانات",maxPhonesMsg:"الحد الأقصى 3 أرقام هواتف",
-    staffTitle:"فريق العمل والصلاحيات (حد أقصى 4)",
-    staffPermHint:"الصلاحية المسموحة: إضافة زبون جديد، إضافة دين، أو تحصيل دين فقط (بدون حذف زبون أو حذف النشاط).",
-    staffNameLbl:"الاسم",staffContactLbl:"الرقم أو البريد الإلكتروني",staffPassLbl:"الرمز / كلمة الدخول (6 أحرف على الأقل)",staffRoleLbl:"الصفة",
-    roleAssistant:"المساعد",roleWorker:"العامل",roleAccountant:"المحاسب",
-    addStaffBtn:"إضافة العضو",
-    maxStaffMsg:"الحد الأقصى 4 أشخاص فقط",staffAdded:"تمت إضافة العضو وتفعيل دخوله بنجاح",staffRemoved:"تم إزالة العضو وإلغاء دخوله",removeBtn:"إزالة",
-    rmStaffTitle:"إزالة عضو من فريق العمل",
-    rmStaffWarn:"أدخل كلمة مرورك لتأكيد إزالة ({name}) من فريق العمل.",
-    ownerOnlyErr:"هذه العملية متاحة لمالك النشاط فقط",
-    byLabel:"بواسطة",
-    days:["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"]
+    tabLogin:"تسجيل الدخول",tabReg:"فتح حساب نشاط",orTxt:"أو",
+    idLbl:"رقم الهاتف أو البريد الإلكتروني",passLbl:"رمز الدخول / كلمة المرور",
+    loginBtn:"دخول",forgotBtn:"نسيت كلمة المرور",loadingTxt:"جاري التحميل...",
+    shopLbl:"اسم المحل أو النشاط",ownerLbl:"اسم المالك",phoneLbl:"رقم الهاتف",
+    emailLbl:"البريد الإلكتروني",regBtn:"إنشاء الحساب",logoutBtn:"خروج",
+    subExpiredTitle:"الاشتراك منتهٍ أو غير مفعّل",
+    subExpiredMsg:"يرجى طلب تفعيل الاشتراك لمتابعة إضافة الزبائن وتسجيل الحركات.",
+    reqSubBtn:"طلب تفعيل الاشتراك",totalDebt:"إجمالي الديون",custCount:"عدد الزبائن",
+    searchPh:"بحث باسم الزبون أو رقمه...",addCustBtn:"+ إضافة زبون",
+    newTxTitle:"تسجيل حركة مالية",chooseCust:"الزبون",txType:"نوع الحركة",
+    debtPlus:"دين جديد (+)",payMinus:"تسديد / دفعة (-)",amount:"المبلغ",
+    note:"ملاحظة",saveTxBtn:"حفظ الحركة",shopInfoTitle:"بيانات النشاط والاشتراك",
+    staffTitle:"حساب الموظف",
+    staffDesc:"إضافة موظف يقرأ الزبائن ويسجّل الحركات ولا يمكنه حذف السجلات أو تغيير إعدادات النشاط.",
+    staffName:"اسم الموظف",staffEmail:"البريد الإلكتروني للموظف",
+    staffPass:"كلمة مرور الموظف",createStaffBtn:"إنشاء حساب الموظف",
+    navCust:"الزبائن",navTx:"حركة جديدة",navSet:"الإعدادات",
+    curBalance:"الرصيد الحالي:",waBtn:"إرسال كشف عبر واتساب",
+    delCustBtn:"حذف الزبون",txHistory:"سجل الحركات",addCustTitle:"إضافة زبون جديد",
+    custName:"اسم الزبون",custPhone:"رقم الهاتف / واتساب",openBal:"رصيد افتتاحي",
+    saveBtn:"حفظ",subReqTitle:"طلب تفعيل الاشتراك",
+    subReqDesc:"أرسل طلب الاشتراك وسيتم تفعيله بعد تأكيد التحويل.",
+    planLbl:"الباقة",waLbl:"رقم واتساب للتواصل",sendReqBtn:"إرسال طلب الاشتراك",
+    activeSub:"اشتراك فعّال",inactiveSub:"غير مفعّل",noCust:"لا يوجد زبائن بعد.",
+    noTx:"لا توجد حركات مسجلة.",debtWord:"دين",payWord:"تسديد",
+    staffRole:"حساب موظف (صلاحية قراءة وإضافة)",ownerRole:"حساب مالك النشاط"
   },
   ku:{
-    dir:"rtl",langName:"کوردی",
-    appName:"دەفتەری قەرزەکان",tagline:"قەرزی کڕیارەکانت بە سەلامەتی تۆمار بکە و لە مۆبایلەکەتەوە چاودێری بکە",
-    offlineBanner:"ئێستا بێ ئینتەرنێت کار دەکەیت — گۆڕانکارییەکان پاشەکەوت دەکرێن و بە شێوەی خۆکار هاوکات دەکرێنەوە",
-    installTitle:"ئەپەکە لەسەر ئامێرەکەت دابمەزرێنە",installDesc:"گەیشتنی خێراتر و ئەزموونێکی تەواو وەک ئەپی مۆبایل",
-    installBtn:"دامەزراندن",installDoneMsg:"ئەپەکە بە سەرکەوتوویی دامەزرێندرا",
-    iosInstallHint:"لە Safari: دوگمەی هاوبەشکردن دابگرە و پاشان «Add to Home Screen»",
-    loginTab:"چوونەژوورەوە",regTab:"کردنەوەی هەژمار",loginId:"ژمارەی مۆبایل یان ئیمەیڵ",
-    pass:"کۆدی چوونەژوورەوە / وشەی نهێنی",loginBtn:"چوونەژوورەوە",forgotBtn:"وشەی نهێنیم لەبیرچووە",
-    phoneOtpBtn:"چوونەژوورەوە بە ژمارەی مۆبایل (SMS)",orDivider:"یان",
-    loadingTxt:"بارکردن...",
-    forgotDesc:"ئیمەیڵی تۆمارکراو بنووسە بۆ ناردنی بەستەری گۆڕینی وشەی نهێنی بە ناوی چالاکی.",
-    sendBtn:"ناردن",backToLoginBtn:"گەڕانەوە بۆ چوونەژوورەوە",
-    resetPassTitle:"گۆڕینی وشەی نهێنی",newPassLbl:"وشەی نهێنی نوێ",
-    confirmPassLbl:"دڵنیاکردنەوەی وشەی نهێنی نوێ",saveNewPassBtn:"پاشەکەوتکردنی وشەی نهێنی",
-    activityTypeLbl:"جۆری چالاکی بازرگانی",ownerNameLbl:"ناوی خاوەن چالاکی",phoneLbl:"ژمارەی مۆبایل",emailLbl:"ئیمەیڵ",
-    passMinLbl:"وشەی نهێنی (لانیکەم ٦ پیت)",
-    disclaimer:"ئەپەکە تەنها تۆمارەکان دەپارێزێت و نێوەندگیر نییە و بەرپرسیار نییە لە نەدانەوەی هیچ قەرزێک.",
-    agreeTerms:"ڕازیم بە مەرجەکان و بەرپرسیارێتی",createAccBtn:"دروستکردنی هەژمار (٣٠ ڕۆژ بێبەرامبەر)",
-    sendRegOtpMail:"کۆدی دڵنیایی",
-    totalRemLbl:"کۆی قەرزی ماوە لەسەر کڕیاران",iqd:"د.ع",totalDebtLbl:"کۆی قەرزەکان",paidLbl:"دراوە",customersLbl:"کڕیاران",
-    newCustBtn:"کڕیاری نوێ",custListBtn:"لیستی کڕیاران",searchPh:"گەڕان بە ناو یان ژمارە",
-    custNameLbl:"ناوی کڕیار",openDebtLbl:"قەرزی سەرەتایی (ئارەزوومەندانە)",creditLimLbl:"سنووری قەرز (0 = کراوە)",saveCustBtn:"پاشەکەوتکردنی کڕیار",
-    addDebtBtn:"تۆمارکردنی قەرز",addPayBtn:"دانەوەی بڕێک",waRemindBtn:"ناردنی بیرهێنانەوەی واتساپ",delCustBtn:"سڕینەوەی کڕیار",txLogTitle:"تۆماری جووڵەکان",
-    settingsTitle:"ڕێکخستنەکان",langLbl:"زمان",themeLbl:"ڕووکار",
-    themeAuto:"خۆکار",themeDark:"تاریک",themeLight:"ڕووناک",
-    bioLbl:"قفڵی بایۆمەتری (پەنجەمۆر / Face ID)",bioNotSupp:"ئامێر یان وێبگەڕەکەت پشتگیری بایۆمەتری ناکات",
-    bioOnMsg:"قفڵی پەنجەمۆر / Face ID چالاک کرا",bioOffMsg:"قفڵی بایۆمەتری ڕاگیرا",bioFailMsg:"پشتڕاستکردنەوەی بایۆمەتری سەرکەوتوو نەبوو",
-    bioLockTitle:"ئەپ قفڵ کراوە",bioLockDesc:"پەنجەمۆر یان Face ID دڵنیا بکەرەوە بۆ کردنەوەی هەژمار",bioUnlockBtn:"کردنەوە بە پەنجەمۆر / Face ID",
-    autoWaLbl:"کردنەوەی واتساپ بە شێوەی خۆکار دوای هەر قەرز یان دانەوەیەک",
-    subMenuBtn:"بەشداریکردن و وردەکاری پاکێجەکان",fbBtn:"تێبینی و پێشنیارەکانت بنێرە",outBtn:"چوونەدەرەوە",
-    navHome:"سەرەکی",navList:"کڕیاران",navMore:"زیاتر",
-    subTitle:"بەشداریکردن و پاکێجەکان",subFreeRow:"تاقیکردنەوەی بێبەرامبەر",subFreeVal:"٣٠ ڕۆژ",
-    subMonthRow:"پاکێجە مانگانەکان",subMonthVal:"5,000 / 7,500 / 10,000 د.ع",
-    payMethodsTitle:"ڕێگاکانی پارەدان",renewBtn:"ناردنی داواکاری چالاککردن یان نوێکردنەوە",closeBtn:"داخستن",
-    onTxt:"چالاکە",offTxt:"وەستاوە",
-    subExpired:"بەشداریکردن کۆتایی هاتووە",subActive:"بەشداریکردنی چالاک",subTrial:"ماوەی تاقیکردنەوە",daysLeft:"{n} ڕۆژ ماوە",
-    subExpiredTitle:"ماوەی بەشداریکردن کۆتایی هاتووە",
-    subExpiredOwnerDesc:"دەتوانیت سەیری تۆمار و باڵانسەکان بکەیت، بەڵام زیادکردنی کڕیار یان قەرز و دانەوەی نوێ ڕاگیراوە تا نوێکردنەوەی بەشداریکردن.",
-    subExpiredStaffDesc:"بەشداریکردنی ئەم چالاکییە کۆتایی هاتووە. تەنها سەیرکردنی تۆمارەکان کراوەیە، تکایە خاوەن چالاکی ئاگادار بکەرەوە.",
-    renewNowBtn:"نوێکردنەوەی بەشداریکردن ئێستا",
-    limitExceeded:"سنووری قەرزی تێپەڕاندووە",limitInfo:"سنووری قەرز {n} د.ع",limitOver:" (تێپەڕێنراوە)",limitOpen:"سنووری قەرز کراوەیە",
-    emptyCust:"هێشتا هیچ کڕیارێک نییە. «کڕیاری نوێ» دابگرە.",loading:"بارکردن...",emptyTx:"هێشتا هیچ جووڵەیەک نییە.",errTx:"بارکردنی تۆمار سەرکەوتوو نەبوو",
-    debtWord:"قەرز",payWord:"دانەوە",amountLbl:"بڕ (د.ع)",noteLbl:"تێبینی",notePh:"نموونە: خۆراک / سەمون",confirmBtn:"دڵنیاکردنەوە",cancelBtn:"پاشگەزبوونەوە",
-    delTitle:"سڕینەوەی کڕیار",delWarn:"{name} لەگەڵ هەموو جووڵەکانی بە تەواوی دەسڕێتەوە. وشەی نهێنی بنووسە.",delFinalBtn:"سڕینەوەی یەکجاری",backBtn:"گەڕانەوە",
-    chooseLang:"زمان هەڵبژێرە",chooseTheme:"ڕووکار هەڵبژێرە",
-    continueBtn:"بەردەوامبوون",otpTitle:"دڵنیاکردنەوەی کۆدی دڵنیایی بۆ سڕینەوە",
-    otpHint:"کۆدی دڵنیایی بنێرە بۆ ئیمەیڵەکەت و پاشان لێرە بینووسە بۆ سڕینەوەی یەکجاری.",
-    sendOtpMail:"ناردنی کۆد بە ئیمەیڵ",
-    otpCodeLbl:"کۆدی دڵنیایی بنووسە (٦ ژمارە)",otpCodePh:"نموونە: 482910",
-    otpSentMail:"کۆدی دڵنیایی بۆ ئیمەیڵەکەت نێردرا",
-    otpWrong:"کۆدی دڵنیایی هەڵەیە",delShopDone:"هەموو داتا پەیوەندیدارەکان بە یەکجاری سڕانەوە",
-    addPhoneBtn:"زیادکردنی ژمارەی مۆبایلی تر (زۆرترین ٣)",
-    phoneN:"ژمارەی مۆبایل {n}",profileSaved:"زانیاری پاشەکەوت کرا",maxPhonesMsg:"زۆرترین ژمارە ٣ مۆبایلە",
-    staffTitle:"ستاف و دەسەڵاتەکان (زۆرترین ٤)",
-    staffPermHint:"دەسەڵاتی ڕێگەپێدراو: زیادکردنی کڕیاری نوێ، تۆمارکردنی قەرز، یان وەرگرتنی قەرز تەنها.",
-    staffNameLbl:"ناو",staffContactLbl:"ژمارەی مۆبایل یان ئیمەیڵ",staffPassLbl:"کۆدی چوونەژوورەوە / وشەی نهێنی (لانیکەم ٦ پیت)",staffRoleLbl:"ناونیشانی کار",
-    roleAssistant:"یاریدەدەر",roleWorker:"کرێکار",roleAccountant:"ژمێریار",
-    addStaffBtn:"زیادکردنی ئەندام",
-    maxStaffMsg:"زۆرترین ژمارەی ئەندام ٤ کەسە",staffAdded:"ئەندام زیاد کرا و هەژمارەکەی چالاک کرا",staffRemoved:"ئەندام لابرا",removeBtn:"لابردن",
-    rmStaffTitle:"لابردنی ئەندام لە ستاف",
-    rmStaffWarn:"وشەی نهێنی بنووسە بۆ دڵنیاکردنەوەی لابردنی ({name}) لە ستاف.",
-    ownerOnlyErr:"ئەم کردارە تەنها بۆ خاوەن هەژمارە",
-    byLabel:"لەلایەن",
-    days:["یەکشەممە","دووشەممە","سێشەممە","چوارشەممە","پێنجشەممە","هەینی","شەممە"]
+    tabLogin:"چوونەژوورەوە",tabReg:"کردنەوەی هەژماری کار",orTxt:"یان",
+    idLbl:"ژمارەی مۆبایل یان ئیمەیڵ",passLbl:"تێپەڕەوشە",
+    loginBtn:"چوونەژوورەوە",forgotBtn:"تێپەڕەوشەت بیرچووە؟",loadingTxt:"چاوەڕوان بە...",
+    shopLbl:"ناوی دوکان یان کار",ownerLbl:"ناوی خاوەن کار",phoneLbl:"ژمارەی مۆبایل",
+    emailLbl:"ئیمەیڵ",regBtn:"دروستکردنی هەژمار",logoutBtn:"دەرچوون",
+    subExpiredTitle:"بەشداری بەسەرچووە یان چالاک نییە",
+    subExpiredMsg:"تکایە داوای کاراکردنی بەشداری بنێرە بۆ بەردەوامبوون.",
+    reqSubBtn:"داوای کاراکردنی بەشداری",totalDebt:"کۆی قەرزەکان",custCount:"ژمارەی کڕیاران",
+    searchPh:"گەڕان بە ناو یان ژمارە...",addCustBtn:"+ زیادکردنی کڕیار",
+    newTxTitle:"تۆمارکردنی مامەڵە",chooseCust:"کڕیار",txType:"جۆری مامەڵە",
+    debtPlus:"قەرزی نوێ (+)",payMinus:"دانەوە / پارەدان (-)",amount:"بڕ",
+    note:"تێبینی",saveTxBtn:"پاشەکەوتکردنی مامەڵە",shopInfoTitle:"زانیاری کار و بەشداری",
+    staffTitle:"هەژماری کارمەند",
+    staffDesc:"زیادکردنی کارمەند بۆ بینین و تۆمارکردنی مامەڵە بەبێ سڕینەوە یان گۆڕینی ڕێکخستن.",
+    staffName:"ناوی کارمەند",staffEmail:"ئیمەیڵی کارمەند",
+    staffPass:"تێپەڕەوشەی کارمەند",createStaffBtn:"دروستکردنی هەژماری کارمەند",
+    navCust:"کڕیاران",navTx:"مامەڵەی نوێ",navSet:"ڕێکخستن",
+    curBalance:"باڵانسی ئێستا:",waBtn:"ناردنی پسووڵە بە وەتسئەپ",
+    delCustBtn:"سڕینەوەی کڕیار",txHistory:"مێژووی مامەڵەکان",addCustTitle:"زیادکردنی کڕیاری نوێ",
+    custName:"ناوی کڕیار",custPhone:"ژمارەی مۆبایل / وەتسئەپ",openBal:"باڵانسی سەرەتا",
+    saveBtn:"پاشەکەوت",subReqTitle:"داوای کاراکردنی بەشداری",
+    subReqDesc:"داواکاری بنێرە و دوای دڵنیابوونەوە چالاک دەکرێت.",
+    planLbl:"پاکێج",waLbl:"ژمارەی وەتسئەپ",sendReqBtn:"ناردنی داواکاری",
+    activeSub:"چالاکە",inactiveSub:"ناچالاکە",noCust:"هیچ کڕیارێک نییە.",
+    noTx:"هیچ مامەڵەیەک تۆمار نەکراوە.",debtWord:"قەرز",payWord:"دانەوە",
+    staffRole:"هەژماری کارمەند",ownerRole:"هەژماری خاوەن کار"
   },
   en:{
-    dir:"ltr",langName:"English",
-    appName:"Debt Ledger",tagline:"Record debts safely and track them from your phone",
-    offlineBanner:"You are currently offline — changes will be saved and synced automatically once back online",
-    installTitle:"Install App on Your Device",installDesc:"Faster access and a full mobile app experience",
-    installBtn:"Install",installDoneMsg:"App installed successfully",
-    iosInstallHint:"In Safari: tap Share then «Add to Home Screen»",
-    loginTab:"Sign In",regTab:"Create Account",loginId:"Phone Number or Email",
-    pass:"Access Code / Password",loginBtn:"Sign In",forgotBtn:"Forgot Password",
-    phoneOtpBtn:"Sign In with Phone (SMS OTP)",orDivider:"OR",
-    loadingTxt:"Loading...",
-    forgotDesc:"Enter your registered email to receive a password reset link under your business name.",
-    sendBtn:"Send",backToLoginBtn:"Back to Sign In",
-    resetPassTitle:"Reset Password",newPassLbl:"New Password",
-    confirmPassLbl:"Confirm New Password",saveNewPassBtn:"Save Password",
-    activityTypeLbl:"Business Activity Type",ownerNameLbl:"Owner Name",phoneLbl:"Phone Number",emailLbl:"Email Address",
-    passMinLbl:"Password (at least 6 characters)",
-    disclaimer:"The app only stores business records. It is not an intermediary or collection agency and holds no responsibility for unpaid debts.",
-    agreeTerms:"I agree to the terms and disclaimer",createAccBtn:"Create Account (30 Days Free)",
-    sendRegOtpMail:"Verification Code",
-    totalRemLbl:"Total Remaining Balance",iqd:"IQD",totalDebtLbl:"Total Debts",paidLbl:"Paid",customersLbl:"Customers",
-    newCustBtn:"New Customer",custListBtn:"Customers List",searchPh:"Search by name or phone",
-    custNameLbl:"Customer Name",openDebtLbl:"Opening Debt (optional)",creditLimLbl:"Credit Limit (0 = unlimited)",saveCustBtn:"Save Customer",
-    addDebtBtn:"Record Debt",addPayBtn:"Record Payment",waRemindBtn:"Send WhatsApp Reminder",delCustBtn:"Delete Customer",txLogTitle:"Transaction History",
-    settingsTitle:"Settings",langLbl:"Language",themeLbl:"Appearance",
-    themeAuto:"Auto",themeDark:"Dark",themeLight:"Light",
-    bioLbl:"Biometric Lock (Fingerprint / Face ID)",bioNotSupp:"Your device or browser does not support biometric lock",
-    bioOnMsg:"Fingerprint / Face ID lock enabled",bioOffMsg:"Biometric lock disabled",bioFailMsg:"Biometric verification failed",
-    bioLockTitle:"App Locked",bioLockDesc:"Verify Fingerprint or Face ID to unlock",bioUnlockBtn:"Unlock with Fingerprint / Face ID",
-    autoWaLbl:"Open WhatsApp automatically after each debt or payment",
-    subMenuBtn:"Subscription & Plans",fbBtn:"Send Feedback & Ideas",outBtn:"Sign Out",
-    navHome:"Home",navList:"Customers",navMore:"More",
-    subTitle:"Subscription & Plans",subFreeRow:"Free Trial",subFreeVal:"30 Days",
-    subMonthRow:"Monthly Plans",subMonthVal:"5,000 / 7,500 / 10,000 IQD",
-    payMethodsTitle:"Payment Methods",renewBtn:"Request Activation or Renewal",closeBtn:"Close",
-    onTxt:"On",offTxt:"Off",
-    subExpired:"Subscription Expired",subActive:"Active Subscription",subTrial:"Free Trial",daysLeft:"{n} days left",
-    subExpiredTitle:"Subscription Expired",
-    subExpiredOwnerDesc:"You can still view existing records and balances, but adding customers or recording new debts and payments is paused until renewal.",
-    subExpiredStaffDesc:"This business subscription has expired. View-only mode is active; please notify the business owner to renew.",
-    renewNowBtn:"Renew Subscription Now",
-    limitExceeded:"Credit limit exceeded",limitInfo:"Credit limit: {n} IQD",limitOver:" (Exceeded)",limitOpen:"Credit limit: Unlimited",
-    emptyCust:"No customers yet. Tap «New Customer» to start.",loading:"Loading...",emptyTx:"No transactions yet.",errTx:"Failed to load history",
-    debtWord:"Debt",payWord:"Payment",amountLbl:"Amount (IQD)",noteLbl:"Note",notePh:"e.g. Groceries / Canteen",confirmBtn:"Confirm",cancelBtn:"Cancel",
-    delTitle:"Delete Customer",delWarn:"{name} and all transactions will be permanently deleted. Enter your password to confirm.",delFinalBtn:"Delete Permanently",backBtn:"Cancel",
-    chooseLang:"Select Language",chooseTheme:"Select Appearance",
-    continueBtn:"Continue",otpTitle:"Verify Code to Delete",
-    otpHint:"Send the verification code to your email, then enter it here to permanently delete.",
-    sendOtpMail:"Send Code via Email",
-    otpCodeLbl:"Enter Verification Code (6 digits)",otpCodePh:"e.g. 482910",
-    otpSentMail:"Verification code sent to your email",
-    otpWrong:"Invalid verification code",delShopDone:"All related data permanently deleted",
-    addPhoneBtn:"Add Additional Phone (Max 3)",
-    phoneN:"Phone Number {n}",profileSaved:"Data saved",maxPhonesMsg:"Maximum 3 phone numbers allowed",
-    staffTitle:"Staff & Permissions (Max 4)",
-    staffPermHint:"Allowed permissions: add new customer, record debt, or collect payment only.",
-    staffNameLbl:"Name",staffContactLbl:"Phone Number or Email",staffPassLbl:"Access Code / Password (at least 6 characters)",staffRoleLbl:"Role",
-    roleAssistant:"Assistant",roleWorker:"Worker",roleAccountant:"Accountant",
-    addStaffBtn:"Add Member",
-    maxStaffMsg:"Maximum 4 team members allowed",staffAdded:"Member added and login activated",staffRemoved:"Member removed",removeBtn:"Remove",
-    rmStaffTitle:"Remove Team Member",
-    rmStaffWarn:"Enter your password to confirm removing ({name}) from staff.",
-    ownerOnlyErr:"This action is restricted to the account owner",
-    byLabel:"By",
-    days:["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"]
+    tabLogin:"Sign In",tabReg:"Create Business Account",orTxt:"OR",
+    idLbl:"Phone Number or Email",passLbl:"Password",
+    loginBtn:"Sign In",forgotBtn:"Forgot Password",loadingTxt:"Loading...",
+    shopLbl:"Shop or Business Name",ownerLbl:"Owner Name",phoneLbl:"Phone Number",
+    emailLbl:"Email Address",regBtn:"Create Account",logoutBtn:"Sign Out",
+    subExpiredTitle:"Subscription Expired or Inactive",
+    subExpiredMsg:"Please request subscription activation to continue managing debts.",
+    reqSubBtn:"Request Subscription",totalDebt:"Total Debts",custCount:"Customers",
+    searchPh:"Search by name or phone...",addCustBtn:"+ Add Customer",
+    newTxTitle:"Record Transaction",chooseCust:"Customer",txType:"Type",
+    debtPlus:"New Debt (+)",payMinus:"Payment (-)",amount:"Amount",
+    note:"Note",saveTxBtn:"Save Transaction",shopInfoTitle:"Business & Subscription",
+    staffTitle:"Staff Account",
+    staffDesc:"Add a staff member who can view customers and record transactions without deleting or changing settings.",
+    staffName:"Staff Name",staffEmail:"Staff Email",
+    staffPass:"Staff Password",createStaffBtn:"Create Staff Account",
+    navCust:"Customers",navTx:"New Tx",navSet:"Settings",
+    curBalance:"Current Balance:",waBtn:"Send Statement via WhatsApp",
+    delCustBtn:"Delete Customer",txHistory:"Transactions",addCustTitle:"Add New Customer",
+    custName:"Customer Name",custPhone:"Phone / WhatsApp",openBal:"Opening Balance",
+    saveBtn:"Save",subReqTitle:"Subscription Request",
+    subReqDesc:"Submit your request and it will be activated once payment is confirmed.",
+    planLbl:"Plan",waLbl:"WhatsApp Number",sendReqBtn:"Send Request",
+    activeSub:"Active",inactiveSub:"Inactive",noCust:"No customers yet.",
+    noTx:"No transactions yet.",debtWord:"Debt",payWord:"Payment",
+    staffRole:"Staff Account (Read & Record)",ownerRole:"Business Owner Account"
   }
 };
-const t=(k,vars)=>{let s=(I18N[lang]||I18N.ar)[k]||I18N.ar[k]||k;if(vars)Object.entries(vars).forEach(([a,b])=>s=s.replace("{"+a+"}",b));return s};
-const normRole=r=>{const v=String(r||"").trim().toLowerCase();if(v==="worker"||v==="عامل"||v==="العامل")return "worker";if(v==="accountant"||v==="محاسب"||v==="المحاسب")return "accountant";if(v==="assistant"||v==="مساعد"||v==="المساعد"||v==="staff"||v==="موظف")return "assistant";return v||"owner"};
-const roleLabel=r=>{const nr=normRole(r);return nr==="worker"?t("roleWorker"):nr==="accountant"?t("roleAccountant"):t("roleAssistant")};
 
-function updateNetBanner(){
-  if(!$("netBanner"))return;
-  $("netBanner").classList.toggle("hidden",navigator.onLine!==false);
-}
-window.addEventListener("online",()=>{updateNetBanner();toast(lang==="en"?"Back online":lang==="ku"?"ئینتەرنێت گەڕایەوە":"عاد الاتصال بالإنترنت");if(shopId)loadCustomers().catch(()=>{})});
-window.addEventListener("offline",updateNetBanner);
+let lang=localStorage.getItem("df_lang")||"ar";
+let curUser=null,userDoc=null,shopDoc=null,shopId=null,isStaff=false;
+let customers=[],selectedCust=null,unsubCust=null,unsubTx=null,smsConfirm=null;
 
-function getSubDays(){
-  if(!shop)return 30;
-  const exp=toDate(shop.subscriptionExpiresAt)||toDate(shop.subscriptionEndsAt)||new Date(Date.now()+2592e6);
-  return Math.ceil((exp-new Date())/864e5);
-}
-function isSubExpired(){
-  return !!shop&&getSubDays()<=0;
-}
-function requireActiveSub(){
-  if(!isSubExpired())return true;
-  if(role==="owner"){
-    toast(t("subExpiredTitle"),"err");
-    subSheet();
-  }else{
-    toast(t("subExpiredStaffDesc"),"err");
-  }
-  return false;
-}
+const $=id=>document.getElementById(id);
+const t=k=>(I18N[lang]&&I18N[lang][k])||I18N.ar[k]||k;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>Number(n||0).toLocaleString("en-US");
 
-function verifyAdminCode(inputCode){
-  return String(inputCode||"").trim()===ADMIN_PASSCODE;
-}
-function showAdminScreen(){
-  $("auth").classList.add("hidden");
-  $("app").classList.add("hidden");
-  $("adminView").classList.remove("hidden");
-  loadAdminRequests();
-}
-function hideAdminScreen(){
-  $("adminView").classList.add("hidden");
-  if(auth.currentUser&&shop){$("app").classList.remove("hidden")}
-  else{$("auth").classList.remove("hidden");setAuthScreen("auth")}
-}
-function openAdminGateSheet(){
-  openSheet(`<h3>دخول الإدارة</h3>
-    <p class="mute" style="font-size:.86rem">أدخل الرمز السري لفتح قائمة طلبات الاشتراك</p>
-    <form id="adminGateForm">
-      <label><span>الرمز السري</span>
-        <div class="pw-box">
-          <input id="adminCodeInp" type="password" required autocomplete="off">
-          <button type="button" class="eye-btn" data-eye="adminCodeInp" aria-label="إظهار أو إخفاء الرمز"></button>
-        </div>
-      </label>
-      <button type="submit" class="btn primary">دخول الإدارة</button>
-      <button type="button" class="btn ghost" data-close>إلغاء</button>
-    </form>`);
-  if($("adminCodeInp"))$("adminCodeInp").focus();
-  $("adminGateForm").onsubmit=async e=>{
-    e.preventDefault();
-    if(!verifyAdminCode($("adminCodeInp").value))return toast("الرمز السري غير صحيح","err");
-    adminUnlocked=true;
-    closeSheet();
-    showAdminScreen();
-  };
-}
-function reqTimeMs(r){
-  const d=toDate(r.requestedAt)||toDate(r.requestedAtIso)||toDate(r.createdAt);
-  if(d)return d.getTime();
-  const m=String(r.id||"").match(/_(\d{10,})$/);
-  return m?Number(m[1]):0;
-}
-function fmtReqDate(r){
-  const d=toDate(r.requestedAt)||toDate(r.requestedAtIso)||toDate(r.createdAt);
-  if(!d){
-    const m=String(r.id||"").match(/_(\d{10,})$/);
-    if(!m)return "";
-    const fd=new Date(Number(m[1]));
-    return isNaN(fd)?"":`${fd.getFullYear()}/${pad(fd.getMonth()+1)}/${pad(fd.getDate())} ${pad(fd.getHours())}:${pad(fd.getMinutes())}`;
-  }
-  return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-async function loadAdminRequests(){
-  const box=$("adminRequestsList");
-  box.innerHTML='<p class="empty">جاري تحميل الطلبات...</p>';
-  try{
-    const snap=await getDocs(collection(db,"subscription_requests"));
-    const items=snap.docs
-      .map(d=>({id:d.id,...d.data()}))
-      .filter(x=>(x.status||"pending")==="pending")
-      .sort((a,b)=>reqTimeMs(b)-reqTimeMs(a));
-    if(!items.length){
-      box.innerHTML='<p class="empty">لا توجد طلبات اشتراك معلقة حالياً.</p>';
-      return;
-    }
-    box.innerHTML=items.map(r=>{
-      const dtStr=fmtReqDate(r);
-      return `
-      <div class="req-card">
-        <div class="req-head">
-          <b>${esc(r.shopName||"-")}</b>
-          <span class="req-code">${esc(r.serialId||r.shopId||"-")}</span>
-        </div>
-        <div class="req-meta">المالك: ${esc(r.ownerName||"-")}</div>
-        <div class="req-meta" dir="ltr" style="text-align:start">الهاتف: ${esc(r.ownerWhatsapp||"-")}</div>
-        <div class="req-meta">المبلغ: <b>${fmt(r.amountIqd||5000)} د.ع</b></div>
-        ${dtStr?`<div class="req-meta" dir="ltr" style="text-align:start">الوقت: ${esc(dtStr)}</div>`:""}
-        <button type="button" class="btn primary" data-approve-req="${esc(r.id)}" data-shop-ref="${esc(r.shopId||"")}" data-serial-ref="${esc(r.serialId||"")}">تفعيل 30 يوم</button>
-      </div>
-    `}).join("");
-  }catch(x){
-    console.error("loadAdminRequests error:",x);
-    const code=(x&&x.code)?` (${x.code})`:"";
-    const reason=errMsg(x);
-    box.innerHTML=`<div class="warn-box"><b>تعذر تحميل الطلبات${esc(code)}</b><br><small>${esc(reason)}</small></div>`;
-  }
-}
-async function approveSubscriptionRequest(reqId,shopRefId,serialRefId,btn){
-  setBtnLoading(btn,true,"جاري التفعيل...");
-  try{
-    let targetDocId=shopRefId||"";
-    let targetSnap=null;
-    if(targetDocId){
-      try{
-        const direct=await getDoc(doc(db,"shops",targetDocId));
-        if(direct.exists())targetSnap=direct;
-      }catch(_){}
-    }
-    if(!targetSnap||!targetSnap.exists()){
-      const all=await getDocs(collection(db,"shops"));
-      const found=all.docs.find(d=>{
-        const data=d.data();
-        return (targetDocId&&(d.id===targetDocId||data.shopId===targetDocId))||(serialRefId&&(data.serialId===serialRefId||d.id===serialRefId));
-      });
-      if(!found)throw new Error("لم يتم العثور على مستند النشاط");
-      targetDocId=found.id;
-      targetSnap=found;
-    }
-    const sData=targetSnap.data();
-    const curExp=toDate(sData.subscriptionExpiresAt)||toDate(sData.subscriptionEndsAt);
-    const baseTime=(curExp&&curExp.getTime()>Date.now())?curExp.getTime():Date.now();
-    const nextIso=new Date(baseTime+2592e6).toISOString();
-    const b=writeBatch(db);
-    b.set(doc(db,"shops",targetDocId),{subscriptionStatus:"active",subscriptionExpiresAt:nextIso},{merge:true});
-    b.delete(doc(db,"subscription_requests",reqId));
-    await b.commit();
-    if(shop&&(shopId===targetDocId||shop.shopId===targetDocId||(serialRefId&&shop.serialId===serialRefId))){
-      shop={...shop,subscriptionStatus:"active",subscriptionExpiresAt:nextIso};
-      badge();
-    }
-    toast("تم تفعيل الاشتراك 30 يوماً وحذف الطلب تلقائياً");
-    await loadAdminRequests();
-  }catch(x){
-    toast(errMsg(x),"err");
-    setBtnLoading(btn,false);
-  }
-}
-$("openAdminGateBtn").onclick=openAdminGateSheet;
-$("adminRefreshBtn").onclick=loadAdminRequests;
-$("adminExitBtn").onclick=()=>{
-  adminUnlocked=false;
-  if((window.location.hash||"").includes("admin"))window.history.replaceState({}, "", window.location.pathname + window.location.search);
-  hideAdminScreen();
-};
-$("adminRequestsList").onclick=e=>{
-  const btn=e.target.closest("[data-approve-req]");
+function setBtnLoading(btn,loading,label){
   if(!btn)return;
-  approveSubscriptionRequest(btn.dataset.approveReq,btn.dataset.shopRef,btn.dataset.serialRef,btn);
-};
-function checkAdminRoute(){
-  if((window.location.hash||"").startsWith("#admin")){
-    if(adminUnlocked){showAdminScreen();return true}
-    openAdminGateSheet();
-    return true;
-  }
-  return false;
-}
-
-function isCanteenActivity(){
-  const raw=((shop&&shop.shopName)||$("rShop").value||"").trim();
-  return /حانوت/i.test(raw);
-}
-function entityNoun(){
-  if(lang==="en")return isCanteenActivity()?"Canteen":"Business";
-  if(lang==="ku")return isCanteenActivity()?"حانوت":"چالاکی";
-  return isCanteenActivity()?"الحانوت":"النشاط";
-}
-function applyEntityLabels(){
-  const noun=entityNoun();
-  if($("profileHeading"))$("profileHeading").textContent=lang==="en"?`${noun} Profile`:lang==="ku"?`پرۆفایلی ${noun}`:`الملف الشخصي لـ${noun}`;
-  if($("goProfileBtnText"))$("goProfileBtnText").textContent=lang==="en"?`${noun} Profile`:lang==="ku"?`پرۆفایلی ${noun}`:`الملف الشخصي لـ${noun}`;
-  if($("saveProfileBtnText"))$("saveProfileBtnText").textContent=lang==="en"?`Save ${noun} Data`:lang==="ku"?`پاشەکەوتکردنی زانیاری ${noun}`:`حفظ بيانات ${noun}`;
-  if($("delEntityBtnText"))$("delEntityBtnText").textContent=lang==="en"?`Permanently Delete ${noun}`:lang==="ku"?`سڕینەوەی یەکجاری ${noun}`:`حذف ${noun} نهائياً`;
-}
-
-let pendingOtp=null;
-let resetTargetEmail="";
-let resetToken="";
-
-function setAuthScreen(mode){
-  $("authBox").classList.toggle("hidden",mode!=="auth");
-  $("forgotBox").classList.toggle("hidden",mode!=="forgot");
-  $("resetPassBox").classList.toggle("hidden",mode!=="reset");
-  if(mode==="reset"){
-    $("newPassInp").value="";
-    $("confirmPassInp").value="";
-  }
-  if(window.__syncEyes)window.__syncEyes();
-}
-
-function checkResetRoute(){
-  const h=window.location.hash||"";
-  if(!h.includes("reset-pass"))return false;
-  const qPart=h.split("?")[1]||"";
-  const params=new URLSearchParams(qPart);
-  const em=(params.get("email")||"").trim().toLowerCase();
-  const tk=(params.get("token")||params.get("t")||"").trim();
-  if(em)resetTargetEmail=em;
-  if(tk)resetToken=tk;
-  setAuthScreen("reset");
-  return true;
-}
-
-function isStandalone(){
-  return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
-}
-function isIosSafari(){
-  const ua=window.navigator.userAgent||"";
-  return /iP(hone|ad|od)/i.test(ua)&&/Safari/i.test(ua)&&!/CriOS|FxiOS|EdgiOS/i.test(ua);
-}
-function updateInstallUI(){
-  if(!$("installBar"))return;
-  const showBar=!isStandalone()&&!installDismissed&&(!!deferredInstallPrompt||isIosSafari());
-  $("installBar").classList.toggle("hidden",!showBar);
-}
-window.addEventListener("beforeinstallprompt",e=>{
-  e.preventDefault();
-  deferredInstallPrompt=e;
-  updateInstallUI();
-});
-window.addEventListener("appinstalled",()=>{
-  deferredInstallPrompt=null;
-  updateInstallUI();
-  toast(t("installDoneMsg"));
-});
-$("installAppBtn").onclick=async()=>{
-  if(deferredInstallPrompt){
-    deferredInstallPrompt.prompt();
-    await deferredInstallPrompt.userChoice.catch(()=>null);
-    deferredInstallPrompt=null;
-    updateInstallUI();
-  }else if(isIosSafari()){
-    toast(t("iosInstallHint"));
-  }
-};
-$("dismissInstallBtn").onclick=()=>{
-  installDismissed=true;
-  localStorage.setItem("df_install_dismissed","true");
-  updateInstallUI();
-};
-
-function applyTheme(){
-  if(theme==="auto")document.documentElement.removeAttribute("data-theme");
-  else document.documentElement.setAttribute("data-theme",theme);
-  const label=theme==="dark"?t("themeDark"):theme==="light"?t("themeLight"):t("themeAuto");
-  if($("themeBtn"))$("themeBtn").textContent=label;
-}
-function applyLang(){
-  const d=I18N[lang]||I18N.ar;
-  auth.languageCode=lang;
-  document.documentElement.lang=lang;
-  document.documentElement.dir=d.dir;
-  document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.dataset.i18n));
-  document.querySelectorAll("[data-i18n-ph]").forEach(el=>el.placeholder=t(el.dataset.i18nPh));
-  document.querySelectorAll(".lang-bar button").forEach(b=>b.classList.toggle("on",b.dataset.lang===lang));
-  if($("langBtn"))$("langBtn").textContent=d.langName;
-  applyTheme();
-  applyEntityLabels();
-  syncWa();
-  syncBio();
-  updateInstallUI();
-  updateNetBanner();
-  if(shop)badge();
-  if(view==="profile"&&shop&&role==="owner")renderProfile();
-  if(customers.length||view==="list")renderList();
-  if(view==="detail"&&curId)openDetail(curId);
-}
-
-function toast(m,tp="ok"){const e=$("toast");e.textContent=m;e.className="toast "+tp;clearTimeout(toastT);toastT=setTimeout(()=>e.className="toast hidden",2600)}
-function errMsg(e){const c=(e&&e.code)||"";const m={"auth/email-already-in-use":"هذا الرقم أو البريد مسجل مسبقاً","auth/invalid-credential":"بيانات الدخول غير صحيحة","auth/user-not-found":"بيانات الدخول غير صحيحة","auth/wrong-password":"بيانات الدخول غير صحيحة","auth/weak-password":"الرمز أو كلمة المرور قصيرة (6 أحرف على الأقل)","auth/network-request-failed":"لا يوجد اتصال بالإنترنت","auth/popup-closed-by-user":"تم إغلاق نافذة تسجيل الدخول","auth/invalid-verification-code":"رمز التحقق غير صحيح","auth/code-expired":"انتهت صلاحية رمز التحقق، اطلب رمزاً جديداً","auth/too-many-requests":"تمت محاولة كثيرة، يرجى الانتظار قليلاً","permission-denied":"لا تملك صلاحية تنفيذ هذه العملية"};return m[c]||(e&&e.message)||"حدث خطأ ("+(c||"غير معروف")+")"}
-function normPhone(raw){let d=(raw||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);if(d.startsWith("07")&&d.length===11)d="964"+d.slice(1);else if(d.startsWith("7")&&d.length===10)d="964"+d;return d}
-function toE164Phone(raw){const d=normPhone(raw);return d.length>=10?"+"+d:""}
-function authEmail(id){id=(id||"").trim();if(id.includes("@"))return id.toLowerCase();const d=normPhone(id);return d.length>=12?d+"@phone.daftar.local":""}
-function toDate(v){if(!v)return null;if(v.toDate)return v.toDate();if(v.seconds)return new Date(v.seconds*1000);const d=new Date(v);return isNaN(d)?null:d}
-function txDate(x){return toDate(x.createdAt)||toDate(x.createdAtIso)||new Date()}
-const cust=()=>customers.find(c=>c.id===curId);
-
-async function sendRealEmailOtp(email,code,purpose){
-  if(!email||!SEND_OTP_API)return {ok:false,error:"رابط الخادم غير مضبوط"};
-  try{
-    const resp=await fetch(SEND_OTP_API,{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({email,code,purpose})
-    });
-    const data=await resp.json().catch(()=>({}));
-    if(resp.ok&&data.ok)return {ok:true};
-    return {ok:false,error:data.error||"تعذر إرسال رمز التحقق من خادم التطبيق"};
-  }catch(_){
-    return {ok:false,error:"تعذر الاتصال بخادم التطبيق"};
-  }
-}
-
-async function ensureSocialShopDoc(firebaseUser,providerName){
-  const uRef=doc(db,"users",firebaseUser.uid);
-  const uSnap=await getDoc(uRef);
-  if(uSnap.exists()){
-    const ud=uSnap.data();
-    const targetShopId=ud.shopId||ud.shop_id||ud.ownerId||firebaseUser.uid;
-    const sSnap=await getDoc(doc(db,"shops",targetShopId));
-    if(sSnap.exists())return;
-  }
-  const sRef=doc(db,"shops",firebaseUser.uid);
-  const sSnap=await getDoc(sRef);
-  if(sSnap.exists())return;
-
-  const displayName=(firebaseUser.displayName||"").trim()||(lang==="en"?"New Business":"نشاط تجاري جديد");
-  const cleanPhone=normPhone(firebaseUser.phoneNumber||"");
-  const email=(firebaseUser.email||"").trim().toLowerCase();
-  const dfId="DF-"+Math.floor(1000+Math.random()*9000);
-  await setDoc(sRef,{
-    shopId:firebaseUser.uid,
-    ownerUid:firebaseUser.uid,
-    serialId:dfId,
-    shopName:displayName,
-    activityType:displayName,
-    ownerName:displayName,
-    ownerWhatsapp:cleanPhone,
-    phones:cleanPhone?[cleanPhone]:[],
-    email,
-    authProvider:providerName,
-    contactVerified:true,
-    staff:[],
-    subscriptionStatus:"trial",
-    subscriptionExpiresAt:new Date(Date.now()+2592e6).toISOString(),
-    termsAccepted:true,
-    createdAt:serverTimestamp()
-  });
-  await setDoc(uRef,{
-    uid:firebaseUser.uid,
-    shopId:firebaseUser.uid,
-    role:"owner",
-    name:displayName,
-    phone:cleanPhone,
-    email
-  },{merge:true});
-}
-
-async function handleOAuthProvider(provider,providerKey,btn){
-  setBtnLoading(btn,true,t("loadingTxt"));
-  busy=true;
-  try{
-    const res=await signInWithPopup(auth,provider);
-    await ensureSocialShopDoc(res.user,providerKey);
-    busy=false;
-    await enter(res.user);
-    toast(lang==="en"?"Signed in successfully":lang==="ku"?"بە سەرکەوتوویی چوویتە ژوورەوە":"تم تسجيل الدخول بنجاح");
-  }catch(x){
-    if(x&&(x.code==="auth/popup-blocked"||x.code==="auth/operation-not-supported-in-this-environment")){
-      try{
-        await signInWithRedirect(auth,provider);
-        return;
-      }catch(rx){
-        toast(errMsg(rx),"err");
-      }
-    }else if(x&&x.code==="auth/account-exists-with-different-credential"){
-      toast(lang==="en"?"This email is already linked to another sign-in method":"هذا البريد مرتبط بطريقة دخول أخرى؛ جرّب البريد وكلمة المرور","err");
-    }else{
-      toast(errMsg(x),"err");
-    }
-  }finally{
-    busy=false;
-    setBtnLoading(btn,false);
-  }
-}
-
-$("googleAuthBtn").onclick=()=>{
-  const prov=new GoogleAuthProvider();
-  prov.setCustomParameters({prompt:"select_account"});
-  handleOAuthProvider(prov,"google",$("googleAuthBtn"));
-};
-$("facebookAuthBtn").onclick=()=>{
-  const prov=new FacebookAuthProvider();
-  handleOAuthProvider(prov,"facebook",$("facebookAuthBtn"));
-};
-
-getRedirectResult(auth).then(async res=>{
-  if(res&&res.user){
-    busy=true;
-    await ensureSocialShopDoc(res.user,"oauth_redirect");
-    busy=false;
-    await enter(res.user);
-  }
-}).catch(()=>{});
-
-function openPhoneSmsSheet(){
-  const prefill=($("lid").value||"").trim();
-  openSheet(`<h3>${esc(t("phoneOtpBtn"))}</h3>
-    <p class="mute" style="font-size:.86rem">${lang==="en"?"Enter your phone number (e.g. 07700000000) to receive a 6-digit SMS code.":"أدخل رقم هاتفك (مثال: 07700000000) لإرسال رمز تحقق برسالة SMS."}</p>
-    <form id="phoneSendForm">
-      <label><span>${esc(t("phoneLbl"))}</span><input id="smsPhoneInp" type="tel" required value="${esc(prefill)}" placeholder="07XXXXXXXXX"></label>
-      <div id="smsRecaptchaBox" style="margin:8px 0"></div>
-      <button type="submit" class="btn primary" id="sendSmsOtpBtn">${lang==="en"?"Send SMS Code":lang==="ku"?"ناردنی کۆدی SMS":"إرسال رمز SMS"}</button>
-    </form>
-    <form id="phoneVerifyForm" class="hidden" style="margin-top:12px">
-      <label><span>${esc(t("otpCodeLbl"))}</span><input id="smsCodeInp" type="text" inputmode="numeric" maxlength="6" required placeholder="${esc(t("otpCodePh"))}"></label>
-      <button type="submit" class="btn primary" id="confirmSmsOtpBtn">${esc(t("confirmBtn"))}</button>
-    </form>
-    <button type="button" class="btn ghost" data-close>${esc(t("cancelBtn"))}</button>`);
-
-  try{
-    if(phoneRecaptchaVerifier){
-      phoneRecaptchaVerifier.clear();
-      phoneRecaptchaVerifier=null;
-    }
-    phoneRecaptchaVerifier=new RecaptchaVerifier(auth,"smsRecaptchaBox",{size:"normal"});
-    phoneRecaptchaVerifier.render().catch(()=>{});
-  }catch(_){}
-
-  $("phoneSendForm").onsubmit=async e=>{
-    e.preventDefault();
-    const e164=toE164Phone($("smsPhoneInp").value);
-    if(!e164||e164.length<11)return toast(lang==="en"?"Enter a valid phone number":"أدخل رقم هاتف صحيح","err");
-    const btn=$("sendSmsOtpBtn");
-    setBtnLoading(btn,true,t("loadingTxt"));
-    try{
-      if(!phoneRecaptchaVerifier){
-        phoneRecaptchaVerifier=new RecaptchaVerifier(auth,"smsRecaptchaBox",{size:"normal"});
-      }
-      phoneConfirmationResult=await signInWithPhoneNumber(auth,e164,phoneRecaptchaVerifier);
-      $("phoneSendForm").classList.add("hidden");
-      $("phoneVerifyForm").classList.remove("hidden");
-      $("smsCodeInp").focus();
-      toast(lang==="en"?"Verification code sent via SMS":"تم إرسال رمز التحقق عبر رسالة SMS");
-    }catch(x){
-      toast(errMsg(x),"err");
-      try{
-        if(phoneRecaptchaVerifier){phoneRecaptchaVerifier.clear();phoneRecaptchaVerifier=null}
-        phoneRecaptchaVerifier=new RecaptchaVerifier(auth,"smsRecaptchaBox",{size:"normal"});
-        phoneRecaptchaVerifier.render().catch(()=>{});
-      }catch(_){}
-    }finally{
-      setBtnLoading(btn,false);
-    }
-  };
-
-  $("phoneVerifyForm").onsubmit=async e=>{
-    e.preventDefault();
-    const code=($("smsCodeInp").value||"").trim();
-    if(!phoneConfirmationResult||code.length<4)return toast(t("otpWrong"),"err");
-    const btn=$("confirmSmsOtpBtn");
-    setBtnLoading(btn,true,t("loadingTxt"));
-    busy=true;
-    try{
-      const cred=await phoneConfirmationResult.confirm(code);
-      await ensureSocialShopDoc(cred.user,"phone_sms");
-      busy=false;
-      closeSheet();
-      await enter(cred.user);
-      toast(lang==="en"?"Signed in successfully":"تم تسجيل الدخول بنجاح");
-    }catch(x){
-      toast(errMsg(x),"err");
-    }finally{
-      busy=false;
-      setBtnLoading(btn,false);
-    }
-  };
-}
-$("phoneOtpLoginBtn").onclick=openPhoneSmsSheet;
-
-function syncBio(){
-  if(!$("bioT"))return;
-  $("bioT").textContent=bioEnabled?t("onTxt"):t("offTxt");
-  $("bioT").className="btn sm"+(bioEnabled?" primary":"");
-}
-function updateBioLockUI(){
-  $("bioLock").classList.toggle("hidden",!(bioEnabled&&auth.currentUser&&bioLocked));
-}
-function b64ToBuf(b64){
-  const bin=atob(b64);const buf=new Uint8Array(bin.length);
-  for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
-  return buf.buffer;
-}
-function bufToB64(buf){
-  const bytes=new Uint8Array(buf);let s="";
-  for(let i=0;i<bytes.length;i++)s+=String.fromCharCode(bytes[i]);
-  return btoa(s);
-}
-async function enrollBiometric(){
-  if(!window.PublicKeyCredential||!navigator.credentials)return toast(t("bioNotSupp"),"err");
-  const avail=await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(()=>false);
-  if(!avail)return toast(t("bioNotSupp"),"err");
-  const chal=crypto.getRandomValues(new Uint8Array(32));
-  const uidBytes=new TextEncoder().encode((auth.currentUser&&auth.currentUser.uid)||"daftar-user");
-  const cred=await navigator.credentials.create({
-    publicKey:{
-      challenge:chal,
-      rp:{name:"دفتر الديون"},
-      user:{id:uidBytes,name:(auth.currentUser&&auth.currentUser.email)||"user",displayName:(shop&&shop.shopName)||"دفتر الديون"},
-      pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
-      authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required"},
-      timeout:60000
-    }
-  });
-  if(!cred||!cred.rawId)throw new Error(t("bioFailMsg"));
-  bioCredId=bufToB64(cred.rawId);
-  localStorage.setItem("df_bio_cred_id",bioCredId);
-}
-async function verifyBiometric(){
-  if(!window.PublicKeyCredential||!navigator.credentials)return false;
-  const chal=crypto.getRandomValues(new Uint8Array(32));
-  const opts={challenge:chal,userVerification:"required",timeout:60000};
-  if(bioCredId)opts.allowCredentials=[{type:"public-key",id:b64ToBuf(bioCredId)}];
-  const assertion=await navigator.credentials.get({publicKey:opts});
-  return !!assertion;
-}
-$("bioT").onclick=async()=>{
-  if(!bioEnabled){
-    try{
-      await enrollBiometric();
-      bioEnabled=true;
-      localStorage.setItem("df_bio_enabled","true");
-      syncBio();
-      toast(t("bioOnMsg"));
-    }catch(x){
-      toast(t("bioFailMsg"),"err");
-    }
+  if(loading){
+    if(!btn.dataset.origHtml)btn.dataset.origHtml=btn.innerHTML;
+    btn.disabled=true;
+    btn.innerHTML=`<span class="spinner" aria-hidden="true"></span><span>${esc(label||t("loadingTxt"))}</span>`;
   }else{
-    bioEnabled=false;
-    bioLocked=false;
-    localStorage.setItem("df_bio_enabled","false");
-    syncBio();
-    updateBioLockUI();
-    toast(t("bioOffMsg"));
+    btn.disabled=false;
+    if(btn.dataset.origHtml){btn.innerHTML=btn.dataset.origHtml;delete btn.dataset.origHtml;}
   }
-};
-$("bioUnlockBtn").onclick=async()=>{
-  try{
-    const ok=await verifyBiometric();
-    if(!ok)return toast(t("bioFailMsg"),"err");
-    bioLocked=false;
-    updateBioLockUI();
-  }catch(x){
-    toast(t("bioFailMsg"),"err");
-  }
-};
-$("bioSignOutBtn").onclick=async()=>{
-  bioLocked=false;
-  updateBioLockUI();
-  await signOut(auth);
-};
-document.addEventListener("visibilitychange",()=>{
-  if(document.hidden&&bioEnabled&&auth.currentUser){
-    bioLocked=true;
-    updateBioLockUI();
-  }
-});
-
-function show(v){
-  if(v==="add"&&!requireActiveSub())return;
-  if(v==="profile"&&role!=="owner"){
-    toast(t("ownerOnlyErr"),"err");
-    v="more";
-  }
-  view=v;
-  ["home","list","add","detail","profile","more"].forEach(n=>{const el=$("v-"+n);if(el)el.classList.toggle("hidden",n!==v)});
-  const tab=v==="detail"||v==="add"?"list":v==="profile"?"more":v;
-  document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.go===tab));
-  if(v==="list")renderList();
-  if(v==="profile"&&role==="owner")renderProfile();
-  window.scrollTo(0,0);
 }
-function openSheet(h){$("sheetBody").innerHTML=h;$("sheet").classList.remove("hidden");if(window.__syncEyes)window.__syncEyes()}
-function closeSheet(){$("sheet").classList.add("hidden")}
-history.replaceState({b:1},"");history.pushState({t:1},"");
-addEventListener("popstate",()=>{
-  if(checkResetRoute())return;
-  const inApp=!$("app").classList.contains("hidden");
-  if(!$("sheet").classList.contains("hidden"))closeSheet();
-  else if(!$("adminView").classList.contains("hidden"))hideAdminScreen();
-  else if(!inApp&&!$("verifyOtpBox").classList.contains("hidden"))closeVerifyOtpBox();
-  else if(!inApp&&!$("forgotBox").classList.contains("hidden"))setAuthScreen("auth");
-  else if(inApp&&view!=="home")show(view==="detail"||view==="add"?"list":view==="profile"?"more":"home");
-  else{
-    if(Date.now()-exitAt<1800){history.back();return}
-    exitAt=Date.now();toast("اضغط رجوع مرة أخرى للخروج");
-  }
-  history.pushState({t:1},"");
+
+let toastT;
+function toast(msg,tp="ok"){
+  const el=$("toast");
+  el.textContent=msg;
+  el.className="toast "+tp;
+  clearTimeout(toastT);
+  toastT=setTimeout(()=>el.className="toast hidden",2600);
+}
+
+function applyLang(l){
+  lang=I18N[l]?l:"ar";
+  localStorage.setItem("df_lang",lang);
+  document.documentElement.lang=lang==="ku"?"ckb":lang;
+  document.documentElement.dir=lang==="en"?"ltr":"rtl";
+  document.querySelectorAll(".lang-btn").forEach(b=>b.classList.toggle("on",b.dataset.lang===lang));
+  document.querySelectorAll("[data-t]").forEach(el=>{el.textContent=t(el.dataset.t)});
+  $("searchInp").placeholder=t("searchPh");
+  renderCustomers();
+  if(shopDoc)renderShopHeader();
+}
+
+document.querySelectorAll(".lang-btn").forEach(b=>{b.onclick=()=>applyLang(b.dataset.lang)});
+
+document.querySelectorAll(".pass-eye").forEach(btn=>{
+  btn.onclick=()=>{
+    const inp=$(btn.dataset.eye);
+    if(!inp)return;
+    inp.type=inp.type==="password"?"text":"password";
+  };
 });
 
-$("tL").onclick=()=>{closeVerifyOtpBox();$("tL").className="on";$("tR").className="";$("loginForm").classList.remove("hidden");$("regForm").classList.add("hidden")};
-$("tR").onclick=()=>{$("tR").className="on";$("tL").className="";$("regForm").classList.remove("hidden");$("loginForm").classList.add("hidden")};
+function authEmail(v){
+  v=(v||"").trim();
+  if(!v)return "";
+  if(v.includes("@"))return v.toLowerCase();
+  const digits=v.replace(/\D/g,"");
+  return digits?`u${digits}@daftar.local`:"";
+}
+
+function normPhone(v){
+  v=(v||"").trim().replace(/\s+/g,"");
+  if(!v)return "";
+  if(v.startsWith("+"))return v;
+  if(v.startsWith("00"))return "+"+v.slice(2);
+  if(v.startsWith("07")&&v.length===11)return "+964"+v.slice(1);
+  return v;
+}
+
+function errMsg(e){
+  const c=e?.code||"";
+  if(c.includes("invalid-credential")||c.includes("wrong-password")||c.includes("user-not-found"))return "بيانات الدخول غير صحيحة";
+  if(c.includes("email-already-in-use"))return "هذا الحساب مسجل مسبقاً";
+  if(c.includes("weak-password"))return "كلمة المرور يجب أن تكون 6 أحرف على الأقل";
+  if(c.includes("too-many-requests"))return "محاولات كثيرة، حاول لاحقاً";
+  if(c.includes("network-request-failed"))return "تحقق من اتصال الإنترنت";
+  if(c.includes("popup-blocked")||c.includes("cancelled-popup-request"))return "تم إلغاء نافذة الدخول أو حجبها";
+  return e?.message||"حدث خطأ غير متوقع";
+}
+
+function setTab(mode){
+  const isLogin=mode==="login";
+  $("tabLogin").classList.toggle("on",isLogin);
+  $("tabReg").classList.toggle("on",!isLogin);
+  $("loginForm").classList.toggle("hidden",!isLogin);
+  $("regForm").classList.toggle("hidden",isLogin);
+}
+$("tabLogin").onclick=()=>setTab("login");
+$("tabReg").onclick=()=>setTab("reg");
+
 $("loginForm").onsubmit=async e=>{
-  e.preventDefault();const em=authEmail($("lid").value);
+  e.preventDefault();
+  const rawId=($("lid").value||"").trim();
+  const rawPass=($("lpass").value||"").trim();
+  if(rawId===ADMIN_PASSCODE||rawPass===ADMIN_PASSCODE){
+    sessionStorage.setItem("df_admin_auth","1");
+    window.location.href="./admin.html";
+    return;
+  }
+  const em=authEmail(rawId);
   if(!em)return toast("أدخل رقم هاتف أو بريداً صحيحاً","err");
   const btn=$("loginSubmitBtn");
   setBtnLoading(btn,true,t("loadingTxt"));
-  try{await signInWithEmailAndPassword(auth,em,$("lpass").value)}catch(x){toast(errMsg(x),"err")}
+  try{await signInWithEmailAndPassword(auth,em,rawPass)}catch(x){toast(errMsg(x),"err")}
   finally{setBtnLoading(btn,false)}
 };
 
-$("forgot").onclick=()=>{
-  const prefill=($("lid").value||"").trim();
-  $("fEmail").value=prefill.includes("@")?prefill.toLowerCase():"";
-  setAuthScreen("forgot");
-};
-$("backToLoginBtn").onclick=()=>setAuthScreen("auth");
-
-$("forgotPageForm").onsubmit=async e=>{
-  e.preventDefault();
-  const em=($("fEmail").value||"").trim().toLowerCase();
-  if(!em||!em.includes("@"))return toast("أدخل بريداً إلكترونياً صحيحاً","err");
-  const btn=$("sendResetLinkBtn");
-  setBtnLoading(btn,true,t("loadingTxt"));
+$("forgotPassBtn").onclick=async()=>{
+  const raw=($("lid").value||"").trim();
+  if(!raw.includes("@"))return toast("أدخل البريد الإلكتروني في حقل الدخول أولاً","err");
   try{
-    resetTargetEmail=em;
-    const baseUrl=window.location.href.split("#")[0].split("?")[0];
-    const token=btoa(`${em}|${Date.now()}`);
-    const resetUrl=`${baseUrl}#reset-pass?email=${encodeURIComponent(em)}&t=${encodeURIComponent(token)}`;
-    const activityName=((shop&&(shop.shopName||shop.activityType))||($("rShop")&&$("rShop").value)||"دفتر الديون").trim()||"دفتر الديون";
-    const resp=await fetch(SEND_RESET_API,{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({email:em,activityName,resetUrl})
-    });
-    const data=await resp.json().catch(()=>({}));
-    if(!resp.ok||!data.ok){
-      return toast(data.error||"لا يوجد حساب بهذا البريد","err");
-    }
-    const actLabel=data.activityName||activityName;
-    toast(`تم إرسال رابط تغيير كلمة المرور إلى بريدك باسم (${actLabel})`);
-    setAuthScreen("auth");
-  }catch(x){
-    toast(errMsg(x),"err");
-  }finally{
-    setBtnLoading(btn,false);
-  }
+    await sendPasswordResetEmail(auth,raw.toLowerCase());
+    toast("تم إرسال رابط استعادة كلمة المرور إلى بريدك");
+  }catch(x){toast(errMsg(x),"err")}
 };
 
-$("resetPassForm").onsubmit=async e=>{
-  e.preventDefault();
-  const p1=($("newPassInp").value||"").trim();
-  const p2=($("confirmPassInp").value||"").trim();
-  if(p1.length<6)return toast("كلمة المرور يجب أن تكون 6 أحرف على الأقل","err");
-  if(p1!==p2)return toast("تأكيد كلمة المرور غير متطابق","err");
-  if(!resetTargetEmail||!resetToken)return toast("الرابط غير مكتمل، اطلب رابط تغيير جديد من نسيت كلمة المرور","err");
-  const btn=$("saveNewPassBtn");
-  setBtnLoading(btn,true,t("loadingTxt"));
-  try{
-    const resp=await fetch(RESET_PASSWORD_API,{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({email:resetTargetEmail,token:resetToken,newPassword:p1})
-    });
-    const data=await resp.json().catch(()=>({}));
-    if(!resp.ok||!data.ok){
-      return toast(data.error||"تعذر تحديث كلمة المرور","err");
+async function ensureUserAndShop(user,extra={}){
+  const uRef=doc(db,"users",user.uid);
+  const uSnap=await getDoc(uRef);
+  if(uSnap.exists()){
+    const ud=uSnap.data();
+    if(ud.role==="staff"&&ud.shopId){
+      return {userDoc:ud,shopId:ud.shopId,isStaff:true};
     }
-    toast("تم تحديث كلمة المرور بنجاح، يمكنك تسجيل الدخول بالرمز الجديد");
-    resetToken="";
-    window.history.replaceState({}, "", window.location.pathname + window.location.search);
-    setAuthScreen("auth");
-  }catch(x){
-    toast(errMsg(x),"err");
-  }finally{
-    setBtnLoading(btn,false);
-  }
-};
-
-$("rShop").oninput=applyEntityLabels;
-
-const otpInputs=Array.from(document.querySelectorAll("#otpSlots .otp-digit"));
-function clearOtpSlots(){
-  otpInputs.forEach(inp=>{inp.value=""});
-  $("otpStatusMsg").textContent="";
-  $("otpStatusMsg").className="mute";
-}
-function closeVerifyOtpBox(){
-  $("verifyOtpBox").classList.add("hidden");
-  clearOtpSlots();
-}
-function checkEnteredOtpAuto(){
-  const codeEntered=otpInputs.map(inp=>(inp.value||"").replace(/\D/g,"")).join("");
-  if(codeEntered.length<6)return;
-  if(regOtpCode&&codeEntered===String(regOtpCode)){
-    regOtpVerified=true;
-    $("otpStatusMsg").textContent="تم التحقق بنجاح";
-    $("otpStatusMsg").className="ok";
-    toast("تم قبول رمز التحقق");
-    setTimeout(()=>closeVerifyOtpBox(),350);
-  }else{
-    regOtpVerified=false;
-    $("otpStatusMsg").textContent=t("otpWrong");
-    $("otpStatusMsg").className="debt";
-    toast(t("otpWrong"),"err");
-  }
-}
-otpInputs.forEach((inp,idx)=>{
-  inp.oninput=()=>{
-    const digits=(inp.value||"").replace(/\D/g,"");
-    if(digits.length>1){
-      digits.slice(0,6).split("").forEach((ch,offset)=>{
-        if(otpInputs[idx+offset])otpInputs[idx+offset].value=ch;
+    const sid=ud.shopId||user.uid;
+    const sRef=doc(db,"shops",sid);
+    const sSnap=await getDoc(sRef);
+    if(!sSnap.exists()){
+      const trialEnd=new Date(Date.now()+7*864e5).toISOString();
+      await setDoc(sRef,{
+        ownerUid:user.uid,
+        shopName:extra.shopName||user.displayName||"نشاطي التجاري",
+        ownerName:extra.ownerName||user.displayName||"",
+        phone:extra.phone||user.phoneNumber||"",
+        email:user.email||"",
+        subscriptionStatus:"active",
+        subscriptionExpiresAt:trialEnd,
+        createdAt:serverTimestamp()
       });
-      const nextIdx=Math.min(idx+digits.length,otpInputs.length-1);
-      otpInputs[nextIdx].focus();
-      checkEnteredOtpAuto();
-      return;
     }
-    inp.value=digits;
-    if(digits&&idx<otpInputs.length-1)otpInputs[idx+1].focus();
-    checkEnteredOtpAuto();
-  };
-  inp.onkeydown=e=>{
-    if(e.key==="Backspace"&&!inp.value&&idx>0){
-      otpInputs[idx-1].value="";
-      otpInputs[idx-1].focus();
-      checkEnteredOtpAuto();
-    }
-  };
-});
-$("cancelOtpScreenBtn").onclick=closeVerifyOtpBox;
-
-$("rMail").oninput=()=>{
-  regOtpCode=null;
-  regOtpVerified=false;
-  closeVerifyOtpBox();
-};
-
-$("regOtpMailBtn").onclick=async()=>{
-  const phone=normPhone($("rPhone").value);
-  const mail=$("rMail").value.trim().toLowerCase();
-  if(phone.length<12||!mail.includes("@"))return toast("أدخل رقم الهاتف والبريد الإلكتروني معاً أولاً","err");
-  const btn=$("regOtpMailBtn");
-  setBtnLoading(btn,true,t("loadingTxt"));
-  regOtpCode=String(Math.floor(100000+Math.random()*900000));
-  regOtpVerified=false;
-  clearOtpSlots();
-  const res=await sendRealEmailOtp(mail,regOtpCode,"registration");
-  setBtnLoading(btn,false);
-  if(res.ok){
-    $("verifyOtpBox").classList.remove("hidden");
-    otpInputs[0].focus();
-    toast(t("otpSentMail"));
-  }else{
-    regOtpCode=null;
-    toast(res.error,"err");
+    if(!ud.shopId)await setDoc(uRef,{shopId:sid,role:ud.role||"owner"},{merge:true});
+    return {userDoc:{...ud,shopId:sid,role:ud.role||"owner"},shopId:sid,isStaff:false};
   }
-};
+
+  const sid=user.uid;
+  const trialEnd=new Date(Date.now()+7*864e5).toISOString();
+  const newShop={
+    ownerUid:user.uid,
+    shopName:extra.shopName||user.displayName||"نشاطي التجاري",
+    ownerName:extra.ownerName||user.displayName||"",
+    phone:extra.phone||user.phoneNumber||"",
+    email:user.email||"",
+    subscriptionStatus:"active",
+    subscriptionExpiresAt:trialEnd,
+    createdAt:serverTimestamp()
+  };
+  await setDoc(doc(db,"shops",sid),newShop);
+  const newUser={
+    role:"owner",
+    shopId:sid,
+    name:extra.ownerName||user.displayName||"",
+    phone:extra.phone||user.phoneNumber||"",
+    email:user.email||"",
+    createdAt:serverTimestamp()
+  };
+  await setDoc(uRef,newUser);
+  return {userDoc:newUser,shopId:sid,isStaff:false};
+}
 
 $("regForm").onsubmit=async e=>{
   e.preventDefault();
-  const phone=normPhone($("rPhone").value),mail=$("rMail").value.trim().toLowerCase(),activityType=$("rShop").value.trim();
-  if(phone.length<12||!mail.includes("@"))return toast("يجب إدخال رقم الهاتف والبريد الإلكتروني معاً","err");
-  if(!regOtpVerified)return toast("يجب طلب رمز التحقق وتأكيده عبر البريد الإلكتروني أولاً","err");
-  const btn=$("regSubmitBtn")||e.target.querySelector("button[type=submit]")||e.target.querySelector("button.primary");
-  setBtnLoading(btn,true,t("loadingTxt"));busy=true;
-  try{
-    const cred=await createUserWithEmailAndPassword(auth,mail,$("rPass").value);
-    const uid=cred.user.uid,name=$("rOwner").value.trim();
-    const dfId="DF-"+Math.floor(1000+Math.random()*9000);
-    await setDoc(doc(db,"shops",uid),{shopId:uid,ownerUid:uid,serialId:dfId,shopName:activityType,activityType,ownerName:name,ownerWhatsapp:phone,phones:[phone],email:mail,authProvider:"email_phone",contactVerified:true,staff:[],subscriptionStatus:"trial",subscriptionExpiresAt:new Date(Date.now()+2592e6).toISOString(),termsAccepted:true,createdAt:serverTimestamp()});
-    await setDoc(doc(db,"users",uid),{uid,shopId:uid,role:"owner",name,phone,email:mail});
-    regOtpCode=null;regOtpVerified=false;
-    busy=false;await enter(cred.user);toast("تم إنشاء الحساب");
-  }catch(x){toast(errMsg(x),"err")}
-  finally{busy=false;setBtnLoading(btn,false)}
-};
-
-onAuthStateChanged(auth,async u=>{
-  if(u){if(busy)return;try{await enter(u)}catch(x){toast(errMsg(x),"err")}}
-  else{shopId=shop=userProfile=null;role="owner";customers=[];bioLocked=false;updateBioLockUI();$("app").classList.add("hidden");$("auth").classList.remove("hidden");if(!checkResetRoute()){setAuthScreen("auth");checkAdminRoute()}updateInstallUI()}
-});
-
-function matchStaffMember(list,user){
-  const uMail=(user.email||"").trim().toLowerCase();
-  const uPhoneRaw=normPhone(user.phoneNumber||"");
-  const pm=uMail.match(/^(\d{10,15})@phone\.daftar\.local$/);
-  const uPhone=uPhoneRaw||(pm?normPhone(pm[1]):"");
-  return list.find(m=>{
-    if(m.uid&&m.uid===user.uid)return true;
-    const mAuth=String(m.authEmail||"").trim().toLowerCase();
-    if(mAuth&&uMail&&mAuth===uMail)return true;
-    const mContact=String(m.contact||"").trim().toLowerCase();
-    if(mContact&&uMail&&mContact===uMail)return true;
-    const mPhone=normPhone(m.contact||"");
-    if(mPhone&&uPhone&&mPhone===uPhone)return true;
-    return false;
-  })||null;
-}
-
-async function enter(user){
-  shopId=user.uid;role="owner";userProfile=null;
-  const u=await getDoc(doc(db,"users",user.uid));
-  if(u.exists()){
-    userProfile=u.data();
-    shopId=userProfile.shopId||userProfile.shop_id||userProfile.ownerId||shopId;
-    role=normRole(userProfile.role||userProfile.staffRole||"owner");
-  }
-  let s=null;
-  if(u.exists()&&shopId){
-    s=await getDoc(doc(db,"shops",shopId));
-  }else{
-    s=await getDoc(doc(db,"shops",user.uid));
-    if(!s.exists()){
-      const allShops=await getDocs(collection(db,"shops"));
-      for(const sd of allShops.docs){
-        const d=sd.data();
-        if(d.ownerUid===user.uid){
-          shopId=sd.id;
-          role="owner";
-          userProfile={uid:user.uid,shopId,role:"owner",name:d.ownerName||"",phone:d.ownerWhatsapp||"",email:(user.email||"").toLowerCase()};
-          s=sd;
-          await setDoc(doc(db,"users",user.uid),userProfile,{merge:true}).catch(()=>{});
-          break;
-        }
-        const list=Array.isArray(d.staff)?d.staff:[];
-        const hit=matchStaffMember(list,user);
-        if(hit){
-          shopId=sd.id;
-          role=normRole(hit.role||"assistant");
-          userProfile={uid:user.uid,shopId,role,name:hit.name||"",contact:hit.contact||"",email:(user.email||"").toLowerCase()};
-          s=sd;
-          await setDoc(doc(db,"users",user.uid),userProfile,{merge:true}).catch(()=>{});
-          break;
-        }
-      }
-    }
-  }
-  if(!s||!s.exists())return toast("لم يتم العثور على بيانات النشاط","err");
-  shop=s.data();
-  if(shopId!==user.uid&&shop.ownerUid!==user.uid&&role==="owner"){
-    const stList=Array.isArray(shop.staff)?shop.staff:[];
-    const hit=matchStaffMember(stList,user);
-    role=normRole((hit&&hit.role)||"assistant");
-  }
-  document.body.classList.toggle("is-owner",role==="owner");
-  $("shopName").textContent=shop.shopName||shop.activityType||"";
-  applyEntityLabels();
-  badge();
-  syncWa();
-  syncBio();
-  updateNetBanner();
-  $("auth").classList.add("hidden");$("app").classList.remove("hidden");
-  await loadCustomers();show("home");
-  if(bioEnabled){bioLocked=true;updateBioLockUI()}
-}
-function badge(){
-  const days=getSubDays();
-  const expired=days<=0;
-  $("subBadge").textContent=expired?t("subExpired"):(shop.subscriptionStatus==="active"?t("subActive"):t("subTrial"))+" - "+t("daysLeft",{n:days});
-  $("subBadge").classList.toggle("expired",expired);
-  if($("expiredBanner")){
-    $("expiredBanner").classList.toggle("hidden",!expired);
-    if($("expiredBannerDesc"))$("expiredBannerDesc").textContent=role==="owner"?t("subExpiredOwnerDesc"):t("subExpiredStaffDesc");
-  }
-  if($("homeNewCustBtn"))$("homeNewCustBtn").classList.toggle("locked-op",expired);
-  if($("detDebtBtn"))$("detDebtBtn").classList.toggle("locked-op",expired);
-  if($("detPayBtn"))$("detPayBtn").classList.toggle("locked-op",expired);
-  if($("staffIdentityLine")){
-    const mName=(userProfile&&userProfile.name)||(auth.currentUser&&auth.currentUser.displayName)||(userProfile&&userProfile.contact)||"";
-    $("staffIdentityLine").textContent=role!=="owner"?(roleLabel(role)+(mName?" "+mName:"")):"";
-  }
-}
-function syncWa(){if($("waT")){$("waT").textContent=autoWa?t("onTxt"):t("offTxt");$("waT").className="btn sm"+(autoWa?" primary":"")}}
-$("waT").onclick=()=>{autoWa=!autoWa;localStorage.setItem("df_auto_wa",String(autoWa));syncWa()};
-
-function renderPhoneInputs(){
-  $("pPhonesWrap").innerHTML=profilePhones.map((ph,i)=>`
-    <label>${esc(t("phoneN",{n:i+1}))}<input class="p-phone-input" type="tel" value="${esc(ph)}" ${i===0?"required":""} placeholder="07XXXXXXXXX"></label>
-  `).join("");
-}
-function renderStaffList(){
-  const staff=Array.isArray(shop.staff)?shop.staff:[];
-  $("staffList").innerHTML=staff.length?staff.map((m,idx)=>`
-    <div class="staff-item">
-      <div><b>${esc(roleLabel(m.role))} ${esc(m.name||"")}</b><br><small class="mute">${esc(m.contact)}</small></div>
-      <button type="button" class="btn sm danger" data-rm-staff="${idx}">${esc(t("removeBtn"))}</button>
-    </div>
-  `).join(""):'<p class="empty">-</p>';
-}
-function renderProfile(){
-  if(!shop||role!=="owner")return;
-  applyEntityLabels();
-  $("pShop").value=shop.shopName||shop.activityType||"";
-  $("pOwner").value=shop.ownerName||"";
-  const existingPhones=Array.isArray(shop.phones)&&shop.phones.length?shop.phones.slice(0,3):[shop.ownerWhatsapp||""];
-  profilePhones=existingPhones.length?existingPhones:[""];
-  renderPhoneInputs();
-  renderStaffList();
-}
-$("addPhoneFieldBtn").onclick=()=>{
-  if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
-  if(profilePhones.length>=3)return toast(t("maxPhonesMsg"),"err");
-  const curVals=Array.from(document.querySelectorAll(".p-phone-input")).map(i=>i.value.trim());
-  profilePhones=[...curVals,""].slice(0,3);
-  renderPhoneInputs();
-};
-$("profileForm").onsubmit=async e=>{
-  e.preventDefault();
-  if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
-  const sName=$("pShop").value.trim();
-  const oName=$("pOwner").value.trim();
-  const rawPhones=Array.from(document.querySelectorAll(".p-phone-input")).map(i=>normPhone(i.value)).filter(Boolean).slice(0,3);
-  if(!rawPhones.length)return toast(t("phoneLbl"),"err");
-  const btn=$("saveProfileBtnText");
+  const shopName=$("rshop").value.trim();
+  const ownerName=$("rowner").value.trim();
+  const phone=$("rphone").value.trim();
+  const email=$("remail").value.trim().toLowerCase();
+  const pass=$("rpass").value;
+  const btn=$("regSubmitBtn");
   setBtnLoading(btn,true,t("loadingTxt"));
   try{
-    await setDoc(doc(db,"shops",shopId),{shopName:sName,activityType:sName,ownerName:oName,phones:rawPhones,ownerWhatsapp:rawPhones[0]},{merge:true});
-    shop={...shop,shopName:sName,activityType:sName,ownerName:oName,phones:rawPhones,ownerWhatsapp:rawPhones[0]};
-    $("shopName").textContent=shop.shopName;
-    applyEntityLabels();
-    toast(t("profileSaved"));
+    const cred=await createUserWithEmailAndPassword(auth,email,pass);
+    await ensureUserAndShop(cred.user,{shopName,ownerName,phone,email});
+    toast("تم إنشاء الحساب بنجاح");
+  }catch(x){toast(errMsg(x),"err")}
+  finally{setBtnLoading(btn,false)}
+};
+
+async function socialSignIn(provider){
+  try{
+    await signInWithPopup(auth,provider);
+  }catch(x){
+    if(x?.code==="auth/popup-blocked"||x?.code==="auth/operation-not-supported-in-this-environment"){
+      await signInWithRedirect(auth,provider);
+    }else{
+      toast(errMsg(x),"err");
+    }
+  }
+}
+
+$("googleBtn").onclick=()=>socialSignIn(new GoogleAuthProvider());
+$("fbBtn").onclick=()=>socialSignIn(new FacebookAuthProvider());
+getRedirectResult(auth).catch(x=>{if(x)toast(errMsg(x),"err")});
+
+$("openPhoneLoginBtn").onclick=()=>$("phoneModal").classList.remove("hidden");
+$("closePhoneModal").onclick=()=>$("phoneModal").classList.add("hidden");
+
+$("sendSmsBtn").onclick=async()=>{
+  const phone=normPhone($("smsPhoneInp").value);
+  if(!phone.startsWith("+")||phone.length<9)return toast("أدخل رقم الهاتف مع رمز الدولة مثل +9647XXXXXXXXX","err");
+  const btn=$("sendSmsBtn");
+  setBtnLoading(btn,true,t("loadingTxt"));
+  try{
+    if(!window.recaptchaVerifier){
+      window.recaptchaVerifier=new RecaptchaVerifier(auth,"recaptcha-container",{size:"normal"});
+    }
+    smsConfirm=await signInWithPhoneNumber(auth,phone,window.recaptchaVerifier);
+    $("otpStep").classList.remove("hidden");
+    toast("تم إرسال رمز التحقق");
+  }catch(x){toast(errMsg(x),"err")}
+  finally{setBtnLoading(btn,false)}
+};
+
+$("verifySmsBtn").onclick=async()=>{
+  const code=($("smsCodeInp").value||"").trim();
+  if(!code||!smsConfirm)return toast("أدخل رمز التحقق","err");
+  const btn=$("verifySmsBtn");
+  setBtnLoading(btn,true,t("loadingTxt"));
+  try{
+    await smsConfirm.confirm(code);
+    $("phoneModal").classList.add("hidden");
+  }catch(x){toast(errMsg(x),"err")}
+  finally{setBtnLoading(btn,false)}
+};
+
+function isSubActive(s){
+  if(!s)return false;
+  if(s.subscriptionStatus!=="active")return false;
+  if(!s.subscriptionExpiresAt)return true;
+  const exp=s.subscriptionExpiresAt.toDate?s.subscriptionExpiresAt.toDate():new Date(s.subscriptionExpiresAt);
+  return exp.getTime()>Date.now();
+}
+
+function renderShopHeader(){
+  if(!shopDoc)return;
+  $("shopTitle").textContent=shopDoc.shopName||"دفتر الديون";
+  const exp=shopDoc.subscriptionExpiresAt?(shopDoc.subscriptionExpiresAt.toDate?shopDoc.subscriptionExpiresAt.toDate():new Date(shopDoc.subscriptionExpiresAt)):null;
+  const expStr=exp&&!isNaN(exp)?exp.toLocaleDateString("en-GB"):"-";
+  $("shopMeta").textContent=`${isStaff?t("staffRole"):t("ownerRole")} • ${expStr}`;
+
+  const active=isSubActive(shopDoc);
+  const b=$("subBadge");
+  b.textContent=active?t("activeSub"):t("inactiveSub");
+  b.className="badge "+(active?"":"err");
+  $("subAlert").classList.toggle("hidden",active);
+  $("subAlertText").textContent=t("subExpiredMsg");
+
+  $("shopDetails").innerHTML=`
+    <div><b>${esc(shopDoc.shopName||"-")}</b></div>
+    <div>المالك: ${esc(shopDoc.ownerName||"-")}</div>
+    <div>الهاتف: ${esc(shopDoc.phone||"-")}</div>
+    <div>حالة الاشتراك: ${active?t("activeSub"):t("inactiveSub")} (${esc(expStr)})</div>
+  `;
+
+  $("staffCard").classList.toggle("hidden",isStaff);
+  $("staffStatus").textContent=shopDoc.staffEmail
+    ?`الموظف الحالي: ${shopDoc.staffName||""} (${shopDoc.staffEmail})`
+    :"لا يوجد حساب موظف مضاف حالياً.";
+}
+
+function renderCustomers(){
+  const q=($("searchInp").value||"").trim().toLowerCase();
+  const list=customers.filter(c=>!q||(c.name||"").toLowerCase().includes(q)||(c.phone||"").toLowerCase().includes(q));
+  const totalDebt=customers.reduce((s,c)=>s+Math.max(0,Number(c.balance||0)),0);
+  $("stDebt").textContent=fmt(totalDebt);
+  $("stCount").textContent=fmt(customers.length);
+
+  $("txCust").innerHTML=customers.map(c=>`<option value="${esc(c.id)}">${esc(c.name)} (${fmt(c.balance||0)})</option>`).join("");
+
+  if(!list.length){
+    $("custList").innerHTML=`<p class="mute" style="text-align:center">${t("noCust")}</p>`;
+    return;
+  }
+  $("custList").innerHTML=list.map(c=>{
+    const bal=Number(c.balance||0);
+    return `
+    <div class="cust" data-cid="${esc(c.id)}">
+      <div>
+        <b>${esc(c.name)}</b>
+        <small class="mute">${esc(c.phone||"")}</small>
+      </div>
+      <span class="amt ${bal<=0?"zero":""}">${fmt(bal)}</span>
+    </div>`;
+  }).join("");
+}
+
+$("searchInp").oninput=renderCustomers;
+
+document.querySelectorAll(".nav button").forEach(btn=>{
+  btn.onclick=()=>{
+    const target=btn.dataset.nav;
+    document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b===btn));
+    ["tabCustomers","tabAddTx","tabSettings"].forEach(id=>$(id).classList.toggle("hidden",id!==target));
+  };
+});
+
+$("openAddCustBtn").onclick=()=>{
+  if(!isSubActive(shopDoc))return toast(t("subExpiredMsg"),"err");
+  $("addCustForm").reset();
+  $("cBal").value="0";
+  $("addCustModal").classList.remove("hidden");
+};
+$("closeAddCust").onclick=()=>$("addCustModal").classList.add("hidden");
+
+$("addCustForm").onsubmit=async e=>{
+  e.preventDefault();
+  if(!isSubActive(shopDoc))return toast(t("subExpiredMsg"),"err");
+  const name=$("cName").value.trim();
+  const phone=$("cPhone").value.trim();
+  const bal=Number($("cBal").value||0);
+  const btn=$("addCustSubmitBtn");
+  setBtnLoading(btn,true,t("loadingTxt"));
+  try{
+    await addDoc(collection(db,"shops",shopId,"customers"),{
+      name,phone,balance:bal,createdAt:serverTimestamp()
+    });
+    $("addCustModal").classList.add("hidden");
+    toast("تمت إضافة الزبون");
+  }catch(x){toast(errMsg(x),"err")}
+  finally{setBtnLoading(btn,false)}
+};
+
+$("custList").onclick=e=>{
+  const card=e.target.closest("[data-cid]");
+  if(!card)return;
+  const c=customers.find(x=>x.id===card.dataset.cid);
+  if(c)openCustomerModal(c);
+};
+
+function openCustomerModal(c){
+  selectedCust=c;
+  $("mCustName").textContent=c.name;
+  $("mCustPhone").textContent=c.phone||"";
+  const bal=Number(c.balance||0);
+  $("mCustBal").textContent=fmt(bal);
+  $("mCustBal").className="amt "+(bal<=0?"zero":"");
+  $("mDelCustBtn").classList.toggle("hidden",isStaff);
+  $("custModal").classList.remove("hidden");
+
+  if(unsubTx)unsubTx();
+  const qTx=query(collection(db,"shops",shopId,"customers",c.id,"transactions"),orderBy("createdAt","desc"));
+  unsubTx=onSnapshot(qTx,snap=>{
+    const rows=snap.docs.map(d=>({id:d.id,...d.data()}));
+    if(!rows.length){
+      $("mTxList").innerHTML=`<p class="mute">${t("noTx")}</p>`;
+      return;
+    }
+    $("mTxList").innerHTML=rows.map(r=>{
+      const isDebt=r.type==="debt";
+      const dt=r.createdAt?.toDate?r.createdAt.toDate().toLocaleDateString("en-GB"):"";
+      return `
+      <div class="tx">
+        <div>
+          <b>${isDebt?t("debtWord"):t("payWord")}</b>
+          ${r.note?`<div><small class="mute">${esc(r.note)}</small></div>`:""}
+          ${dt?`<small class="mute">${esc(dt)}</small>`:""}
+        </div>
+        <span class="${isDebt?"plus":"minus"}">${isDebt?"+":"-"}${fmt(r.amount)}</span>
+      </div>`;
+    }).join("");
+  });
+}
+
+$("closeCustModal").onclick=()=>{
+  $("custModal").classList.add("hidden");
+  if(unsubTx){unsubTx();unsubTx=null;}
+};
+
+function quickTxJump(type){
+  if(!selectedCust)return;
+  $("custModal").classList.add("hidden");
+  document.querySelector('[data-nav="tabAddTx"]').click();
+  $("txCust").value=selectedCust.id;
+  $("txType").value=type;
+  $("txAmt").focus();
+}
+$("mAddDebtBtn").onclick=()=>quickTxJump("debt");
+$("mAddPayBtn").onclick=()=>quickTxJump("payment");
+
+$("mWaBtn").onclick=()=>{
+  if(!selectedCust)return;
+  const phone=normPhone(selectedCust.phone).replace(/^\+/,"");
+  const msg=`كشف حساب (${shopDoc?.shopName||"دفتر الديون"})\nالزبون: ${selectedCust.name}\nالرصيد المتبقي: ${fmt(selectedCust.balance||0)}`;
+  const url=phone
+    ?`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`
+    :`https://wa.me/?text=${encodeURIComponent(msg)}`;
+  window.open(url,"_blank","noopener");
+};
+
+$("mDelCustBtn").onclick=async()=>{
+  if(!selectedCust||isStaff)return;
+  if(!confirm("حذف الزبون نهائياً؟"))return;
+  try{
+    await deleteDoc(doc(db,"shops",shopId,"customers",selectedCust.id));
+    $("custModal").classList.add("hidden");
+    toast("تم حذف الزبون");
+  }catch(x){toast(errMsg(x),"err")}
+};
+
+$("txForm").onsubmit=async e=>{
+  e.preventDefault();
+  if(!isSubActive(shopDoc))return toast(t("subExpiredMsg"),"err");
+  const cid=$("txCust").value;
+  const type=$("txType").value;
+  const amount=Number($("txAmt").value||0);
+  const note=$("txNote").value.trim();
+  if(!cid||amount<=0)return toast("أدخل مبلغاً صحيحاً","err");
+  const btn=$("txSubmitBtn");
+  setBtnLoading(btn,true,t("loadingTxt"));
+  try{
+    const delta=type==="debt"?amount:-amount;
+    const b=writeBatch(db);
+    const txRef=doc(collection(db,"shops",shopId,"customers",cid,"transactions"));
+    b.set(txRef,{type,amount,note,createdBy:curUser.uid,createdAt:serverTimestamp()});
+    b.update(doc(db,"shops",shopId,"customers",cid),{balance:increment(delta)});
+    await b.commit();
+    $("txAmt").value="";
+    $("txNote").value="";
+    toast("تم حفظ الحركة");
   }catch(x){toast(errMsg(x),"err")}
   finally{setBtnLoading(btn,false)}
 };
 
 $("staffForm").onsubmit=async e=>{
   e.preventDefault();
-  if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
-  const staff=Array.isArray(shop.staff)?shop.staff:[];
-  if(staff.length>=4)return toast(t("maxStaffMsg"),"err");
-  const staffName=($("sName").value||"").trim();
-  const contact=($("sContact").value||"").trim();
-  const staffPass=($("sPass").value||"").trim();
-  const sRole=normRole($("sRole").value);
-  if(!staffName)return toast(t("staffNameLbl"),"err");
-  if(!contact)return toast(t("staffContactLbl"),"err");
-  if(staffPass.length<6)return toast(t("staffPassLbl"),"err");
-  const btn=$("addStaffSubmitBtn")||e.target.querySelector("button[type=submit]");
+  if(isStaff)return;
+  const sName=$("stName").value.trim();
+  const sEmail=$("stEmail").value.trim().toLowerCase();
+  const sPass=$("stPass").value;
+  const btn=$("staffSubmitBtn");
   setBtnLoading(btn,true,t("loadingTxt"));
+  let secApp=null;
   try{
-    let nextStaff=null;
-    if(auth.currentUser&&INVITE_STAFF_API){
-      try{
-        const token=await auth.currentUser.getIdToken();
-        const resp=await fetch(INVITE_STAFF_API,{
-          method:"POST",
-          headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
-          body:JSON.stringify({action:"add",staffName,contact,staffRole:sRole,password:staffPass})
-        });
-        const data=await resp.json().catch(()=>({}));
-        if(resp.ok&&data.ok&&Array.isArray(data.staff))nextStaff=data.staff;
-      }catch(_){}
-    }
-    if(!nextStaff){
-      const computedEmail=authEmail(contact);
-      const newMember={name:staffName,contact,authEmail:computedEmail,role:sRole,addedAt:new Date().toISOString()};
-      nextStaff=[...staff,newMember];
-      await setDoc(doc(db,"shops",shopId),{staff:nextStaff},{merge:true});
-    }
-    shop={...shop,staff:nextStaff};
-    $("sName").value="";
-    $("sContact").value="";
-    $("sPass").value="";
-    renderStaffList();
-    toast(t("staffAdded"));
-  }catch(x){
-    toast(errMsg(x),"err");
-  }finally{
+    secApp=initializeApp(firebaseConfig,"staffCreator_"+Date.now());
+    const secAuth=getAuth(secApp);
+    const cred=await createUserWithEmailAndPassword(secAuth,sEmail,sPass);
+    await setDoc(doc(db,"users",cred.user.uid),{
+      role:"staff",shopId,name:sName,email:sEmail,createdAt:serverTimestamp()
+    });
+    await updateDoc(doc(db,"shops",shopId),{
+      staffUid:cred.user.uid,staffName:sName,staffEmail:sEmail
+    });
+    await signOut(secAuth);
+    $("staffForm").reset();
+    toast("تم إنشاء حساب الموظف بنجاح");
+  }catch(x){toast(errMsg(x),"err")}
+  finally{
+    if(secApp)await deleteApp(secApp).catch(()=>{});
     setBtnLoading(btn,false);
   }
 };
 
-function removeStaffSheet(idx){
-  if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
-  const staff=Array.isArray(shop.staff)?shop.staff:[];
-  const member=staff[idx];
-  if(!member)return;
-  const mLabel=(member.name||member.contact)||"";
-  openSheet(`<h3 class="debt">${esc(t("rmStaffTitle"))}</h3><p>${esc(t("rmStaffWarn",{name:mLabel}))}</p><form id="rmStaffF"><label>${esc(t("pass"))}<div class="pw-box"><input id="rmStaffP" type="password" required><button type="button" class="eye-btn" data-eye="rmStaffP" aria-label="إظهار أو إخفاء الرمز"></button></div></label><button type="submit" class="btn danger" id="rmStaffConfirmBtn">${esc(t("removeBtn"))}</button><button type="button" class="btn ghost" data-close>${esc(t("cancelBtn"))}</button></form>`);
-  $("rmStaffF").onsubmit=async e=>{
-    e.preventDefault();
-    const btn=$("rmStaffConfirmBtn")||e.target.querySelector("button.danger");
-    setBtnLoading(btn,true,t("loadingTxt"));
-    try{
-      const em=(auth.currentUser&&auth.currentUser.email)||(shop&&shop.email)||"";
-      await reauthenticateWithCredential(auth.currentUser,EmailAuthProvider.credential(em,$("rmStaffP").value));
-      const updatedStaff=staff.filter((_,i)=>i!==idx);
-      await setDoc(doc(db,"shops",shopId),{staff:updatedStaff},{merge:true});
-      if(member.uid){
-        await deleteDoc(doc(db,"users",member.uid)).catch(()=>{});
-      }
-      if(auth.currentUser&&INVITE_STAFF_API){
-        try{
-          const token=await auth.currentUser.getIdToken();
-          await fetch(INVITE_STAFF_API,{
-            method:"POST",
-            headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
-            body:JSON.stringify({action:"remove",contact:member.contact,staffUid:member.uid||""})
-          });
-        }catch(_){}
-      }
-      shop={...shop,staff:updatedStaff};
-      closeSheet();
-      renderStaffList();
-      toast(t("staffRemoved"));
-    }catch(x){
-      toast(errMsg(x),"err");
-      setBtnLoading(btn,false);
-    }
-  };
+function openSubModal(){
+  $("subWa").value=shopDoc?.phone||"";
+  $("subModal").classList.remove("hidden");
 }
+$("openSubBtn").onclick=openSubModal;
+$("openSubBtn2").onclick=openSubModal;
+$("closeSubModal").onclick=()=>$("subModal").classList.add("hidden");
 
-$("staffList").onclick=e=>{
-  const btn=e.target.closest("[data-rm-staff]");
-  if(!btn)return;
-  removeStaffSheet(Number(btn.dataset.rmStaff));
-};
-
-function langSheet(){
-  openSheet(`<h3>${esc(t("chooseLang"))}</h3>
-    <button class="btn${lang==="ar"?" primary":""}" data-set-lang="ar">العربية</button>
-    <button class="btn${lang==="ku"?" primary":""}" data-set-lang="ku">کوردی</button>
-    <button class="btn${lang==="en"?" primary":""}" data-set-lang="en">English</button>
-    <button class="btn ghost" data-close>${esc(t("closeBtn"))}</button>`);
-}
-function themeSheet(){
-  openSheet(`<h3>${esc(t("chooseTheme"))}</h3>
-    <button class="btn${theme==="auto"?" primary":""}" data-set-theme="auto">${esc(t("themeAuto"))}</button>
-    <button class="btn${theme==="dark"?" primary":""}" data-set-theme="dark">${esc(t("themeDark"))}</button>
-    <button class="btn${theme==="light"?" primary":""}" data-set-theme="light">${esc(t("themeLight"))}</button>
-    <button class="btn ghost" data-close>${esc(t("closeBtn"))}</button>`);
-}
-function subSheet(){
-  if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
-  const curPlanId=shop.planId||"starter";
-  const plansHtml=PLANS.map(pl=>{
-    const lbl=lang==="en"?pl.labelEn:lang==="ku"?pl.labelKu:pl.labelAr;
-    return `<button type="button" class="btn${curPlanId===pl.id?" primary":""}" data-pick-plan="${esc(pl.id)}" data-plan-price="${pl.price}">${esc(lbl)}</button>`;
-  }).join("");
-  const payHtml=PAY.map(p=>`<div class="row"><span>${esc(p[0])}</span><b dir="ltr">${esc(p[1])}</b></div>`).join("");
-  openSheet(`<h3>${esc(t("subTitle"))}</h3>
-    <div class="row"><span>${esc(t("subFreeRow"))}</span><b>${esc(t("subFreeVal"))}</b></div>
-    <div style="margin:8px 0">${plansHtml}</div>
-    <h3 style="margin-top:14px">${esc(t("payMethodsTitle"))}</h3>
-    ${payHtml}
-    <button class="btn primary" id="renewReqBtn" data-act="renew">${esc(t("renewBtn"))}</button>
-    <button class="btn ghost" data-close>${esc(t("closeBtn"))}</button>`);
-
-  let selectedPlan=PLANS.find(p=>p.id===curPlanId)||PLANS[0];
-  $("sheetBody").querySelectorAll("[data-pick-plan]").forEach(b=>{
-    b.onclick=()=>{
-      $("sheetBody").querySelectorAll("[data-pick-plan]").forEach(x=>x.classList.remove("primary"));
-      b.classList.add("primary");
-      selectedPlan=PLANS.find(p=>p.id===b.dataset.pickPlan)||PLANS[0];
-      shop={...shop,planId:selectedPlan.id,planPrice:selectedPlan.price};
-    };
-  });
-  window.__getSelectedPlan=()=>selectedPlan;
-}
-
-function delShopWarningSheet(){
-  if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
-  const sName=(shop&&shop.shopName)||"";
-  const noun=entityNoun();
-  const warnTitle=lang==="en"?`Final Warning: Permanent ${noun} Deletion`:lang==="ku"?`ئاگاداری یەکجاری: سڕینەوەی تەواوی ${noun}`:`تحذير نهائي: حذف ${noun} بالكامل`;
-  const warnBody=lang==="en"
-    ?`You are about to permanently delete (${sName}) along with all customers, transactions, and account data. This action cannot be undone.`
-    :lang==="ku"
-    ?`خەریکە (${sName}) لەگەڵ هەموو کڕیاران و جووڵەکان و داتاکانی هەژمار بە یەکجاری بسڕیتەوە. دوای سڕینەوە ناگەڕێتەوە.`
-    :`أنت على وشك حذف (${sName}) وكل الزبائن والحركات وبيانات الحساب المرتبطة به نهائياً. لا يمكن استرجاع البيانات بعد الحذف.`;
-  openSheet(`<h3 class="debt">${esc(warnTitle)}</h3>
-    <div class="warn-box">${esc(warnBody)}</div>
-    <button class="btn danger" data-act="delShopOtpStep">${esc(t("continueBtn"))}</button>
-    <button class="btn ghost" data-close>${esc(t("cancelBtn"))}</button>`);
-}
-
-function delShopOtpSheet(){
-  if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
-  if(!pendingOtp)pendingOtp=String(Math.floor(100000+Math.random()*900000));
-  const mailAddr=(shop&&shop.email)||(auth.currentUser&&auth.currentUser.email)||"";
-  openSheet(`<h3>${esc(t("otpTitle"))}</h3>
-    <p class="mute" style="font-size:.86rem">${esc(t("otpHint"))}</p>
-    ${mailAddr?`<button type="button" class="btn" id="sendOtpMailBtn">${esc(t("sendOtpMail"))} (${esc(mailAddr)})</button>`:""}
-    <form id="delShopForm" style="margin-top:10px">
-      <label>${esc(t("otpCodeLbl"))}<input id="otpInput" type="text" inputmode="numeric" maxlength="6" required placeholder="${esc(t("otpCodePh"))}"></label>
-      <button type="submit" class="btn danger" id="delShopConfirmBtn">${esc(t("confirmBtn"))}</button>
-      <button type="button" class="btn ghost" data-close>${esc(t("cancelBtn"))}</button>
-    </form>`);
-
-  if($("sendOtpMailBtn")){
-    $("sendOtpMailBtn").onclick=async()=>{
-      const b=$("sendOtpMailBtn");
-      setBtnLoading(b,true,t("loadingTxt"));
-      const res=await sendRealEmailOtp(mailAddr,pendingOtp,"delete_shop");
-      setBtnLoading(b,false);
-      if(res.ok){
-        toast(t("otpSentMail"));
-      }else{
-        toast(res.error,"err");
-      }
-    };
-  }
-  $("delShopForm").onsubmit=async e=>{
-    e.preventDefault();
-    if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
-    const entered=($("otpInput").value||"").trim();
-    if(!pendingOtp||entered!==pendingOtp)return toast(t("otpWrong"),"err");
-    const btn=$("delShopConfirmBtn")||e.target.querySelector("button[type=submit]");
-    setBtnLoading(btn,true,t("loadingTxt"));
-    try{
-      const token=await auth.currentUser.getIdToken();
-      const resp=await fetch(DELETE_SHOP_API,{
-        method:"POST",
-        headers:{
-          "Content-Type":"application/json",
-          "Authorization":"Bearer "+token
-        }
-      });
-      const data=await resp.json().catch(()=>({}));
-      if(!resp.ok||!data.ok)throw new Error(data.error||"تعذر حذف البيانات وحساب الدخول");
-      pendingOtp=null;
-      closeSheet();
-      toast(t("delShopDone"));
-      await signOut(auth);
-    }catch(x){
-      toast(errMsg(x),"err");
-      setBtnLoading(btn,false);
-    }
-  };
-}
-
-async function loadCustomers(){
-  const s=await getDocs(collection(db,"shops",shopId,"customers"));
-  customers=s.docs.map(d=>({id:d.id,...d.data()}));renderList();
-}
-function renderList(){
-  let rem=0,iss=0,paid=0;
-  customers.forEach(c=>{const b=+c.balance||0;rem+=b;iss+=+(c.totalDebt??b)||0;paid+=+c.totalPaid||0});
-  $("hRem").textContent=fmt(rem);$("hDebt").textContent=fmt(iss);$("hPaid").textContent=fmt(paid);$("hCount").textContent=customers.length;
-  const q=$("q").value.trim().toLowerCase();
-  const l=customers.filter(c=>(c.name||"").toLowerCase().includes(q)||(c.phone||"").includes(q)).sort((a,b)=>(+b.balance||0)-(+a.balance||0));
-  $("list").innerHTML=l.length?l.map(c=>{const b=+c.balance||0,lim=+c.creditLimit||0;
-    return `<button class="cust" data-id="${esc(c.id)}"><span class="av">${esc((c.name||"؟").trim().charAt(0))}</span><span class="cinfo"><b>${esc(c.name)}</b><small>${esc(c.phone)}</small>${lim>0&&b>lim?`<em class="flag">${esc(t("limitExceeded"))}</em>`:""}</span><span class="bal ${b>0?"debt":"ok"}">${fmt(b)}<small>${esc(t("iqd"))}</small></span></button>`}).join(""):'<p class="empty">'+esc(t("emptyCust"))+'</p>';
-}
-$("q").oninput=renderList;
-$("list").onclick=e=>{const b=e.target.closest(".cust");if(b)openDetail(b.dataset.id)};
-
-$("addForm").onsubmit=async e=>{
+$("subForm").onsubmit=async e=>{
   e.preventDefault();
-  if(!requireActiveSub())return;
-  const name=$("aName").value.trim(),phone=$("aPhone").value.trim(),d0=Number($("aDebt").value||0),lim=Number($("aLimit").value||0);
-  const actorName=(userProfile&&userProfile.name)||(userProfile&&userProfile.contact)||(shop&&shop.ownerName)||"";
-  const btn=$("saveCustSubmitBtn")||e.target.querySelector("button[type=submit]");
+  if(!curUser||!shopId)return;
+  const plan=$("subPlan").value;
+  const wa=$("subWa").value.trim();
+  const note=$("subNote").value.trim();
+  const amountMap={monthly_5000:5000,quarterly_13500:13500,yearly_50000:50000};
+  const btn=$("subSubmitBtn");
   setBtnLoading(btn,true,t("loadingTxt"));
   try{
-    const ref=doc(collection(db,"shops",shopId,"customers")),b=writeBatch(db);
-    b.set(ref,{name,phone,balance:d0,totalDebt:d0,totalPaid:0,creditLimit:lim,createdByUid:auth.currentUser.uid,createdByRole:role,createdAt:serverTimestamp()});
-    if(d0>0)b.set(doc(collection(db,"shops",shopId,"transactions")),{customerId:ref.id,customerName:name,type:"debt",amount:d0,note:"دين افتتاحي",byRole:role,byUid:auth.currentUser.uid,byName:actorName,createdAtIso:new Date().toISOString(),createdAt:serverTimestamp()});
-    await b.commit();e.target.reset();toast("تمت إضافة الزبون");
-    await loadCustomers();openDetail(ref.id);
+    await addDoc(collection(db,"subscription_requests"),{
+      shopId,
+      serialId:shopId,
+      shopName:shopDoc?.shopName||"",
+      ownerName:shopDoc?.ownerName||"",
+      ownerWhatsapp:wa,
+      planId:plan,
+      amountIqd:amountMap[plan]||5000,
+      note,
+      status:"pending",
+      requestedAt:serverTimestamp()
+    });
+    $("subModal").classList.add("hidden");
+    toast("تم إرسال طلب الاشتراك بنجاح");
   }catch(x){toast(errMsg(x),"err")}
   finally{setBtnLoading(btn,false)}
 };
 
-async function openDetail(id){
-  curId=id;const c=cust();if(!c)return show("list");
-  const b=+c.balance||0,lim=+c.creditLimit||0;
-  $("dName").textContent=c.name;$("dPhone").textContent=c.phone;
-  $("dStats").innerHTML=`<div><small>${esc(t("totalDebtLbl"))}</small><b>${fmt(c.totalDebt??b)}</b></div><div><small>${esc(t("paidLbl"))}</small><b class="ok">${fmt(c.totalPaid)}</b></div><div><small>${esc(t("totalRemLbl"))}</small><b class="${b>0?"debt":"ok"}">${fmt(b)}</b></div>`;
-  $("dLimit").textContent=lim>0?t("limitInfo",{n:fmt(lim)})+(b>lim?t("limitOver"):""):t("limitOpen");
-  show("detail");$("tx").innerHTML='<p class="empty">'+esc(t("loading"))+'</p>';
+$("logoutBtn").onclick=()=>signOut(auth);
+
+onAuthStateChanged(auth,async user=>{
+  if(unsubCust){unsubCust();unsubCust=null;}
+  if(unsubTx){unsubTx();unsubTx=null;}
+  curUser=user;
+  if(!user){
+    userDoc=null;shopDoc=null;shopId=null;isStaff=false;customers=[];
+    $("authView").classList.remove("hidden");
+    $("appView").classList.add("hidden");
+    $("bottomNav").classList.add("hidden");
+    return;
+  }
   try{
-    const s=await getDocs(query(collection(db,"shops",shopId,"transactions"),where("customerId","==",id)));
-    const days=(I18N[lang]||I18N.ar).days;
-    const tr=s.docs.map(d=>{const x=d.data();return {...x,d:txDate(x)}}).sort((a,b)=>b.d-a.d);
-    $("tx").innerHTML=tr.length?tr.map(x=>{
-      const byInfo=x.byRole&&x.byRole!=="owner"?`<small class="mute" style="display:block">${esc(t("byLabel"))}: ${esc(roleLabel(x.byRole))}${x.byName?" "+esc(x.byName):""}</small>`:"";
-      return `<div class="txi"><div><b class="${x.type==="debt"?"debt":"ok"}">${esc(x.type==="debt"?t("debtWord"):t("payWord"))} ${fmt(x.amount)} ${esc(t("iqd"))}</b><div>${esc(x.note||"-")}</div>${byInfo}</div><time>${days[x.d.getDay()]}<br>${x.d.getFullYear()}/${pad(x.d.getMonth()+1)}/${pad(x.d.getDate())}<br>${pad(x.d.getHours())}:${pad(x.d.getMinutes())}</time></div>`;
-    }).join(""):'<p class="empty">'+esc(t("emptyTx"))+'</p>';
-  }catch(x){$("tx").innerHTML='<p class="empty">'+esc(t("errTx"))+'</p>'}
-}
+    const info=await ensureUserAndShop(user);
+    userDoc=info.userDoc;shopId=info.shopId;isStaff=info.isStaff;
+    $("authView").classList.add("hidden");
+    $("appView").classList.remove("hidden");
+    $("bottomNav").classList.remove("hidden");
 
-function waMsg(c,tx){
-  const sn=shop.shopName,b=+c.balance||0;
-  const head=tx?`إشعار حركة مالية من (${sn}):\n- النوع: ${tx.type==="debt"?"دين جديد":"تسديد دفعة"}\n- المبلغ: ${fmt(tx.amount)} د.ع${tx.note?"\n- الملاحظة: "+tx.note:""}\n`:`تذكير ودي من (${sn}) بخصوص حسابك:\n`;
-  return encodeURIComponent(`مرحباً ${c.name}،\n${head}- إجمالي الديون: ${fmt(c.totalDebt??b)} د.ع\n- المسدد: ${fmt(c.totalPaid)} د.ع\n- المتبقي بذمتك: ${fmt(b)} د.ع${tx?"":"\nنرجو المراجعة أو التسديد بالوقت المناسب، وشكراً لتعاملكم."}`);
-}
-function sendWa(c,tx){
-  const p=normPhone(c.phone);if(p.length<12)return toast("رقم الزبون غير صالح","err");
-  window.open("https://wa.me/"+p+"?text="+waMsg(c,tx),"_blank");
-}
+    onSnapshot(doc(db,"shops",shopId),snap=>{
+      if(snap.exists()){
+        shopDoc={id:snap.id,...snap.data()};
+        renderShopHeader();
+      }
+    });
 
-function txSheet(type){
-  if(!requireActiveSub())return;
-  const c=cust();if(!c)return;
-  openSheet(`<h3>${esc(type==="debt"?t("addDebtBtn"):t("addPayBtn"))}</h3><p class="mute">${esc(c.name)}</p><form id="txF"><label>${esc(t("amountLbl"))}<input id="txA" type="number" min="250" inputmode="numeric" required></label><label>${esc(t("noteLbl"))}<input id="txN" placeholder="${esc(t("notePh"))}"></label><button type="submit" class="btn primary" id="txConfirmBtn">${esc(t("confirmBtn"))}</button><button type="button" class="btn ghost" data-close>${esc(t("cancelBtn"))}</button></form>`);
-  $("txF").onsubmit=async e=>{
-    e.preventDefault();
-    if(!requireActiveSub())return;
-    const amt=Number($("txA").value),note=$("txN").value.trim(),bal=+c.balance||0,lim=+c.creditLimit||0;
-    const actorName=(userProfile&&userProfile.name)||(userProfile&&userProfile.contact)||(shop&&shop.ownerName)||"";
-    if(!(amt>0))return;
-    if(type==="pay"&&amt>bal)return toast("مبلغ التسديد أكبر من المتبقي ("+fmt(bal)+")","err");
-    const btn=$("txConfirmBtn")||e.target.querySelector("button.primary");
-    setBtnLoading(btn,true,t("loadingTxt"));
-    try{
-      const b=writeBatch(db);
-      b.update(doc(db,"shops",shopId,"customers",c.id),{balance:increment(type==="debt"?amt:-amt),totalDebt:increment(type==="debt"?amt:0),totalPaid:increment(type==="pay"?amt:0)});
-      b.set(doc(collection(db,"shops",shopId,"transactions")),{customerId:c.id,customerName:c.name,type,amount:amt,note,byRole:role,byUid:auth.currentUser.uid,byName:actorName,createdAtIso:new Date().toISOString(),createdAt:serverTimestamp()});
-      await b.commit();
-      const upd={...c,balance:bal+(type==="debt"?amt:-amt),totalDebt:(+(c.totalDebt??bal)||0)+(type==="debt"?amt:0),totalPaid:(+c.totalPaid||0)+(type==="pay"?amt:0)};
-      closeSheet();await loadCustomers();await openDetail(c.id);
-      toast(type==="debt"&&lim>0&&upd.balance>lim?"تم التسجيل (الزبون تجاوز حده الائتماني)":"تم تسجيل الحركة",type==="debt"&&lim>0&&upd.balance>lim?"err":"ok");
-      if(autoWa)sendWa(upd,{type,amount:amt,note});
-    }catch(x){toast(errMsg(x),"err");setBtnLoading(btn,false)}
-  };
-}
-function delSheet(){
-  if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
-  const c=cust();if(!c)return;
-  openSheet(`<h3 class="debt">${esc(t("delTitle"))}</h3><p>${esc(t("delWarn",{name:c.name}))}</p><form id="dF"><label>${esc(t("pass"))}<input id="dP" type="password" required></label><button type="submit" class="btn danger" id="delCustConfirmBtn">${esc(t("delFinalBtn"))}</button><button type="button" class="btn ghost" data-close>${esc(t("backBtn"))}</button></form>`);
-  $("dF").onsubmit=async e=>{
-    e.preventDefault();
-    const btn=$("delCustConfirmBtn")||e.target.querySelector("button.danger");
-    setBtnLoading(btn,true,t("loadingTxt"));
-    try{
-      await reauthenticateWithCredential(auth.currentUser,EmailAuthProvider.credential(auth.currentUser.email,$("dP").value));
-      const s=await getDocs(query(collection(db,"shops",shopId,"transactions"),where("customerId","==",c.id)));
-      const b=writeBatch(db);s.docs.forEach(d=>b.delete(d.ref));b.delete(doc(db,"shops",shopId,"customers",c.id));
-      await b.commit();closeSheet();await loadCustomers();show("list");toast("تم حذف الزبون");
-    }catch(x){toast("كلمة المرور غير صحيحة أو تعذر الحذف","err");setBtnLoading(btn,false)}
-  };
-}
-
-document.addEventListener("click",async e=>{
-  const lg=e.target.closest("[data-lang]");if(lg){lang=lg.dataset.lang;localStorage.setItem("df_lang",lang);applyLang();return}
-  const sl=e.target.closest("[data-set-lang]");if(sl){lang=sl.dataset.setLang;localStorage.setItem("df_lang",lang);applyLang();closeSheet();return}
-  const st=e.target.closest("[data-set-theme]");if(st){theme=st.dataset.setTheme;localStorage.setItem("df_theme",theme);applyTheme();closeSheet();return}
-  const g=e.target.closest("[data-go]");if(g){show(g.dataset.go);return}
-  if(e.target.closest("[data-close]")||e.target.id==="sheet"){closeSheet();return}
-  const a=e.target.closest("[data-act]");if(!a)return;
-  const k=a.dataset.act;
-  if(k==="debt"||k==="pay")txSheet(k);
-  else if(k==="wa"){const c=cust();if(c)sendWa(c)}
-  else if(k==="del")delSheet();
-  else if(k==="delShop")delShopWarningSheet();
-  else if(k==="delShopOtpStep")delShopOtpSheet();
-  else if(k==="lang")langSheet();
-  else if(k==="theme")themeSheet();
-  else if(k==="sub")subSheet();
-  else if(k==="out")await signOut(auth);
-  else if(k==="fb")window.open("https://wa.me/"+ADMIN_WA+"?text="+encodeURIComponent(`السلام عليكم، ملاحظتي على دفتر الديون:\n- النشاط: ${shop.shopName}\n- الرقم المرجعي: ${shop.serialId||"-"}\n- ملاحظتي: `),"_blank");
-  else if(k==="renew"){
-    if(role!=="owner")return toast(t("ownerOnlyErr"),"err");
-    const chosenPlan=(window.__getSelectedPlan&&window.__getSelectedPlan())||PLANS[0];
-    const dfCode=shop.serialId||shopId;
-    const reqDocId=`${dfCode}_${Date.now()}`;
-    try{await setDoc(doc(db,"subscription_requests",reqDocId),{shopId,serialId:dfCode,shopName:shop.shopName,ownerName:shop.ownerName||"",ownerWhatsapp:shop.ownerWhatsapp||"",planId:chosenPlan.id,amountIqd:chosenPlan.price,status:"pending",requestedAtIso:new Date().toISOString(),requestedAt:serverTimestamp()})}catch(x){}
-    window.open("https://wa.me/"+ADMIN_WA+"?text="+encodeURIComponent(`السلام عليكم، أطلب تفعيل أو تجديد الاشتراك (${fmt(chosenPlan.price)} د.ع — ${chosenPlan.id}):\n- النشاط: ${shop.shopName}\n- الرقم المرجعي: ${dfCode}\n- الهاتف: +${shop.ownerWhatsapp||""}`),"_blank");
+    const qCust=query(collection(db,"shops",shopId,"customers"),orderBy("name"));
+    unsubCust=onSnapshot(qCust,snap=>{
+      customers=snap.docs.map(d=>({id:d.id,...d.data()}));
+      renderCustomers();
+    });
+  }catch(x){
+    toast(errMsg(x),"err");
   }
 });
 
-applyLang();
-updateNetBanner();
-if(!checkResetRoute()){setAuthScreen("auth");checkAdminRoute()}
-updateInstallUI();
-if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));
+applyLang(lang);
 </script>
 </body>
 </html>
