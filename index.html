@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=9">
   <script>
     (function(){
       var t = localStorage.getItem("df_theme");
@@ -42,12 +42,11 @@
   </div>
 
   <!-- شاشة تسجيل الدخول وإنشاء الحساب -->
-  <div id="splash" class="splash"><img src="./icon-192.png" alt="" width="84" height="84"></div>
-  <script>setTimeout(function(){var s=document.getElementById('splash');if(s){s.remove();document.getElementById('auth').classList.remove('hidden')}},8000)</script>
+  <div id="splash" class="splash"><div class="spin"></div></div>
+  <script>setTimeout(function(){if(window.__appReady)return;var s=document.getElementById('splash');if(s)s.innerHTML='<div class="splash-err">تعذر تحميل التطبيق<br><small>حدّث الصفحة، وإذا استمرت المشكلة امسح بيانات الموقع من إعدادات المتصفح</small><button type="button" class="btn primary" onclick="location.reload()">تحديث الصفحة</button></div>'},10000)</script>
 
   <main id="auth" class="wrap hidden">
     <div class="brand">
-      <img src="./icon-192.png" alt="" width="76" height="76">
       <b>دفتر الديون</b>
       <small>إدارة ذمم وديون المحل بكل سهولة وأمان</small>
     </div>
@@ -67,41 +66,42 @@
     <div class="card">
       <div class="seg">
         <button id="tab-login" type="button" class="on">تسجيل الدخول</button>
-        <button id="tab-reg" type="button">حساب جديد</button>
+        <button id="tab-reg" type="button">تسجيل نشاط جديد</button>
       </div>
 
-      <!-- نموذج الدخول -->
-      <form id="form-login">
+      <!-- نموذج الدخول (نظيف: هاتف/إيميل + كلمة مرور فقط) -->
+      <form id="form-login" onsubmit="return false">
         <label>رقم الهاتف أو البريد الإلكتروني
-          <input id="l-id" type="text" placeholder="0770xxxxxxx أو الإيميل" required>
+          <input id="l-id" type="text" placeholder="0770xxxxxxx أو الإيميل" autocomplete="username" required>
         </label>
         <label>كلمة المرور
-          <div class="pw-box"><input id="l-pw" type="password" placeholder="••••••" required><button type="button" class="eye-btn" data-eye="l-pw" aria-label="إظهار كلمة المرور"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+          <div class="pw-box"><input id="l-pw" type="password" placeholder="••••••" autocomplete="current-password" required><button type="button" class="eye-btn" data-eye="l-pw" aria-label="إظهار كلمة المرور"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         </label>
         <button type="submit" class="btn primary">دخول</button>
-        <button id="btn-forgot" type="button" class="btn ghost" style="border:0;min-height:40px;font-weight:600;color:var(--mute)">نسيت كلمة المرور؟</button>
+        <button id="btn-forgot" type="button" class="link-btn">نسيت كلمة المرور؟</button>
+        <p class="quiet">سجّلت سابقاً عبر Google أو Facebook أو الهاتف؟ <button id="btn-goto-social" type="button" class="link-btn">اضغط هنا</button></p>
       </form>
 
-      <!-- نموذج إنشاء حساب جديد -->
-      <form id="form-register" class="hidden">
+      <!-- نموذج تسجيل نشاط جديد + طرق التسجيل السريع -->
+      <form id="form-register" class="hidden" onsubmit="return false">
         <label>اسم المحل
           <input id="r-shop" type="text" placeholder="مثال: أسواق البركة" required>
         </label>
         <label>رقم الهاتف أو البريد الإلكتروني
-          <input id="r-id" type="text" placeholder="0770xxxxxxx أو الإيميل" required>
+          <input id="r-id" type="text" placeholder="0770xxxxxxx أو الإيميل" autocomplete="username" required>
         </label>
         <label>كلمة المرور
-          <div class="pw-box"><input id="r-pw" type="password" placeholder="6 أحرف أو أكثر" minlength="6" required><button type="button" class="eye-btn" data-eye="r-pw" aria-label="إظهار كلمة المرور"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+          <div class="pw-box"><input id="r-pw" type="password" placeholder="6 أحرف أو أكثر" minlength="6" autocomplete="new-password" required><button type="button" class="eye-btn" data-eye="r-pw" aria-label="إظهار كلمة المرور"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         </label>
-        <button type="submit" class="btn primary">إنشاء حساب المحل</button>
-      </form>
+        <button type="submit" class="btn primary">إنشاء حساب النشاط</button>
 
-      <div class="auth-divider">أو</div>
-      <div class="social-grid">
-        <button id="btn-google" type="button" class="btn ghost" aria-label="المتابعة عبر Google"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.5-4.1 7-10.2 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg></button>
-        <button id="btn-facebook" type="button" class="btn btn-fb" aria-label="المتابعة عبر Facebook"><svg viewBox="0 0 24 24"><path fill="#fff" d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z"/></svg></button>
-        <button id="btn-phone" type="button" class="btn ghost" aria-label="الدخول برقم الهاتف"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></button>
-      </div>
+        <div class="auth-divider">أو تابع بواحدة من الطرق التالية</div>
+        <div class="soc-row">
+          <button id="btn-google" type="button" class="soc-btn"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.5-4.1 7-10.2 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg><span>Google</span></button>
+          <button id="btn-facebook" type="button" class="soc-btn"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z"/></svg><span>Facebook</span></button>
+          <button id="btn-phone" type="button" class="soc-btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><span>الهاتف</span></button>
+        </div>
+      </form>
     </div>
   </main>
 
@@ -189,19 +189,19 @@
     <!-- شريط التنقل السفلي (4 أزرار) -->
     <nav class="tabbar">
       <button id="nav-home" type="button" class="on">
-        <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+        <svg width="24" height="24" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
         الرئيسية
       </button>
       <button id="nav-cust" type="button">
-        <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <svg width="24" height="24" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         الزبائن
       </button>
       <a href="./subscription.html">
-        <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.27 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg>
+        <svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.27 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg>
         الاشتراكات
       </a>
       <button id="nav-set" type="button">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.12H21a2 2 0 1 1 0 4h-.09c-.63.1-1.14.52-1.51 1.12z"/></svg>
+        <svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.12H21a2 2 0 1 1 0 4h-.09c-.63.1-1.14.52-1.51 1.12z"/></svg>
         الإعدادات
       </button>
     </nav>
@@ -288,12 +288,13 @@
     // واجهة فقط: إظهار كلمة المرور + فتح نافذة الهاتف + التنقل من الروابط (#cust / #set)
     document.querySelectorAll('[data-eye]').forEach(function(b){b.addEventListener('click',function(){var i=document.getElementById(b.dataset.eye);i.type=i.type==='password'?'text':'password'})});
     var ps=document.getElementById('sheet-phone');
+    document.getElementById('btn-goto-social').addEventListener('click',function(){document.getElementById('tab-reg').click()});
     document.getElementById('btn-phone').addEventListener('click',function(){ps.classList.remove('hidden')});
     document.getElementById('btn-ph-close').addEventListener('click',function(){ps.classList.add('hidden')});
     var od=[].slice.call(document.querySelectorAll('.otp-digit'));
     od.forEach(function(d,i){d.addEventListener('input',function(){d.value=d.value.replace(/\D/g,'');if(d.value&&od[i+1])od[i+1].focus()});d.addEventListener('keydown',function(e){if(e.key==='Backspace'&&!d.value&&od[i-1])od[i-1].focus()})});
     window.addEventListener('load',function(){var m={cust:'nav-cust',set:'nav-set'}[location.hash.slice(1)];if(m)setTimeout(function(){var b=document.getElementById(m);if(b)b.click()},500)});
   </script>
-  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/app.js?v=9"></script>
 </body>
 </html>

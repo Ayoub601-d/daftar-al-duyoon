@@ -1,6 +1,6 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { auth, db, $, esc, fmt, ADMIN_WA, PAY } from "./firebase-config.js";
+import { auth, db, $, esc, fmt, ADMIN_WA, PAY } from "./firebase-config.js?v=9";
 
 const CUSTOM_PLANS = [
   {

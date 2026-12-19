@@ -43,7 +43,7 @@ import {
   ADMIN_WA,
   PAY,
   PLANS
-} from "./firebase-config.js";
+} from "./firebase-config.js?v=9";
 
 /* ================= الحالة العامة ================= */
 let state = {
@@ -115,8 +115,10 @@ function applyTheme(theme) {
 
 function initTheme() {
   applyTheme(localStorage.getItem("df_theme") || "auto");
-  document.querySelectorAll("[data-theme-set]").forEach((b) => {
-    b.addEventListener("click", () => applyTheme(b.dataset.themeSet));
+  // تفويض الأحداث: يشتغل حتى لو تغيّر الـ HTML
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-theme-set]");
+    if (b) applyTheme(b.dataset.themeSet);
   });
 }
 
@@ -835,3 +837,5 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./service-worker.js").catch((e) => console.warn("SW:", e));
   });
 }
+
+window.__appReady = true;
