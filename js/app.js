@@ -47,7 +47,7 @@ import {
   PAY,
   PLANS
 } from "./firebase-config.js?v=10";
-
+import { initLang } from "./i18n.js?v=1";
 /* ================= الحالة العامة ================= */
 let state = {
   user: null,
@@ -1197,6 +1197,7 @@ onAuthStateChanged(auth, async (user) => {
 });
 
 initTheme();
+initLang();
 initNetworkBanner();
 initInstallPrompt();
 initBiometricEvents();
