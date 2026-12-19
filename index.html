@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=9">
+  <link rel="stylesheet" href="./styles.css?v=10">
   <script>
     (function(){
       var t = localStorage.getItem("df_theme");
@@ -133,6 +133,12 @@
           </div>
         </div>
 
+        <div class="card upsell" data-only="starter">
+          <b>افتح المزيد مع باقة بلاس</b>
+          <small style="display:block">مصاريف النشاط، كشف حساب للطباعة، وإضافة محاسب وعامل.</small>
+          <a href="./subscription.html" class="btn primary sm" style="text-decoration:none;margin-top:10px;display:inline-flex">عرض الباقات</a>
+        </div>
+
         <div class="card">
           <h3>آخر الحركات</h3>
           <div id="recent-tx"><div class="empty">لا توجد حركات مسجلة بعد</div></div>
@@ -144,7 +150,7 @@
         <div class="card">
           <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
             <input id="cust-search" type="search" placeholder="ابحث باسم الزبون أو الرقم..." style="margin:0">
-            <button id="btn-open-add-cust" type="button" class="btn primary sm">+ زبون</button>
+            <button id="btn-open-add-cust" type="button" data-perm="addcust" class="btn primary sm">+ زبون</button>
           </div>
           <div id="cust-list"><div class="empty">لا يوجد زبائن بعد</div></div>
         </div>
@@ -172,6 +178,12 @@
         </div>
 
         <div class="card">
+          <h3>باقتك</h3>
+          <div class="row"><span>الباقة الحالية</span><b id="plan-name">—</b></div>
+          <a href="./subscription.html" class="btn ghost" style="text-decoration:none">ترقية أو تجديد الاشتراك</a>
+        </div>
+
+        <div class="card">
           <h3>التطبيق والحساب</h3>
           <div class="row">
             <span>تثبيت التطبيق على الجهاز</span>
@@ -184,26 +196,64 @@
           <button id="btn-logout" type="button" class="btn danger" style="margin-top:16px">تسجيل الخروج</button>
         </div>
       </section>
+      <!-- التبويب: المصاريف (بلاس فما فوق) -->
+      <section id="sec-exp" class="hidden" data-min-tier="growth">
+        <div class="hero" style="margin-top:0">
+          <small>صافي هذا الشهر (التسديدات − المصاريف)</small>
+          <div class="big"><span id="ex-net">0</span><i>د.ع</i></div>
+          <div class="mini" style="grid-template-columns:1fr 1fr">
+            <div><small>تسديدات الزبائن</small><b id="ex-income">0</b></div>
+            <div><small>مصاريف الشهر</small><b id="ex-total">0</b></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>إضافة مصروف</h3>
+          <form id="form-expense">
+            <label>المبلغ (د.ع)<input id="ex-amount" type="number" inputmode="numeric" placeholder="مثال: 500000" required></label>
+            <label>النوع<select id="ex-cat"></select></label>
+            <label>ملاحظة (اختياري)<input id="ex-note" type="text" placeholder="مثال: إيجار المحل لشهر كانون الأول"></label>
+            <button type="submit" class="btn primary">حفظ المصروف</button>
+          </form>
+        </div>
+        <div class="card" data-min-tier="pro"><h3>المصاريف حسب النوع (هذا الشهر)</h3><div id="ex-cats"></div></div>
+        <div class="card"><h3>سجل المصاريف</h3><div id="ex-list"><div class="empty">لا توجد مصاريف مسجلة</div></div></div>
+      </section>
+
+      <!-- التبويب: الفريق (المالك فقط) -->
+      <section id="sec-team" class="hidden owner-only">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">فريق العمل</h3><span class="pill" style="margin:0">الموظفون <b id="team-quota">0 / 1</b></span></div>
+          <div class="info-box">الموظفون يسجلون الدخول برقمهم وكلمة المرور، ولا يستطيعون حذف أي زبون أو حذف النشاط أو الدخول لإعدادات الحساب.</div>
+          <div id="team-list"></div>
+        </div>
+        <div id="team-full" class="info-box hidden">وصلت للحد الأقصى لعدد الموظفين في باقتك. <a href="./subscription.html">ترقية الباقة</a></div>
+        <div id="team-form-wrap" class="card">
+          <h3>إضافة موظف</h3>
+          <form id="form-staff">
+            <label>الاسم<input id="st-name" type="text" required></label>
+            <label>رقم الهاتف أو الإيميل (للدخول)<input id="st-id" type="text" placeholder="0770xxxxxxx" required></label>
+            <label>كلمة المرور<input id="st-pw" type="text" minlength="6" placeholder="6 أحرف أو أكثر" required></label>
+            <label>الوظيفة<select id="st-role"></select></label>
+            <div data-min-tier="pro" class="info-box">
+              <b>الصلاحيات</b>
+              <label style="margin:8px 0 0"><input id="sp-cust" type="checkbox" style="display:inline;width:auto;min-height:0;margin:0 0 0 8px"> إضافة زبائن</label>
+              <label style="margin:6px 0 0"><input id="sp-tx" type="checkbox" style="display:inline;width:auto;min-height:0;margin:0 0 0 8px"> تسجيل ديون وتسديدات</label>
+              <label style="margin:6px 0 0"><input id="sp-exp" type="checkbox" style="display:inline;width:auto;min-height:0;margin:0 0 0 8px"> المصاريف</label>
+            </div>
+            <button type="submit" class="btn primary">إضافة الموظف</button>
+          </form>
+        </div>
+      </section>
+
     </main>
 
     <!-- شريط التنقل السفلي (4 أزرار) -->
     <nav class="tabbar">
-      <button id="nav-home" type="button" class="on">
-        <svg width="24" height="24" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
-        الرئيسية
-      </button>
-      <button id="nav-cust" type="button">
-        <svg width="24" height="24" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        الزبائن
-      </button>
-      <a href="./subscription.html">
-        <svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.27 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg>
-        الاشتراكات
-      </a>
-      <button id="nav-set" type="button">
-        <svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.12H21a2 2 0 1 1 0 4h-.09c-.63.1-1.14.52-1.51 1.12z"/></svg>
-        الإعدادات
-      </button>
+      <button id="nav-home" type="button" class="on"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg> الرئيسية</button>
+      <button id="nav-cust" type="button"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg> الزبائن</button>
+      <button id="nav-exp" type="button" data-perm="exp" data-min-tier="growth"><svg width="24" height="24" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M16 12h2M2 10h20"/></svg> المصاريف</button>
+      <button id="nav-team" type="button" class="owner-only"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg> الفريق</button>
+      <button id="nav-set" type="button"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.12H21a2 2 0 1 1 0 4h-.09c-.63.1-1.14.52-1.51 1.12z"/></svg> الإعدادات</button>
     </nav>
   </div>
 
@@ -243,8 +293,9 @@
       </div>
 
       <button id="sc-wa" type="button" class="btn ghost" style="margin-bottom:12px">إرسال تذكير واتساب</button>
+      <button id="sc-print" type="button" class="btn ghost" data-min-tier="growth" style="margin-bottom:12px">طباعة كشف الحساب</button>
 
-      <div class="card" style="padding:12px;margin-bottom:12px">
+      <div class="card" data-perm="addtx" style="padding:12px;margin-bottom:12px">
         <label style="margin-bottom:8px">المبلغ (د.ع)
           <input id="tx-amount" type="number" placeholder="مثال: 25000">
         </label>
@@ -295,6 +346,6 @@
     od.forEach(function(d,i){d.addEventListener('input',function(){d.value=d.value.replace(/\D/g,'');if(d.value&&od[i+1])od[i+1].focus()});d.addEventListener('keydown',function(e){if(e.key==='Backspace'&&!d.value&&od[i-1])od[i-1].focus()})});
     window.addEventListener('load',function(){var m={cust:'nav-cust',set:'nav-set'}[location.hash.slice(1)];if(m)setTimeout(function(){var b=document.getElementById(m);if(b)b.click()},500)});
   </script>
-  <script type="module" src="./js/app.js?v=9"></script>
+  <script type="module" src="./js/app.js?v=10"></script>
 </body>
 </html>

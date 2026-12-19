@@ -125,3 +125,10 @@ input[type=tel],input[type=email],#l-id,#r-id{direction:ltr;text-align:right}
 .quiet{margin:6px 0 0;text-align:center;font-size:.8rem;color:var(--mute)}
 .quiet .link-btn{display:inline;margin:0;padding:0 2px;font-size:.8rem}
 .eye-btn svg,.tabbar svg{max-width:24px;max-height:24px}
+
+.tabbar{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
+body.tier-starter [data-min-tier="growth"],body.tier-starter [data-min-tier="pro"],body.tier-growth [data-min-tier="pro"]{display:none!important}
+body:not(.tier-starter) [data-only="starter"],body:not(.tier-growth) [data-only="growth"]{display:none!important}
+body:not(.perm-exp) [data-perm="exp"],body:not(.perm-addtx) [data-perm="addtx"],body:not(.perm-addcust) [data-perm="addcust"]{display:none!important}
+.upsell{border:1.5px dashed var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--card))}
+.tabbar button,.tabbar a{font-size:.7rem}
