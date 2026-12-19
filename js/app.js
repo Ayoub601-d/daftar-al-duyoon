@@ -42,13 +42,13 @@ import {
 let state = {
   user: null,
   profile: null,
-  role: "owner", // owner | staff
+  role: "owner",
   shopId: null,
   customers: [],
   transactions: [],
   staff: [],
   activeCustId: null,
-  tab: "home", // home | cust | set
+  tab: "home",
   unsubCust: null,
   unsubTx: null,
   unsubStaff: null
@@ -85,7 +85,13 @@ function setBtnLoading(btn, loading, origText = "") {
   }
 }
 
-/* ================= نظام المظهر (تلقائي / نهاري / داكن) ================= */
+/* ================= نظام المظهر بزر واحد (تلقائي ← نهاري ← داكن) ================= */
+const THEME_LABELS = {
+  auto: "تلقائي (حسب الجهاز)",
+  light: "نهاري",
+  dark: "داكن"
+};
+
 function applyTheme(theme) {
   const root = document.documentElement;
   if (theme === "light" || theme === "dark") {
@@ -95,16 +101,19 @@ function applyTheme(theme) {
     theme = "auto";
   }
   localStorage.setItem("df_theme", theme);
-  document.querySelectorAll("[data-theme-set]").forEach((btn) => {
-    btn.classList.toggle("on", btn.dataset.themeSet === theme);
-  });
+  const label = $("theme-label");
+  if (label) label.textContent = THEME_LABELS[theme];
 }
 
 function initTheme() {
-  const saved = localStorage.getItem("df_theme") || "auto";
-  applyTheme(saved);
-  document.querySelectorAll("[data-theme-set]").forEach((btn) => {
-    btn.addEventListener("click", () => applyTheme(btn.dataset.themeSet));
+  const order = ["auto", "light", "dark"];
+  let current = localStorage.getItem("df_theme") || "auto";
+  applyTheme(current);
+
+  $("btn-cycle-theme")?.addEventListener("click", () => {
+    const idx = (order.indexOf(current) + 1) % order.length;
+    current = order[idx];
+    applyTheme(current);
   });
 }
 
@@ -155,7 +164,6 @@ function initInstallPrompt() {
   }
 
   $("btn-install")?.addEventListener("click", triggerInstall);
-  $("btn-install-set")?.addEventListener("click", triggerInstall);
   $("btn-install-close")?.addEventListener("click", () => {
     banner?.classList.add("hidden");
     localStorage.setItem("df_install_dismissed", "1");
