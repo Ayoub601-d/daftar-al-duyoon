@@ -69,7 +69,7 @@
         <button id="tab-reg" type="button">تسجيل نشاط جديد</button>
       </div>
 
-      <!-- نموذج الدخول (نظيف: هاتف/إيميل + كلمة مرور فقط) -->
+      <!-- نموذج الدخول -->
       <form id="form-login" onsubmit="return false">
         <label>رقم الهاتف أو البريد الإلكتروني
           <input id="l-id" type="text" placeholder="0770xxxxxxx أو الإيميل" autocomplete="username" required>
@@ -92,6 +92,9 @@
         </label>
         <label>كلمة المرور
           <div class="pw-box"><input id="r-pw" type="password" placeholder="6 أحرف أو أكثر" minlength="6" autocomplete="new-password" required><button type="button" class="eye-btn" data-eye="r-pw" aria-label="إظهار كلمة المرور"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+        </label>
+        <label>رمز الإحالة (اختياري — يعطيك ولصديقك 15 يوم مجاناً)
+          <input id="r-ref" type="text" placeholder="مثال: AB12CD" style="text-transform:uppercase">
         </label>
         <button type="submit" class="btn primary">إنشاء حساب النشاط</button>
 
@@ -175,6 +178,28 @@
             </div>
             <button id="btn-toggle-bio" type="button" class="btn sm ghost">تفعيل</button>
           </div>
+          <div class="row owner-only">
+            <div>
+              <span>رسالة واتساب تلقائية عند الدين/التسديد</span>
+              <small id="wa-auto-status" style="display:block">مطفأ</small>
+            </div>
+            <button id="btn-toggle-wa-auto" type="button" class="btn sm ghost">تشغيل</button>
+          </div>
+        </div>
+
+        <div class="card owner-only">
+          <h3>ملف النشاط والمشاركة</h3>
+          <div class="row">
+            <span>بيانات النشاط والصورة / الشعار</span>
+            <a href="./shop.html" class="btn sm primary" style="text-decoration:none">فتح</a>
+          </div>
+          <div class="row">
+            <div>
+              <span>رمز الإحالة الخاص بك (+15 يوم للطرفين)</span>
+              <b id="my-ref-code" style="display:block;letter-spacing:1px;color:var(--accent)">—</b>
+            </div>
+            <button id="btn-share-ref" type="button" class="btn sm ghost">مشاركة التطبيق</button>
+          </div>
         </div>
 
         <div class="card">
@@ -196,6 +221,7 @@
           <button id="btn-logout" type="button" class="btn danger" style="margin-top:16px">تسجيل الخروج</button>
         </div>
       </section>
+
       <!-- التبويب: المصاريف (بلاس فما فوق) -->
       <section id="sec-exp" class="hidden" data-min-tier="growth">
         <div class="hero" style="margin-top:0">
@@ -247,7 +273,7 @@
 
     </main>
 
-    <!-- شريط التنقل السفلي (4 أزرار) -->
+    <!-- شريط التنقل السفلي -->
     <nav class="tabbar">
       <button id="nav-home" type="button" class="on"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg> الرئيسية</button>
       <button id="nav-cust" type="button"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg> الزبائن</button>
@@ -313,7 +339,6 @@
     </div>
   </div>
 
-
   <!-- نافذة الدخول برمز الهاتف (OTP) -->
   <div id="sheet-phone" class="sheet hidden">
     <div>
@@ -336,7 +361,7 @@
   </div>
 
   <script>
-    // واجهة فقط: إظهار كلمة المرور + فتح نافذة الهاتف + التنقل من الروابط (#cust / #set)
+    // واجهة فقط: إظهار كلمة المرور + فتح نافذة الهاتف + التنقل من الروابط (#cust / #set) + تعبئة رمز الإحالة من الرابط
     document.querySelectorAll('[data-eye]').forEach(function(b){b.addEventListener('click',function(){var i=document.getElementById(b.dataset.eye);i.type=i.type==='password'?'text':'password'})});
     var ps=document.getElementById('sheet-phone');
     document.getElementById('btn-goto-social').addEventListener('click',function(){document.getElementById('tab-reg').click()});
@@ -344,7 +369,12 @@
     document.getElementById('btn-ph-close').addEventListener('click',function(){ps.classList.add('hidden')});
     var od=[].slice.call(document.querySelectorAll('.otp-digit'));
     od.forEach(function(d,i){d.addEventListener('input',function(){d.value=d.value.replace(/\D/g,'');if(d.value&&od[i+1])od[i+1].focus()});d.addEventListener('keydown',function(e){if(e.key==='Backspace'&&!d.value&&od[i-1])od[i-1].focus()})});
-    window.addEventListener('load',function(){var m={cust:'nav-cust',set:'nav-set'}[location.hash.slice(1)];if(m)setTimeout(function(){var b=document.getElementById(m);if(b)b.click()},500)});
+    window.addEventListener('load',function(){
+      var m={cust:'nav-cust',set:'nav-set'}[location.hash.slice(1)];
+      if(m)setTimeout(function(){var b=document.getElementById(m);if(b)b.click()},500);
+      var ref=new URLSearchParams(location.search).get('ref');
+      if(ref&&document.getElementById('r-ref')){document.getElementById('r-ref').value=ref.toUpperCase();document.getElementById('tab-reg').click();}
+    });
   </script>
   <script type="module" src="./js/app.js?v=10"></script>
 </body>
