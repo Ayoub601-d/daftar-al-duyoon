@@ -372,19 +372,38 @@ function updateHeaderInfo() {
   const expired = isSubExpired(p);
 
   if (pill) {
+    pill.classList.remove("expired", "active-sub", "trial-ok", "trial-warn", "trial-danger");
     const end = toDate(p.subEnd || p.trialEnd);
+    const isTrial = !p.plan || p.plan === "trial";
+
     if (expired) {
       pill.textContent = "الاشتراك منتهي";
       pill.classList.add("expired");
     } else if (end) {
       const days = Math.max(0, Math.ceil((end.getTime() - Date.now()) / 86400000));
-      pill.textContent = `فعال • باقي ${days} يوم`;
-      pill.classList.remove("expired");
+      if (!isTrial) {
+        pill.textContent = `اشتراك فعّال • باقي ${days} يوم`;
+        pill.classList.add(days <= 5 ? "trial-danger" : "active-sub");
+      } else {
+        pill.textContent = `فترة تجريبية • باقي ${days} يوم`;
+        if (days <= 5) pill.classList.add("trial-danger");
+        else if (days <= 10) pill.classList.add("trial-warn");
+        else pill.classList.add("trial-ok");
+      }
     } else {
-      pill.textContent = "نسخة تجريبية";
-      pill.classList.remove("expired");
+      pill.textContent = "فترة تجريبية";
+      pill.classList.add("trial-ok");
     }
   }
+  if (expBanner) expBanner.classList.toggle("hidden", !expired);
+
+  // تحديث رمز الإحالة في الإعدادات
+  const refCode = p.refCode || (state.shopId ? state.shopId.slice(0, 6).toUpperCase() : "");
+  if ($("my-ref-code") && refCode) $("my-ref-code").textContent = refCode;
+
+  state.tier = calcTier(p);
+  applyAccess();
+}
   if (expBanner) expBanner.classList.toggle("hidden", !expired);
 
   // تحديث رمز الإحالة في الإعدادات
