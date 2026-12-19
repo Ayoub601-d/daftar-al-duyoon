@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=10">
+  <link rel="stylesheet" href="./styles.css?v=11">
   <script>
     (function(){
       var t = localStorage.getItem("df_theme");
@@ -48,7 +48,7 @@
   <main id="auth" class="wrap hidden">
     <div class="brand">
       <b>دفتر الديون</b>
-      <small>إدارة ذمم وديون المحل بكل سهولة وأمان</small>
+      <small>إدارة ذمم وديون النشاط بكل سهولة وأمان</small>
     </div>
 
     <!-- بانر تثبيت التطبيق (أندرويد وآيفون) -->
@@ -84,7 +84,7 @@
 
       <!-- نموذج تسجيل نشاط جديد + طرق التسجيل السريع -->
       <form id="form-register" class="hidden" onsubmit="return false">
-        <label>اسم المحل
+        <label>اسم النشاط
           <input id="r-shop" type="text" placeholder="مثال: أسواق البركة" required>
         </label>
         <label>رقم الهاتف أو البريد الإلكتروني
@@ -111,9 +111,12 @@
   <!-- التطبيق الرئيسي -->
   <div id="app" class="hidden">
     <header class="top">
-      <div class="wrap">
-        <h1 id="shop-title">دفتر الديون</h1>
-        <span id="sub-pill" class="pill">نسخة تجريبية</span>
+      <div class="wrap" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <div>
+          <h1 id="shop-title">دفتر الديون</h1>
+          <span id="sub-pill" class="pill trial-ok">نسخة تجريبية</span>
+        </div>
+        <a href="./shop.html" class="btn sm ghost" style="color:#fff;border-color:rgba(255,255,255,.35);text-decoration:none;flex:none">ملف النشاط</a>
       </div>
     </header>
 
@@ -178,7 +181,7 @@
             </div>
             <button id="btn-toggle-bio" type="button" class="btn sm ghost">تفعيل</button>
           </div>
-          <div class="row owner-only">
+          <div class="row">
             <div>
               <span>رسالة واتساب تلقائية عند الدين/التسديد</span>
               <small id="wa-auto-status" style="display:block">مطفأ</small>
@@ -187,11 +190,11 @@
           </div>
         </div>
 
-        <div class="card owner-only">
+        <div class="card">
           <h3>ملف النشاط والمشاركة</h3>
           <div class="row">
             <span>بيانات النشاط والصورة / الشعار</span>
-            <a href="./shop.html" class="btn sm primary" style="text-decoration:none">فتح</a>
+            <a href="./shop.html" class="btn sm primary" style="text-decoration:none">فتح البروفايل</a>
           </div>
           <div class="row">
             <div>
@@ -237,7 +240,7 @@
           <form id="form-expense">
             <label>المبلغ (د.ع)<input id="ex-amount" type="number" inputmode="numeric" placeholder="مثال: 500000" required></label>
             <label>النوع<select id="ex-cat"></select></label>
-            <label>ملاحظة (اختياري)<input id="ex-note" type="text" placeholder="مثال: إيجار المحل لشهر كانون الأول"></label>
+            <label>ملاحظة (اختياري)<input id="ex-note" type="text" placeholder="مثال: إيجار النشاط لشهر كانون الأول"></label>
             <button type="submit" class="btn primary">حفظ المصروف</button>
           </form>
         </div>
@@ -361,7 +364,6 @@
   </div>
 
   <script>
-    // واجهة فقط: إظهار كلمة المرور + فتح نافذة الهاتف + التنقل من الروابط (#cust / #set) + تعبئة رمز الإحالة من الرابط
     document.querySelectorAll('[data-eye]').forEach(function(b){b.addEventListener('click',function(){var i=document.getElementById(b.dataset.eye);i.type=i.type==='password'?'text':'password'})});
     var ps=document.getElementById('sheet-phone');
     document.getElementById('btn-goto-social').addEventListener('click',function(){document.getElementById('tab-reg').click()});
@@ -376,6 +378,6 @@
       if(ref&&document.getElementById('r-ref')){document.getElementById('r-ref').value=ref.toUpperCase();document.getElementById('tab-reg').click();}
     });
   </script>
-  <script type="module" src="./js/app.js?v=10"></script>
+  <script type="module" src="./js/app.js?v=11"></script>
 </body>
 </html>
