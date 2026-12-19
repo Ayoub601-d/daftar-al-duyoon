@@ -132,3 +132,9 @@ body:not(.tier-starter) [data-only="starter"],body:not(.tier-growth) [data-only=
 body:not(.perm-exp) [data-perm="exp"],body:not(.perm-addtx) [data-perm="addtx"],body:not(.perm-addcust) [data-perm="addcust"]{display:none!important}
 .upsell{border:1.5px dashed var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--card))}
 .tabbar button,.tabbar a{font-size:.7rem}
+/* ألوان عداد الأيام التنازلي للاشتراك والتجربة */
+.pill.active-sub{background:rgba(14,122,104,.22);color:#2ecc71;border:1px solid rgba(46,204,113,.35)}
+.pill.trial-ok{background:rgba(243,156,18,.22);color:#f39c12;border:1px solid rgba(243,156,18,.4)}
+.pill.trial-warn{background:rgba(230,126,34,.26);color:#ff9f43;border:1px solid rgba(230,126,34,.5)}
+.pill.trial-danger,.pill.expired{background:rgba(231,76,60,.28);color:#ff6b6b;border:1px solid rgba(231,76,60,.55);animation:pulseAlert 1.6s infinite}
+@keyframes pulseAlert{0%,100%{opacity:1}50%{opacity:.72}}
