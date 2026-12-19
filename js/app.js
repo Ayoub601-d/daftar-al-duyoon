@@ -5,7 +5,12 @@ import {
   signOut,
   sendPasswordResetEmail,
   GoogleAuthProvider,
-  signInWithPopup
+  FacebookAuthProvider,
+  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  RecaptchaVerifier,
+  signInWithPhoneNumber
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 import {
@@ -21,7 +26,8 @@ import {
   onSnapshot,
   addDoc,
   serverTimestamp,
-  getDocs
+  writeBatch,
+  increment
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import {
@@ -32,6 +38,7 @@ import {
   fmt,
   normPhone,
   authEmail,
+  toE164Phone,
   toDate,
   ADMIN_WA,
   PAY,
@@ -103,17 +110,13 @@ function applyTheme(theme) {
   localStorage.setItem("df_theme", theme);
   const label = $("theme-label");
   if (label) label.textContent = THEME_LABELS[theme];
+  document.querySelectorAll("[data-theme-set]").forEach((b) => b.classList.toggle("on", b.dataset.themeSet === theme));
 }
 
 function initTheme() {
-  const order = ["auto", "light", "dark"];
-  let current = localStorage.getItem("df_theme") || "auto";
-  applyTheme(current);
-
-  $("btn-cycle-theme")?.addEventListener("click", () => {
-    const idx = (order.indexOf(current) + 1) % order.length;
-    current = order[idx];
-    applyTheme(current);
+  applyTheme(localStorage.getItem("df_theme") || "auto");
+  document.querySelectorAll("[data-theme-set]").forEach((b) => {
+    b.addEventListener("click", () => applyTheme(b.dataset.themeSet));
   });
 }
 
@@ -490,7 +493,7 @@ function renderCustomerSheet(id) {
 /* ================= إضافة زبون / حركة ================= */
 async function addCustomer(e) {
   e.preventDefault();
-  if (!state.shopId) return;
+  if (!state.shopId || !requireActive()) return;
   const name = ($("new-c-name")?.value || "").trim();
   const phone = ($("new-c-phone")?.value || "").trim();
   if (!name) return toast("أدخل اسم الزبون", "err");
@@ -498,12 +501,12 @@ async function addCustomer(e) {
   const btn = e.target.querySelector('button[type="submit"]');
   setBtnLoading(btn, true);
   try {
-    await addDoc(collection(db, "shops", state.shopId, "customers"), {
+    await commitSmart(setDoc(doc(collection(db, "shops", state.shopId, "customers")), {
       name,
       phone: normPhone(phone) || phone,
       balance: 0,
       createdAt: serverTimestamp()
-    });
+    }));
     e.target.reset();
     $("sheet-add-cust")?.classList.add("hidden");
     toast("تمت إضافة الزبون بنجاح");
@@ -516,38 +519,94 @@ async function addCustomer(e) {
 }
 
 async function addTransaction(type) {
-  if (!state.shopId || !state.activeCustId) return;
+  if (!state.shopId || !state.activeCustId || !requireActive()) return;
   const amt = Number($("tx-amount")?.value || 0);
   const note = ($("tx-note")?.value || "").trim();
-  if (amt <= 0) return toast("أدخل مبلغاً صحيحاً", "err");
+  if (!(amt > 0)) return toast("أدخل مبلغاً صحيحاً", "err");
 
   const c = state.customers.find((x) => x.id === state.activeCustId);
   if (!c) return;
 
-  const newBal = type === "debt"
-    ? Number(c.balance || 0) + amt
-    : Number(c.balance || 0) - amt;
+  // عملية واحدة ذرّية: الحركة + تحديث الرصيد (بدون أخطاء تزامن)
+  const batch = writeBatch(db);
+  batch.set(doc(collection(db, "shops", state.shopId, "transactions")), {
+    customerId: c.id,
+    customerName: c.name,
+    type,
+    amount: amt,
+    note,
+    createdAt: serverTimestamp()
+  });
+  batch.update(doc(db, "shops", state.shopId, "customers", c.id), {
+    balance: increment(type === "debt" ? amt : -amt),
+    updatedAt: serverTimestamp()
+  });
 
+  const btns = [$("btn-tx-debt"), $("btn-tx-pay")];
+  btns.forEach((b) => b && (b.disabled = true));
   try {
-    await addDoc(collection(db, "shops", state.shopId, "transactions"), {
-      customerId: c.id,
-      customerName: c.name,
-      type,
-      amount: amt,
-      note,
-      createdAt: serverTimestamp()
-    });
-    await updateDoc(doc(db, "shops", state.shopId, "customers", c.id), {
-      balance: newBal,
-      updatedAt: serverTimestamp()
-    });
+    await commitSmart(batch.commit());
     if ($("tx-amount")) $("tx-amount").value = "";
     if ($("tx-note")) $("tx-note").value = "";
     toast(type === "debt" ? "تم تسجيل الدين" : "تم تسجيل التسديد");
   } catch (err) {
     toast("تعذر حفظ الحركة", "err");
     console.error(err);
+  } finally {
+    btns.forEach((b) => b && (b.disabled = false));
   }
+}
+
+/* ================= أدوات مساعدة ================= */
+const AUTH_ERRORS = {
+  "auth/invalid-credential": "بيانات الدخول غير صحيحة",
+  "auth/wrong-password": "كلمة المرور غير صحيحة",
+  "auth/user-not-found": "الحساب غير موجود",
+  "auth/email-already-in-use": "هذا الرقم أو الإيميل مسجل مسبقاً، سجّل دخول بدل إنشاء حساب",
+  "auth/weak-password": "كلمة المرور ضعيفة (6 أحرف على الأقل)",
+  "auth/too-many-requests": "محاولات كثيرة، انتظر قليلاً ثم حاول مرة ثانية",
+  "auth/network-request-failed": "تأكد من اتصال الإنترنت",
+  "auth/account-exists-with-different-credential": "هذا الإيميل مسجل بطريقة دخول ثانية (مثل Google)، استخدمها للدخول",
+  "auth/invalid-phone-number": "رقم الهاتف غير صحيح، اكتبه مثل 0770xxxxxxx",
+  "auth/invalid-verification-code": "رمز التحقق غير صحيح",
+  "auth/code-expired": "انتهت صلاحية الرمز، اطلب رمز جديد",
+  "auth/operation-not-allowed": "طريقة الدخول هذي غير مفعّلة في Firebase",
+  "auth/unauthorized-domain": "الدومين غير مضاف في Firebase (Authorized domains)",
+  "auth/billing-not-enabled": "إرسال SMS يحتاج تفعيل خطة Blaze",
+  "auth/quota-exceeded": "تجاوزت حد رسائل SMS، حاول لاحقاً"
+};
+const authErrMsg = (err) => AUTH_ERRORS[err?.code] || "حدث خطأ غير متوقع، حاول مرة ثانية";
+
+// أوفلاين: الكتابة تُحفظ محلياً وتتزامن لاحقاً، فلا ننتظر ردّ السيرفر
+async function commitSmart(p) {
+  if (navigator.onLine) await p;
+  else p.catch((e) => console.error(e));
+}
+
+function requireActive() {
+  if (isSubExpired(state.profile)) {
+    toast("انتهى اشتراكك، جدّد الباقة للاستمرار", "err");
+    return false;
+  }
+  return true;
+}
+
+// ينشئ ملف المحل تلقائياً (7 أيام تجربة) لأي طريقة دخول جديدة
+async function ensureShop(user, extra = {}) {
+  const ref = doc(db, "shops", user.uid);
+  const snap = await getDoc(ref);
+  if (snap.exists()) return snap.data();
+  const data = {
+    ownerId: user.uid,
+    shopName: extra.shopName || (user.displayName ? `متجر ${user.displayName}` : "متجري الجديد"),
+    phone: extra.phone || (user.phoneNumber || "").replace(/\D/g, ""),
+    email: extra.email || user.email || "",
+    plan: "trial",
+    trialEnd: new Date(Date.now() + 7 * 86400000),
+    createdAt: serverTimestamp()
+  };
+  await setDoc(ref, data);
+  return data;
 }
 
 /* ================= تسجيل الدخول والمصادقة ================= */
@@ -565,7 +624,7 @@ async function handleLogin(e) {
     await signInWithEmailAndPassword(auth, email, pw);
     toast("أهلاً بعودتك!");
   } catch (err) {
-    toast("تأكد من صحة البيانات المدخلة", "err");
+    toast(authErrMsg(err), "err");
   } finally {
     setBtnLoading(btn, false);
   }
@@ -585,45 +644,96 @@ async function handleRegister(e) {
   setBtnLoading(btn, true);
   try {
     bioUnlocked = true;
-    const cred = await createUserWithEmailAndPassword(auth, email, pw);
-    const trialEnd = new Date(Date.now() + 7 * 86400000);
-    await setDoc(doc(db, "shops", cred.user.uid), {
-      ownerId: cred.user.uid,
-      shopName,
-      phone: normPhone(id),
-      email,
-      plan: "trial",
-      trialEnd,
-      createdAt: serverTimestamp()
-    });
+    // يُستخدم داخل onAuthStateChanged لإنشاء ملف المحل مرة واحدة فقط
+    state.pendingShop = { shopName, phone: normPhone(id), email };
+    await createUserWithEmailAndPassword(auth, email, pw);
     toast("تم إنشاء حساب محلك بنجاح!");
   } catch (err) {
-    toast("تعذر إنشاء الحساب (ربما الرقم مسجل مسبقاً)", "err");
+    state.pendingShop = null;
+    toast(authErrMsg(err), "err");
   } finally {
     setBtnLoading(btn, false);
   }
 }
 
-async function handleGoogleSignIn() {
+async function socialSignIn(provider, label) {
   try {
     bioUnlocked = true;
-    const provider = new GoogleAuthProvider();
-    const res = await signInWithPopup(auth, provider);
-    const snap = await getDoc(doc(db, "shops", res.user.uid));
-    if (!snap.exists()) {
-      const trialEnd = new Date(Date.now() + 7 * 86400000);
-      await setDoc(doc(db, "shops", res.user.uid), {
-        ownerId: res.user.uid,
-        shopName: res.user.displayName ? `متجر ${res.user.displayName}` : "متجري الجديد",
-        email: res.user.email || "",
-        plan: "trial",
-        trialEnd,
-        createdAt: serverTimestamp()
-      });
-    }
-    toast("تم تسجيل الدخول عبر Google");
+    await signInWithPopup(auth, provider);
+    toast(`تم تسجيل الدخول عبر ${label}`);
   } catch (err) {
-    toast("لم يكتمل تسجيل الدخول عبر Google", "err");
+    if (err.code === "auth/popup-closed-by-user" || err.code === "auth/cancelled-popup-request") return;
+    if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") {
+      return signInWithRedirect(auth, provider);
+    }
+    toast(authErrMsg(err), "err");
+  }
+}
+
+const handleGoogleSignIn = () => socialSignIn(new GoogleAuthProvider(), "Google");
+const handleFacebookSignIn = () => socialSignIn(new FacebookAuthProvider(), "Facebook");
+
+/* ---------- الدخول برقم الهاتف (رمز SMS) ---------- */
+let phoneConfirm = null;
+let recaptcha = null;
+
+function resetPhoneSheet() {
+  phoneConfirm = null;
+  $("ph-otp-box")?.classList.add("hidden");
+  document.querySelectorAll(".otp-digit").forEach((d) => (d.value = ""));
+  if (recaptcha) { try { recaptcha.clear(); } catch (_) {} recaptcha = null; }
+}
+
+async function sendPhoneCode() {
+  const raw = ($("ph-number")?.value || "").trim();
+  const phone = raw.startsWith("+") ? "+" + raw.replace(/\D/g, "") : toE164Phone(raw);
+  if (!phone) return toast("اكتب الرقم مثل 0770xxxxxxx", "err");
+
+  const btn = $("btn-ph-send");
+  setBtnLoading(btn, true);
+  try {
+    if (!recaptcha) recaptcha = new RecaptchaVerifier(auth, "recaptcha-container", { size: "invisible" });
+    phoneConfirm = await signInWithPhoneNumber(auth, phone, recaptcha);
+    $("ph-otp-box")?.classList.remove("hidden");
+    document.querySelector(".otp-digit")?.focus();
+    toast("تم إرسال رمز التحقق");
+  } catch (err) {
+    console.error(err);
+    if (recaptcha) { try { recaptcha.clear(); } catch (_) {} recaptcha = null; }
+    toast(authErrMsg(err), "err");
+  } finally {
+    setBtnLoading(btn, false, "إرسال الرمز");
+  }
+}
+
+async function verifyPhoneCode() {
+  const code = [...document.querySelectorAll(".otp-digit")].map((d) => d.value).join("");
+  if (code.length !== 6 || !phoneConfirm) return toast("أدخل الرمز المكوّن من 6 أرقام", "err");
+  const btn = $("btn-ph-verify");
+  setBtnLoading(btn, true);
+  try {
+    bioUnlocked = true;
+    await phoneConfirm.confirm(code);
+    $("sheet-phone")?.classList.add("hidden");
+    resetPhoneSheet();
+    toast("تم تسجيل الدخول");
+  } catch (err) {
+    toast(authErrMsg(err), "err");
+  } finally {
+    setBtnLoading(btn, false, "تأكيد الدخول");
+  }
+}
+
+async function handleForgot() {
+  const id = ($("l-id")?.value || "").trim();
+  if (!id.includes("@")) {
+    return toast("الاستعادة تتم عبر الإيميل. اكتب إيميلك أعلاه، وللأرقام تواصل مع الدعم", "err");
+  }
+  try {
+    await sendPasswordResetEmail(auth, id.toLowerCase());
+    toast("أرسلنا رابط استعادة كلمة المرور لإيميلك");
+  } catch (err) {
+    toast(authErrMsg(err), "err");
   }
 }
 
@@ -637,6 +747,11 @@ function bindEvents() {
   $("form-login")?.addEventListener("submit", handleLogin);
   $("form-register")?.addEventListener("submit", handleRegister);
   $("btn-google")?.addEventListener("click", handleGoogleSignIn);
+  $("btn-facebook")?.addEventListener("click", handleFacebookSignIn);
+  $("btn-ph-send")?.addEventListener("click", sendPhoneCode);
+  $("btn-ph-verify")?.addEventListener("click", verifyPhoneCode);
+  $("btn-ph-close")?.addEventListener("click", resetPhoneSheet);
+  $("btn-forgot")?.addEventListener("click", handleForgot);
   $("btn-logout")?.addEventListener("click", () => {
     bioUnlocked = false;
     signOut(auth);
@@ -670,8 +785,13 @@ function bindEvents() {
 /* ================= مراقبة المصادقة ================= */
 onAuthStateChanged(auth, async (user) => {
   state.user = user;
+  $("splash")?.remove();
   if (!user) {
     clearListeners();
+    state.profile = null;
+    state.shopId = null;
+    state.activeCustId = null;
+    ["sheet-cust", "sheet-add-cust", "sheet-phone"].forEach((id) => $(id)?.classList.add("hidden"));
     $("bio-lock")?.classList.add("hidden");
     $("auth")?.classList.remove("hidden");
     $("app")?.classList.add("hidden");
@@ -689,22 +809,17 @@ onAuthStateChanged(auth, async (user) => {
     $("app")?.classList.remove("hidden");
   }
 
+  state.role = "owner";
   try {
-    const snap = await getDoc(doc(db, "shops", user.uid));
-    if (snap.exists()) {
-      state.role = "owner";
-      state.profile = snap.data();
-      updateHeaderInfo();
-      subscribeShopData(user.uid);
-    } else {
-      state.role = "owner";
-      state.profile = { shopName: "دفتر الديون" };
-      updateHeaderInfo();
-      subscribeShopData(user.uid);
-    }
+    const extra = state.pendingShop || {};
+    state.pendingShop = null;
+    state.profile = await ensureShop(user, extra);
   } catch (err) {
     console.error("profile load error:", err);
+    state.profile = { shopName: "دفتر الديون" };
   }
+  updateHeaderInfo();
+  subscribeShopData(user.uid);
 });
 
 initTheme();
@@ -712,3 +827,11 @@ initNetworkBanner();
 initInstallPrompt();
 initBiometricEvents();
 bindEvents();
+
+getRedirectResult(auth).catch((err) => toast(authErrMsg(err), "err"));
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch((e) => console.warn("SW:", e));
+  });
+}

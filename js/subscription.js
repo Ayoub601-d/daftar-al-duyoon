@@ -1,4 +1,6 @@
-import { $, esc, fmt, ADMIN_WA, PAY } from "./firebase-config.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { auth, db, $, esc, fmt, ADMIN_WA, PAY } from "./firebase-config.js";
 
 const CUSTOM_PLANS = [
   {
@@ -43,10 +45,10 @@ const CUSTOM_PLANS = [
 ];
 
 const DURATIONS = [
-  { id: "1m", label: "شهر", months: 1, chargeMonths: 1 },
-  { id: "3m", label: "3 أشهر", months: 3, chargeMonths: 3 },
-  { id: "6m", label: "6 أشهر", months: 6, chargeMonths: 6 },
-  { id: "1y", label: "سنة (خصم شهرين)", months: 12, chargeMonths: 10 }
+  { id: "1m", label: "شهر", short: "شهر", months: 1, chargeMonths: 1 },
+  { id: "3m", label: "3 أشهر", short: "3 أشهر", months: 3, chargeMonths: 3 },
+  { id: "6m", label: "6 أشهر", short: "6 أشهر", months: 6, chargeMonths: 6 },
+  { id: "1y", label: "سنة (خصم شهرين)", short: "سنة", months: 12, chargeMonths: 10 }
 ];
 
 let selectedPlan = CUSTOM_PLANS[1]; // بلاس افتراضياً
@@ -80,7 +82,7 @@ function renderPlans() {
             <button type="button" class="btn sm ${isActive && d.id === selectedDur.id ? "primary" : "ghost"}"
               data-plan="${esc(plan.id)}" data-dur="${esc(d.id)}"
               style="padding:6px 4px;font-size:.76rem;min-height:36px">
-              ${esc(d.label.split(" ")[0])}
+              ${esc(d.short)}
             </button>
           `).join("")}
         </div>
@@ -112,7 +114,7 @@ function renderPlans() {
 function renderPayMethods() {
   const box = $("pay-methods");
   if (!box) return;
-  const methods = PAY && typeof PAY === "object" ? Object.entries(PAY) : [];
+  const methods = Array.isArray(PAY) ? PAY : Object.entries(PAY || {});
   if (!methods.length) {
     box.innerHTML = `<div class="mute"><small>تواصل عبر واتساب لتأكيد طريقة الدفع (زين كاش / سوبر كي / آسياباي)</small></div>`;
     return;
@@ -160,6 +162,18 @@ function updateSummary() {
 }
 
 $("sub-shop")?.addEventListener("input", updateSummary);
+
+// تعبئة اسم المحل تلقائياً
+onAuthStateChanged(auth, async (user) => {
+  if (!user || ($("sub-shop")?.value || "").trim()) return;
+  try {
+    const snap = await getDoc(doc(db, "shops", user.uid));
+    if (snap.exists() && $("sub-shop")) {
+      $("sub-shop").value = snap.data().shopName || "";
+      updateSummary();
+    }
+  } catch (_) {}
+});
 
 renderPlans();
 renderPayMethods();

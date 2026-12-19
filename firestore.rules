@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // الأدمن = وجود مستند باسم uid الخاص به داخل المجموعة admins (تنشئه أنت يدوياً من Console)
+    function isAdmin() {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /shops/{shopId} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == shopId);
+
+      // إنشاء المحل: تجربة 7 أيام كحد أقصى ولا يمكن وضع اشتراك من العميل
+      allow create: if request.auth != null && request.auth.uid == shopId
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.plan == 'trial'
+        && !('subEnd' in request.resource.data)
+        && request.resource.data.trialEnd <= request.time + duration.value(8, 'd');
+
+      // المالك لا يكدر يغيّر الاشتراك بنفسه، فقط الأدمن
+      allow update: if isAdmin() || (request.auth != null && request.auth.uid == shopId
+        && !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['subEnd', 'trialEnd', 'plan', 'ownerId']));
+
+      allow delete: if isAdmin();
+    }
+
+    match /shops/{shopId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == shopId;
+      allow read, delete: if isAdmin();
+    }
+  }
+}

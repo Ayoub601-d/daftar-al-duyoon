@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="dark">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -7,13 +7,17 @@
   <title>لوحة الإدارة — دفتر الديون</title>
   <link rel="icon" href="./icon-192.png">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <meta name="robots" content="noindex,nofollow">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <header class="top">
     <div class="wrap" style="display:flex;justify-content:space-between;align-items:center">
       <h1>لوحة الإدارة</h1>
-      <a href="./index.html" class="btn sm ghost" style="color:#fff;border-color:rgba(255,255,255,.3);text-decoration:none">التطبيق</a>
+      <div style="display:flex;gap:8px">
+        <button id="btn-admin-logout" type="button" class="btn sm ghost hidden" style="color:#fff;border-color:rgba(255,255,255,.3)">خروج</button>
+        <a href="./index.html" class="btn sm ghost" style="color:#fff;border-color:rgba(255,255,255,.3);text-decoration:none">التطبيق</a>
+      </div>
     </div>
   </header>
 
@@ -22,8 +26,11 @@
     <div id="admin-auth" class="card">
       <h3>دخول المسؤول</h3>
       <form id="admin-login-form">
+        <label>إيميل المسؤول
+          <input id="admin-email" type="email" placeholder="admin@example.com" autocomplete="username" required>
+        </label>
         <label>كلمة المرور
-          <input id="admin-pass" type="password" placeholder="أدخل رمز الإدارة" required>
+          <input id="admin-pass" type="password" placeholder="••••••••" autocomplete="current-password" required>
         </label>
         <button type="submit" class="btn primary">دخول</button>
       </form>

@@ -30,7 +30,6 @@ try {
 export const db = dbInstance;
 
 export const ADMIN_WA = "9647700040083";
-export const ADMIN_PASSCODE = "Ayoub@Alkhafaji.1994";
 export const DELETE_SHOP_API = "https://daftar-webhook.vercel.app/api/delete-shop";
 export const INVITE_STAFF_API = "https://daftar-webhook.vercel.app/api/invite-staff";
 export const SEND_OTP_API = "https://daftar-webhook.vercel.app/api/send-otp";

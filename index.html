@@ -11,6 +11,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
+  <noscript><style>#auth{display:none}</style></noscript>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -41,8 +42,12 @@
   </div>
 
   <!-- شاشة تسجيل الدخول وإنشاء الحساب -->
-  <main id="auth" class="wrap">
+  <div id="splash" class="splash"><img src="./icon-192.png" alt="" width="84" height="84"></div>
+  <script>setTimeout(function(){var s=document.getElementById('splash');if(s){s.remove();document.getElementById('auth').classList.remove('hidden')}},8000)</script>
+
+  <main id="auth" class="wrap hidden">
     <div class="brand">
+      <img src="./icon-192.png" alt="" width="76" height="76">
       <b>دفتر الديون</b>
       <small>إدارة ذمم وديون المحل بكل سهولة وأمان</small>
     </div>
@@ -71,9 +76,10 @@
           <input id="l-id" type="text" placeholder="0770xxxxxxx أو الإيميل" required>
         </label>
         <label>كلمة المرور
-          <input id="l-pw" type="password" placeholder="••••••" required>
+          <div class="pw-box"><input id="l-pw" type="password" placeholder="••••••" required><button type="button" class="eye-btn" data-eye="l-pw" aria-label="إظهار كلمة المرور"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         </label>
         <button type="submit" class="btn primary">دخول</button>
+        <button id="btn-forgot" type="button" class="btn ghost" style="border:0;min-height:40px;font-weight:600;color:var(--mute)">نسيت كلمة المرور؟</button>
       </form>
 
       <!-- نموذج إنشاء حساب جديد -->
@@ -85,13 +91,17 @@
           <input id="r-id" type="text" placeholder="0770xxxxxxx أو الإيميل" required>
         </label>
         <label>كلمة المرور
-          <input id="r-pw" type="password" placeholder="6 أحرف أو أكثر" minlength="6" required>
+          <div class="pw-box"><input id="r-pw" type="password" placeholder="6 أحرف أو أكثر" minlength="6" required><button type="button" class="eye-btn" data-eye="r-pw" aria-label="إظهار كلمة المرور"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         </label>
         <button type="submit" class="btn primary">إنشاء حساب المحل</button>
       </form>
 
       <div class="auth-divider">أو</div>
-      <button id="btn-google" type="button" class="btn ghost">المتابعة عبر Google</button>
+      <div class="social-grid">
+        <button id="btn-google" type="button" class="btn ghost" aria-label="المتابعة عبر Google"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.5-4.1 7-10.2 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg></button>
+        <button id="btn-facebook" type="button" class="btn btn-fb" aria-label="المتابعة عبر Facebook"><svg viewBox="0 0 24 24"><path fill="#fff" d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z"/></svg></button>
+        <button id="btn-phone" type="button" class="btn ghost" aria-label="الدخول برقم الهاتف"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></button>
+      </div>
     </div>
   </main>
 
@@ -252,6 +262,38 @@
     </div>
   </div>
 
+
+  <!-- نافذة الدخول برمز الهاتف (OTP) -->
+  <div id="sheet-phone" class="sheet hidden">
+    <div>
+      <h3>الدخول برقم الهاتف</h3>
+      <small>سنرسل لك رمز تحقق من 6 أرقام عبر رسالة SMS</small>
+      <label style="margin-top:14px">رقم الهاتف
+        <input id="ph-number" type="tel" inputmode="tel" placeholder="+964770xxxxxxx" autocomplete="tel">
+      </label>
+      <div id="recaptcha-container"></div>
+      <button id="btn-ph-send" type="button" class="btn primary">إرسال الرمز</button>
+      <div id="ph-otp-box" class="hidden" style="margin-top:16px">
+        <label>رمز التحقق</label>
+        <div class="otp-slots">
+          <input class="otp-digit" inputmode="numeric" maxlength="1" aria-label="الرقم 1"><input class="otp-digit" inputmode="numeric" maxlength="1" aria-label="الرقم 2"><input class="otp-digit" inputmode="numeric" maxlength="1" aria-label="الرقم 3"><input class="otp-digit" inputmode="numeric" maxlength="1" aria-label="الرقم 4"><input class="otp-digit" inputmode="numeric" maxlength="1" aria-label="الرقم 5"><input class="otp-digit" inputmode="numeric" maxlength="1" aria-label="الرقم 6">
+        </div>
+        <button id="btn-ph-verify" type="button" class="btn primary">تأكيد الدخول</button>
+      </div>
+      <button id="btn-ph-close" type="button" class="btn ghost">إلغاء</button>
+    </div>
+  </div>
+
+  <script>
+    // واجهة فقط: إظهار كلمة المرور + فتح نافذة الهاتف + التنقل من الروابط (#cust / #set)
+    document.querySelectorAll('[data-eye]').forEach(function(b){b.addEventListener('click',function(){var i=document.getElementById(b.dataset.eye);i.type=i.type==='password'?'text':'password'})});
+    var ps=document.getElementById('sheet-phone');
+    document.getElementById('btn-phone').addEventListener('click',function(){ps.classList.remove('hidden')});
+    document.getElementById('btn-ph-close').addEventListener('click',function(){ps.classList.add('hidden')});
+    var od=[].slice.call(document.querySelectorAll('.otp-digit'));
+    od.forEach(function(d,i){d.addEventListener('input',function(){d.value=d.value.replace(/\D/g,'');if(d.value&&od[i+1])od[i+1].focus()});d.addEventListener('keydown',function(e){if(e.key==='Backspace'&&!d.value&&od[i-1])od[i-1].focus()})});
+    window.addEventListener('load',function(){var m={cust:'nav-cust',set:'nav-set'}[location.hash.slice(1)];if(m)setTimeout(function(){var b=document.getElementById(m);if(b)b.click()},500)});
+  </script>
   <script type="module" src="./js/app.js"></script>
 </body>
 </html>
