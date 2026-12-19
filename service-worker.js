@@ -1,9 +1,9 @@
-const CACHE_NAME = "daftar-al-duyoon-v8";
+const CACHE_NAME = "daftar-al-duyoon-v9";
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 const ASSETS = [
-  "./", "./index.html", "./subscription.html", "./styles.css", "./manifest.json",
+  "./", "./index.html", "./subscription.html", "./styles.css?v=9", "./manifest.json",
   "./icon-192.png", "./icon-512.png",
-  "./js/app.js", "./js/firebase-config.js", "./js/subscription.js",
+  "./js/app.js?v=9", "./js/firebase-config.js?v=9", "./js/subscription.js?v=9",
   FB + "firebase-app.js", FB + "firebase-auth.js", FB + "firebase-firestore.js"
 ];
 
@@ -37,7 +37,7 @@ self.addEventListener("fetch", (event) => {
   // لا نلمس POST ولا طلبات Firebase/Firestore/Auth الحيّة ولا الدومينات الأخرى
   if (req.method !== "GET" || !cacheable(url)) return;
   event.respondWith(
-    fetch(req)
+    fetch(req, url.origin === location.origin ? { cache: "no-cache" } : undefined)
       .then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
@@ -45,6 +45,6 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((r) => r || caches.match("./index.html")))
+      .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match("./index.html")))
   );
 });
