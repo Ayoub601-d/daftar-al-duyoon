@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="dark">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -8,6 +8,12 @@
   <link rel="icon" href="./icon-192.png">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
+  <script>
+    (function(){
+      var t = localStorage.getItem("df_theme");
+      if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
 </head>
 <body>
   <header class="top">
@@ -18,24 +24,49 @@
   </header>
 
   <main class="wrap">
-    <div class="card">
-      <h3>اختر الباقة واضغط عليها لعرض المدد والأسعار</h3>
-      <div id="plans-list" style="margin-top:12px"></div>
+    <!-- تنبيه توضيحي -->
+    <div class="info-box" style="text-align:center">
+      اختر الباقة المناسبة لمحلك، ثم حدد المدة المطلوبة. الاشتراك السنوي يشمل <b>خصم شهرين مجاناً</b>.
     </div>
 
+    <!-- قائمة الباقات المخصصة -->
+    <div id="plans-list"></div>
+
+    <!-- طرق الدفع المتوفرة -->
     <div class="card">
       <h3>طرق الدفع المتوفرة</h3>
       <div id="pay-methods"></div>
     </div>
 
+    <!-- ملخص الطلب وإرسال الوصل -->
     <div class="card">
-      <div id="order-summary" class="hidden"></div>
+      <div id="order-summary" class="info-box hidden"></div>
       <label>اسم المحل (لإرساله مع طلب التفعيل)
         <input id="sub-shop" type="text" placeholder="مثال: أسواق البركة">
       </label>
       <a id="btn-send-wa" href="#" target="_blank" class="btn primary" style="text-decoration:none">إرسال وصل التحويل عبر واتساب</a>
     </div>
   </main>
+
+  <!-- شريط التنقل السفلي (4 أزرار) -->
+  <nav class="tabbar">
+    <a href="./index.html">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+      الرئيسية
+    </a>
+    <a href="./index.html">
+      <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      الزبائن
+    </a>
+    <a href="./subscription.html" class="on">
+      <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.27 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg>
+      الاشتراكات
+    </a>
+    <a href="./index.html">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.12H21a2 2 0 1 1 0 4h-.09c-.63.1-1.14.52-1.51 1.12z"/></svg>
+      الإعدادات
+    </a>
+  </nav>
 
   <script type="module" src="./js/subscription.js"></script>
 </body>
