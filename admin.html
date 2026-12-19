@@ -1,59 +1,198 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#0A2A30">
-  <title>لوحة الإدارة — دفتر الديون</title>
-  <link rel="icon" href="./icon-192.png">
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <meta name="robots" content="noindex,nofollow">
-  <link rel="stylesheet" href="./styles.css?v=10">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>لوحة الإدارة - دفتر الديون</title>
+  <style>
+    :root { --bg:#0d0f12; --card:#171a21; --txt:#f3f4f6; --mute:#9ca3af; --ok:#10b981; --warn:#f59e0b; --err:#ef4444; --acc:#3b82f6; --bd:#262b36; }
+    * { box-sizing:border-box; font-family:Tahoma,Arial,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--txt); padding:16px; }
+    .wrap { max-width:980px; margin:0 auto; }
+    .top { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px; }
+    .card { background:var(--card); border:1px solid var(--bd); border-radius:14px; padding:16px; margin-bottom:14px; }
+    .btn { border:0; border-radius:10px; padding:9px 14px; font-weight:700; cursor:pointer; color:#fff; background:var(--acc); font-size:13px; }
+    .btn.ok { background:var(--ok); }
+    .btn.warn { background:var(--warn); color:#111; }
+    .btn.err { background:var(--err); }
+    .btn.ghost { background:#232833; color:var(--txt); }
+    .row { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 0; border-bottom:1px solid var(--bd); }
+    .row:last-child { border-bottom:0; }
+    .pill { padding:3px 9px; border-radius:999px; font-size:12px; font-weight:700; }
+    .pill.ok { background:rgba(16,185,129,.18); color:#34d399; }
+    .pill.warn { background:rgba(245,158,11,.18); color:#fbbf24; }
+    .pill.err { background:rgba(239,68,68,.18); color:#f87171; }
+    .hidden { display:none !important; }
+    input, select { background:#101319; color:var(--txt); border:1px solid var(--bd); border-radius:10px; padding:9px; font-size:13px; }
+    .actions { display:flex; gap:6px; flex-wrap:wrap; }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-bottom:14px; }
+    .stat { background:var(--card); border:1px solid var(--bd); border-radius:12px; padding:12px; text-align:center; }
+    .stat b { font-size:22px; display:block; color:var(--ok); }
+  </style>
 </head>
 <body>
-  <header class="top">
-    <div class="wrap" style="display:flex;justify-content:space-between;align-items:center">
-      <h1>لوحة الإدارة</h1>
-      <div style="display:flex;gap:8px">
-        <button id="btn-admin-logout" type="button" class="btn sm ghost hidden" style="color:#fff;border-color:rgba(255,255,255,.3)">خروج</button>
-        <a href="./index.html" class="btn sm ghost" style="color:#fff;border-color:rgba(255,255,255,.3);text-decoration:none">التطبيق</a>
-      </div>
+<div class="wrap">
+  <div class="top">
+    <h2>لوحة إدارة الاشتراكات — دفتر الديون</h2>
+    <div style="display:flex;gap:8px">
+      <a href="./index.html" class="btn ghost" style="text-decoration:none">العودة للتطبيق</a>
+      <button id="btn-logout" class="btn err hidden">خروج</button>
     </div>
-  </header>
+  </div>
 
-  <main class="wrap">
-    <!-- شاشة قفل الأدمن -->
-    <div id="admin-auth" class="card">
-      <h3>دخول المسؤول</h3>
-      <form id="admin-login-form">
-        <label>إيميل المسؤول
-          <input id="admin-email" type="email" placeholder="admin@example.com" autocomplete="username" required>
-        </label>
-        <label>كلمة المرور
-          <input id="admin-pass" type="password" placeholder="••••••••" autocomplete="current-password" required>
-        </label>
-        <button type="submit" class="btn primary">دخول</button>
-      </form>
+  <div id="gate" class="card">
+    <p id="gate-msg">جاري التحقق من صلاحيات الأدمن...</p>
+    <button id="btn-login" class="btn hidden">تسجيل الدخول بحساب Google</button>
+  </div>
+
+  <div id="panel" class="hidden">
+    <div class="stats">
+      <div class="stat"><b id="st-total">0</b><span>إجمالي الأنشطة</span></div>
+      <div class="stat"><b id="st-active" style="color:var(--ok)">0</b><span>اشتراك فعّال</span></div>
+      <div class="stat"><b id="st-trial" style="color:var(--warn)">0</b><span>فترة تجريبية</span></div>
+      <div class="stat"><b id="st-exp" style="color:var(--err)">0</b><span>منتهي</span></div>
     </div>
 
-    <!-- لوحة التحكم -->
-    <div id="admin-panel" class="hidden">
-      <div class="stats">
-        <div><small>إجمالي المحلات</small><b id="st-total">0</b></div>
-        <div><small>فعال</small><b id="st-active" class="ok">0</b></div>
-        <div><small>منتهي</small><b id="st-expired" class="debt">0</b></div>
-      </div>
-
-      <div class="card">
-        <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
-          <input id="admin-search" type="search" placeholder="ابحث باسم المحل أو الهاتف..." style="margin:0">
-          <button id="btn-refresh" type="button" class="btn sm ghost">تحديث</button>
-        </div>
-        <div id="shops-list"></div>
+    <div class="card">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input id="q" placeholder="ابحث باسم النشاط أو الهاتف أو الإيميل..." style="flex:1;min-width:220px" />
+        <button id="btn-reload" class="btn ghost">تحديث القائمة</button>
       </div>
     </div>
-  </main>
 
-  <script type="module" src="./js/admin.js?v=10"></script>
+    <div id="list" class="card">جاري تحميل الأنشطة...</div>
+  </div>
+</div>
+
+<script type="module">
+  import { onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { collection, getDocs, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { auth, db, $, esc, toDate } from "./js/firebase-config.js?v=10";
+
+  const ADMIN_EMAILS = ["auoob76@gmail.com"];
+  let shops = [];
+
+  async function loadShops() {
+    $("list").innerHTML = "جاري التحميل...";
+    try {
+      const snap = await getDocs(collection(db, "shops"));
+      shops = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      render();
+    } catch (e) {
+      $("list").innerHTML = "<p>تعذر تحميل البيانات، تأكد من قواعد أمان Firestore لحساب الأدمن.</p>";
+      console.error(e);
+    }
+  }
+
+  function render() {
+    const q = ($("q").value || "").trim().toLowerCase();
+    const now = Date.now();
+    let cActive = 0, cTrial = 0, cExp = 0;
+
+    shops.forEach(s => {
+      const end = toDate(s.subEnd || s.trialEnd);
+      const expired = end && end.getTime() < now;
+      if (expired) cExp++;
+      else if (!s.plan || s.plan === "trial") cTrial++;
+      else cActive++;
+    });
+
+    $("st-total").textContent = shops.length;
+    $("st-active").textContent = cActive;
+    $("st-trial").textContent = cTrial;
+    $("st-exp").textContent = cExp;
+
+    const filtered = shops.filter(s =>
+      (s.shopName || "").toLowerCase().includes(q) ||
+      (s.phone || "").includes(q) ||
+      (s.email || "").toLowerCase().includes(q)
+    );
+
+    if (!filtered.length) {
+      $("list").innerHTML = "<p>لا توجد أنشطة مطابقة</p>";
+      return;
+    }
+
+    $("list").innerHTML = filtered.map(s => {
+      const end = toDate(s.subEnd || s.trialEnd);
+      const days = end ? Math.ceil((end.getTime() - now) / 86400000) : 0;
+      const expired = end && days < 0;
+      const isTrial = !s.plan || s.plan === "trial";
+      const cls = expired ? "err" : isTrial ? "warn" : "ok";
+      const label = expired ? "منتهي" : isTrial ? `تجريبي (${days} يوم)` : `${s.tier || s.plan} (${days} يوم)`;
+      return `
+        <div class="row">
+          <div>
+            <b>${esc(s.shopName || "بدون اسم")}</b> <span class="pill ${cls}">${label}</span>
+            <div style="color:var(--mute);font-size:12px;margin-top:4px">
+              ${esc(s.phone || "—")} • ${esc(s.email || "—")}
+            </div>
+          </div>
+          <div class="actions">
+            <select id="tier-${esc(s.id)}">
+              <option value="starter" ${s.tier === "starter" ? "selected" : ""}>الاقتصادية</option>
+              <option value="growth" ${s.tier === "growth" ? "selected" : ""}>بلاس</option>
+              <option value="pro" ${s.tier === "pro" ? "selected" : ""}>الشاملة</option>
+            </select>
+            <button class="btn ok" data-act="30" data-id="${esc(s.id)}">+30 يوم</button>
+            <button class="btn warn" data-act="365" data-id="${esc(s.id)}">+سنة</button>
+            <button class="btn err" data-act="0" data-id="${esc(s.id)}">إيقاف</button>
+          </div>
+        </div>`;
+    }).join("");
+
+    $("list").querySelectorAll("[data-act]").forEach(b => {
+      b.onclick = async () => {
+        const id = b.dataset.id;
+        const days = Number(b.dataset.act);
+        const tier = $(`tier-${id}`).value;
+        const newEnd = days === 0 ? new Date(Date.now() - 86400000) : new Date(Date.now() + days * 86400000);
+        b.disabled = true;
+        try {
+          await updateDoc(doc(db, "shops", id), {
+            plan: days === 0 ? "expired" : "paid",
+            tier,
+            subEnd: newEnd
+          });
+          await loadShops();
+        } catch (e) {
+          alert("تعذر التحديث: تأكد من قواعد أمان Firestore");
+          console.error(e);
+        } finally {
+          b.disabled = false;
+        }
+      };
+    });
+  }
+
+  $("q").addEventListener("input", render);
+  $("btn-reload").addEventListener("click", loadShops);
+  $("btn-login").addEventListener("click", () => signInWithPopup(auth, new GoogleAuthProvider()));
+  $("btn-logout").addEventListener("click", () => signOut(auth));
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      $("gate").classList.remove("hidden");
+      $("panel").classList.add("hidden");
+      $("btn-logout").classList.add("hidden");
+      $("gate-msg").textContent = "سجّل دخول بحساب الأدمن للوصول للوحة التحكم.";
+      $("btn-login").classList.remove("hidden");
+      return;
+    }
+    const email = (user.email || "").toLowerCase();
+    if (!ADMIN_EMAILS.includes(email)) {
+      $("gate").classList.remove("hidden");
+      $("panel").classList.add("hidden");
+      $("btn-logout").classList.remove("hidden");
+      $("btn-login").classList.add("hidden");
+      $("gate-msg").textContent = "عذراً، هذا الحساب غير مصرح له بالدخول للوحة الإدارة.";
+      return;
+    }
+    $("gate").classList.add("hidden");
+    $("panel").classList.remove("hidden");
+    $("btn-logout").classList.remove("hidden");
+    await loadShops();
+  });
+</script>
 </body>
 </html>
