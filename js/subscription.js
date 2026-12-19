@@ -1,171 +1,166 @@
-import { $, fmt, ADMIN_WA, PAY } from "./firebase-config.js";
+import { $, esc, fmt, ADMIN_WA, PAY } from "./firebase-config.js";
 
-const SUB_PLANS = [
+const CUSTOM_PLANS = [
   {
     id: "economy",
-    name: "الاشتراك العادي (الاقتصادي)",
-    monthly: 5000,
-    badge: "اقتصادي",
+    name: "الباقة الاقتصادية",
+    badge: "أساسية",
+    color: "var(--accent)",
+    monthlyPrice: 5000,
     features: [
-      "تشغيل التطبيق بالكامل وإدارة الزبائن",
-      "تسجيل الديون والتسديدات بدون حدود",
-      "تنبيه واتساب يدوي لكل زبون",
-      "يعمل بدون إنترنت (أوفلاين)"
-    ],
-    durations: [
-      { id: "1m", label: "شهر واحد", price: 5000, note: "" },
-      { id: "3m", label: "ثلاثة أشهر", price: 15000, note: "" },
-      { id: "6m", label: "ستة أشهر", price: 30000, note: "" },
-      { id: "1y", label: "سنة كاملة", price: 50000, note: "تخفيض شهرين (بدل 60,000)" }
+      "تشغيل كامل للتطبيق وإدارة ديون الزبائن",
+      "عمل أوفلاين بدون إنترنت ومزامنة تلقائية",
+      "إرسال تذكير واتساب يدوي لكل زبون",
+      "حفظ آمن ومشفر لبيانات المحل"
     ]
   },
   {
     id: "plus",
-    name: "اشتراك البلاس (Plus)",
-    monthly: 7500,
+    name: "باقة بلاس (Plus)",
     badge: "الأكثر طلباً",
+    color: "var(--gold)",
+    monthlyPrice: 7500,
     features: [
-      "كل مميزات الاشتراك الاقتصادي",
-      "إرسال رابط كشف الحساب للمدين مع رسالة الواتساب",
-      "تفعيل زر الإرسال الجماعي لكل المدينين دفعة واحدة",
-      "صفحة خاصة لكل مدين للقراءة فقط لمتابعة ذمته"
-    ],
-    durations: [
-      { id: "1m", label: "شهر واحد", price: 7500, note: "" },
-      { id: "3m", label: "ثلاثة أشهر", price: 22500, note: "" },
-      { id: "6m", label: "ستة أشهر", price: 45000, note: "" },
-      { id: "1y", label: "سنة كاملة", price: 75000, note: "تخفيض شهرين (بدل 90,000)" }
+      "كل مميزات الباقة الاقتصادية",
+      "تذكير واتساب تلقائي مرة واحدة شهرياً",
+      "كشف حساب تفصيلي بالذمة مع رابط للمشاركة",
+      "دعم إضافي للميزات المتقدمة"
     ]
   },
   {
     id: "premium",
-    name: "الاشتراك البريميوم (Premium)",
-    monthly: 10000,
-    badge: "كامل المزايا",
+    name: "الباقة الشاملة (Premium)",
+    badge: "كاملة المزايا",
+    color: "#3CB39C",
+    monthlyPrice: 10000,
     features: [
-      "كل مميزات البلاس وصلاحيات أوسع",
-      "تفعيل زر طباعة ورقة كشف الحسابات",
-      "إدارة موظفين متعددين بصلاحيات مخصصة",
-      "تذكيرات تلقائية للديون المتأخرة",
-      "تقارير وإحصائيات مفصلة للديون والتسديدات",
-      "تصدير ونسخ احتياطي للبيانات",
-      "تخصيص اسم وشعار المحل في الرسائل والكشوفات"
-    ],
-    durations: [
-      { id: "1m", label: "شهر واحد", price: 10000, note: "" },
-      { id: "3m", label: "ثلاثة أشهر", price: 30000, note: "" },
-      { id: "6m", label: "ستة أشهر", price: 60000, note: "" },
-      { id: "1y", label: "سنة كاملة", price: 100000, note: "تخفيض شهرين (بدل 120,000)" }
+      "كل مميزات باقة بلاس",
+      "3 تنبيهات واتساب تلقائية شهرياً لكل زبون",
+      "صلاحيات كاملة لإدارة الموظفين والمبيعات",
+      "أولوية في الدعم الفني والتحديثات الجديدة"
     ]
   }
 ];
 
-let selectedPlan = null;
-let selectedDuration = null;
+const DURATIONS = [
+  { id: "1m", label: "شهر", months: 1, chargeMonths: 1 },
+  { id: "3m", label: "3 أشهر", months: 3, chargeMonths: 3 },
+  { id: "6m", label: "6 أشهر", months: 6, chargeMonths: 6 },
+  { id: "1y", label: "سنة (خصم شهرين)", months: 12, chargeMonths: 10 }
+];
+
+let selectedPlan = CUSTOM_PLANS[1]; // بلاس افتراضياً
+let selectedDur = DURATIONS[0];
 
 function renderPlans() {
-  const container = $("plans-list");
-  if (!container) return;
+  const box = $("plans-list");
+  if (!box) return;
 
-  container.innerHTML = SUB_PLANS.map((plan) => `
-    <div class="card plan-card" data-id="${plan.id}" style="cursor:pointer;border:2px solid var(--line);transition:border-color .15s">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <b style="font-size:1.08rem">${plan.name}</b>
-        <span class="pill" style="margin:0">${plan.badge}</span>
-      </div>
-      <div style="font-size:1.25rem;font-weight:700;color:var(--accent);margin:6px 0">${fmt(plan.monthly)} د.ع <small class="mute">/ شهر</small></div>
-      <ul style="margin:8px 0 0;padding-inline-start:20px;font-size:.88rem;color:var(--mute)">
-        ${plan.features.map((f) => `<li style="margin-bottom:4px">${f}</li>`).join("")}
-      </ul>
+  box.innerHTML = CUSTOM_PLANS.map((plan) => {
+    const isActive = plan.id === selectedPlan.id;
+    const priceForDur = plan.monthlyPrice * selectedDur.chargeMonths;
 
-      <div class="durations-box hidden" id="dur-${plan.id}" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
-        <div style="font-weight:700;font-size:.9rem;margin-bottom:8px">اختر مدة الاشتراك:</div>
-        <div style="display:grid;gap:8px">
-          ${plan.durations.map((d) => `
-            <button type="button" class="btn ghost dur-btn" data-plan="${plan.id}" data-dur="${d.id}" style="justify-content:space-between;padding:10px 12px;margin:0;text-align:start">
-              <span>
-                <b>${d.label}</b>
-                ${d.note ? `<small style="display:block;color:var(--gold);font-weight:600">${d.note}</small>` : ""}
-              </span>
-              <b style="color:var(--accent)">${fmt(d.price)} د.ع</b>
+    return `
+      <div class="card" style="border:2px solid ${isActive ? plan.color : "var(--line)"};transition:all .15s ease">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <h3 style="margin:0">${esc(plan.name)}</h3>
+          <span class="pill" style="background:var(--soft);color:${plan.color};margin:0">${esc(plan.badge)}</span>
+        </div>
+
+        <div style="font-size:1.55rem;font-weight:700;margin-bottom:10px">
+          ${fmt(priceForDur)} <small style="font-size:.85rem;font-weight:500">د.ع / ${esc(selectedDur.label)}</small>
+        </div>
+
+        <ul style="margin:0 0 12px;padding-inline-start:18px;font-size:.88rem;color:var(--ink)">
+          ${plan.features.map((f) => `<li style="margin-bottom:4px">${esc(f)}</li>`).join("")}
+        </ul>
+
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px">
+          ${DURATIONS.map((d) => `
+            <button type="button" class="btn sm ${isActive && d.id === selectedDur.id ? "primary" : "ghost"}"
+              data-plan="${esc(plan.id)}" data-dur="${esc(d.id)}"
+              style="padding:6px 4px;font-size:.76rem;min-height:36px">
+              ${esc(d.label.split(" ")[0])}
             </button>
           `).join("")}
         </div>
-      </div>
-    </div>
-  `).join("");
 
-  container.querySelectorAll(".plan-card").forEach((card) => {
-    card.addEventListener("click", (e) => {
-      if (e.target.closest(".dur-btn")) return;
-      const id = card.dataset.id;
-      selectedPlan = SUB_PLANS.find((x) => x.id === id);
+        <button type="button" class="btn ${isActive ? "primary" : "ghost"}" data-pick="${esc(plan.id)}">
+          ${isActive ? "تم اختيار هذه الباقة" : "اختيار هذه الباقة"}
+        </button>
+      </div>`;
+  }).join("");
 
-      container.querySelectorAll(".plan-card").forEach((c) => {
-        const isThis = c.dataset.id === id;
-        c.style.borderColor = isThis ? "var(--accent)" : "var(--line)";
-        c.querySelector(".durations-box")?.classList.toggle("hidden", !isThis);
-      });
+  box.querySelectorAll("[data-pick]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedPlan = CUSTOM_PLANS.find((p) => p.id === btn.dataset.pick) || selectedPlan;
+      renderPlans();
+      updateSummary();
     });
   });
 
-  container.querySelectorAll(".dur-btn").forEach((btn) => {
+  box.querySelectorAll("[data-dur]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const planId = btn.dataset.plan;
-      const durId = btn.dataset.dur;
-      selectedPlan = SUB_PLANS.find((x) => x.id === planId);
-      selectedDuration = selectedPlan?.durations.find((d) => d.id === durId);
-
-      container.querySelectorAll(".dur-btn").forEach((b) => {
-        b.style.borderColor = b === btn ? "var(--accent)" : "var(--line)";
-        b.style.background = b === btn ? "var(--soft)" : "transparent";
-      });
-
-      const summary = $("order-summary");
-      if (summary && selectedPlan && selectedDuration) {
-        summary.innerHTML = `
-          <div class="info-box">
-            <div>الباقة المختارة: <b>${selectedPlan.name}</b></div>
-            <div>المدة: <b>${selectedDuration.label}</b></div>
-            <div>المبلغ المطلوب: <b style="color:var(--accent)">${fmt(selectedDuration.price)} د.ع</b></div>
-          </div>`;
-        summary.classList.remove("hidden");
-      }
-      updateWaLink();
+      selectedPlan = CUSTOM_PLANS.find((p) => p.id === btn.dataset.plan) || selectedPlan;
+      selectedDur = DURATIONS.find((d) => d.id === btn.dataset.dur) || selectedDur;
+      renderPlans();
+      updateSummary();
     });
   });
 }
 
-function renderPayments() {
+function renderPayMethods() {
   const box = $("pay-methods");
   if (!box) return;
-  box.innerHTML = PAY.map(([name, num]) => `
+  const methods = PAY && typeof PAY === "object" ? Object.entries(PAY) : [];
+  if (!methods.length) {
+    box.innerHTML = `<div class="mute"><small>تواصل عبر واتساب لتأكيد طريقة الدفع (زين كاش / سوبر كي / آسياباي)</small></div>`;
+    return;
+  }
+  box.innerHTML = methods.map(([k, v]) => `
     <div class="row">
-      <b>${name}</b>
-      <span style="direction:ltr;font-weight:700;color:var(--accent)">${num}</span>
+      <b>${esc(k)}</b>
+      <span style="direction:ltr;font-weight:700">${esc(v)}</span>
     </div>
   `).join("");
 }
 
-function updateWaLink() {
-  const btn = $("btn-send-wa");
-  if (!btn) return;
-  const shop = ($("sub-shop")?.value || "").trim() || "محلي";
-  if (!selectedPlan || !selectedDuration) {
-    btn.href = "#";
-    btn.classList.add("locked-op");
-    btn.onclick = (e) => e.preventDefault();
-    return;
+function updateSummary() {
+  const sum = $("order-summary");
+  const wa = $("btn-send-wa");
+  const shop = ($("sub-shop")?.value || "").trim() || "غير محدد";
+  const total = selectedPlan.monthlyPrice * selectedDur.chargeMonths;
+
+  if (sum) {
+    sum.classList.remove("hidden");
+    sum.innerHTML = `
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span>الباقة المختارة:</span><b>${esc(selectedPlan.name)}</b>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span>المدة:</span><b>${esc(selectedDur.label)}</b>
+      </div>
+      <div style="display:flex;justify-content:space-between">
+        <span>المبلغ المطلوب:</span><b class="ok">${fmt(total)} د.ع</b>
+      </div>
+    `;
   }
-  btn.classList.remove("locked-op");
-  btn.onclick = null;
-  const msg = encodeURIComponent(
-    `السلام عليكم، أرغب بتفعيل اشتراك تطبيق دفتر الديون.\nاسم المحل: ${shop}\nالباقة: ${selectedPlan.name}\nالمدة: ${selectedDuration.label}\nالمبلغ: ${fmt(selectedDuration.price)} د.ع`
-  );
-  btn.href = `https://wa.me/${ADMIN_WA}?text=${msg}`;
+
+  if (wa) {
+    const text = encodeURIComponent(
+      `السلام عليكم، أرغب بتفعيل اشتراك تطبيق دفتر الديون:\n` +
+      `• اسم المحل: ${shop}\n` +
+      `• الباقة: ${selectedPlan.name}\n` +
+      `• المدة: ${selectedDur.label}\n` +
+      `• المبلغ: ${fmt(total)} د.ع\n` +
+      `سأقوم بإرفاق وصل التحويل الآن.`
+    );
+    wa.href = `https://wa.me/${ADMIN_WA || "9647700000000"}?text=${text}`;
+  }
 }
 
-$("sub-shop")?.addEventListener("input", updateWaLink);
+$("sub-shop")?.addEventListener("input", updateSummary);
+
 renderPlans();
-renderPayments();
-updateWaLink();
+renderPayMethods();
+updateSummary();
