@@ -54,6 +54,9 @@ let state = {
   unsubStaff: null
 };
 
+let deferredInstallPrompt = null;
+let bioUnlocked = false;
+
 /* ================= أدوات الواجهة والتنبيهات ================= */
 function toast(msg, type = "ok") {
   let el = $("toast");
@@ -67,7 +70,7 @@ function toast(msg, type = "ok") {
   el.className = `toast ${type}`;
   el.classList.remove("hidden");
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => el.classList.add("hidden"), 3000);
+  toast._t = setTimeout(() => el.classList.add("hidden"), 3200);
 }
 
 function setBtnLoading(btn, loading, origText = "") {
@@ -80,6 +83,177 @@ function setBtnLoading(btn, loading, origText = "") {
     btn.disabled = false;
     btn.innerHTML = origText || btn.dataset.orig || btn.innerHTML;
   }
+}
+
+/* ================= نظام المظهر (تلقائي / نهاري / داكن) ================= */
+function applyTheme(theme) {
+  const root = document.documentElement;
+  if (theme === "light" || theme === "dark") {
+    root.setAttribute("data-theme", theme);
+  } else {
+    root.removeAttribute("data-theme");
+    theme = "auto";
+  }
+  localStorage.setItem("df_theme", theme);
+  document.querySelectorAll("[data-theme-set]").forEach((btn) => {
+    btn.classList.toggle("on", btn.dataset.themeSet === theme);
+  });
+}
+
+function initTheme() {
+  const saved = localStorage.getItem("df_theme") || "auto";
+  applyTheme(saved);
+  document.querySelectorAll("[data-theme-set]").forEach((btn) => {
+    btn.addEventListener("click", () => applyTheme(btn.dataset.themeSet));
+  });
+}
+
+/* ================= تثبيت التطبيق (أندرويد وآيفون) ================= */
+function isIOS() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+}
+
+function isStandalone() {
+  return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+}
+
+async function triggerInstall() {
+  if (isStandalone()) {
+    return toast("التطبيق مثبت على جهازك بالفعل");
+  }
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    const choice = await deferredInstallPrompt.userChoice;
+    if (choice.outcome === "accepted") {
+      toast("تم تثبيت التطبيق بنجاح!");
+      $("install-banner")?.classList.add("hidden");
+    }
+    deferredInstallPrompt = null;
+  } else if (isIOS()) {
+    toast("على آيفون: اضغط زر المشاركة (↑) ثم اختر «إضافة إلى الصفحة الرئيسية»");
+  } else {
+    toast("من قائمة المتصفح (⋮) اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»");
+  }
+}
+
+function initInstallPrompt() {
+  const banner = $("install-banner");
+  const sub = $("install-sub");
+  const dismissed = localStorage.getItem("df_install_dismissed") === "1";
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (banner && !dismissed && !isStandalone()) {
+      banner.classList.remove("hidden");
+    }
+  });
+
+  if (isIOS() && !isStandalone() && !dismissed && banner) {
+    if (sub) sub.textContent = "اضغط مشاركة (↑) ثم «إضافة إلى الصفحة الرئيسية»";
+    banner.classList.remove("hidden");
+  }
+
+  $("btn-install")?.addEventListener("click", triggerInstall);
+  $("btn-install-set")?.addEventListener("click", triggerInstall);
+  $("btn-install-close")?.addEventListener("click", () => {
+    banner?.classList.add("hidden");
+    localStorage.setItem("df_install_dismissed", "1");
+  });
+}
+
+/* ================= القفل البايومتري (البصمة / Face ID) ================= */
+function updateBioUI() {
+  const enabled = localStorage.getItem("df_bio_enabled") === "1";
+  const statusEl = $("bio-status");
+  const btnEl = $("btn-toggle-bio");
+  if (statusEl) statusEl.textContent = enabled ? "مفعّل لحماية التطبيق" : "غير مفعّل";
+  if (btnEl) {
+    btnEl.textContent = enabled ? "إيقاف" : "تفعيل";
+    btnEl.classList.toggle("danger", enabled);
+    btnEl.classList.toggle("ghost", !enabled);
+  }
+}
+
+async function verifyBiometric() {
+  if (!window.PublicKeyCredential) {
+    toast("جهازك أو المتصفح لا يدعم القفل بالبصمة", "err");
+    return false;
+  }
+  const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false);
+  if (!available) {
+    toast("لم يتم العثور على بصمة أو قفل شاشة مفعّل في جهازك", "err");
+    return false;
+  }
+  try {
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const userId = crypto.getRandomValues(new Uint8Array(16));
+    await navigator.credentials.create({
+      publicKey: {
+        challenge,
+        rp: { name: "دفتر الديون" },
+        user: {
+          id: userId,
+          name: state.user?.email || "user@daftar",
+          displayName: state.profile?.shopName || "صاحب المحل"
+        },
+        pubKeyCredParams: [
+          { type: "public-key", alg: -7 },
+          { type: "public-key", alg: -257 }
+        ],
+        authenticatorSelection: {
+          authenticatorAttachment: "platform",
+          userVerification: "required"
+        },
+        timeout: 60000
+      }
+    });
+    return true;
+  } catch (err) {
+    console.warn("biometric canceled/error:", err);
+    return false;
+  }
+}
+
+function initBiometricEvents() {
+  updateBioUI();
+
+  $("btn-toggle-bio")?.addEventListener("click", async () => {
+    const enabled = localStorage.getItem("df_bio_enabled") === "1";
+    if (enabled) {
+      localStorage.removeItem("df_bio_enabled");
+      bioUnlocked = true;
+      updateBioUI();
+      toast("تم إيقاف القفل بالبصمة");
+    } else {
+      const ok = await verifyBiometric();
+      if (ok) {
+        localStorage.setItem("df_bio_enabled", "1");
+        bioUnlocked = true;
+        updateBioUI();
+        toast("تم تفعيل الدخول السريع بالبصمة!");
+      }
+    }
+  });
+
+  $("btn-bio-unlock")?.addEventListener("click", async () => {
+    const btn = $("btn-bio-unlock");
+    setBtnLoading(btn, true);
+    const ok = await verifyBiometric();
+    setBtnLoading(btn, false, "فتح بالبصمة / Face ID");
+    if (ok) {
+      bioUnlocked = true;
+      $("bio-lock")?.classList.add("hidden");
+      $("app")?.classList.remove("hidden");
+    } else {
+      toast("فشل التحقق، حاول مرة أخرى أو استخدم كلمة المرور", "err");
+    }
+  });
+
+  $("btn-bio-fallback")?.addEventListener("click", async () => {
+    $("bio-lock")?.classList.add("hidden");
+    await signOut(auth);
+  });
 }
 
 /* ================= التبديل بين الصفحات والتبويبات ================= */
@@ -379,6 +553,7 @@ async function handleLogin(e) {
   const btn = e.target.querySelector('button[type="submit"]');
   setBtnLoading(btn, true);
   try {
+    bioUnlocked = true;
     await signInWithEmailAndPassword(auth, email, pw);
     toast("أهلاً بعودتك!");
   } catch (err) {
@@ -401,6 +576,7 @@ async function handleRegister(e) {
   const btn = e.target.querySelector('button[type="submit"]');
   setBtnLoading(btn, true);
   try {
+    bioUnlocked = true;
     const cred = await createUserWithEmailAndPassword(auth, email, pw);
     const trialEnd = new Date(Date.now() + 7 * 86400000);
     await setDoc(doc(db, "shops", cred.user.uid), {
@@ -422,6 +598,7 @@ async function handleRegister(e) {
 
 async function handleGoogleSignIn() {
   try {
+    bioUnlocked = true;
     const provider = new GoogleAuthProvider();
     const res = await signInWithPopup(auth, provider);
     const snap = await getDoc(doc(db, "shops", res.user.uid));
@@ -452,7 +629,10 @@ function bindEvents() {
   $("form-login")?.addEventListener("submit", handleLogin);
   $("form-register")?.addEventListener("submit", handleRegister);
   $("btn-google")?.addEventListener("click", handleGoogleSignIn);
-  $("btn-logout")?.addEventListener("click", () => signOut(auth));
+  $("btn-logout")?.addEventListener("click", () => {
+    bioUnlocked = false;
+    signOut(auth);
+  });
 
   $("btn-open-add-cust")?.addEventListener("click", () => $("sheet-add-cust")?.classList.remove("hidden"));
   $("btn-close-add-cust")?.addEventListener("click", () => $("sheet-add-cust")?.classList.add("hidden"));
@@ -484,13 +664,22 @@ onAuthStateChanged(auth, async (user) => {
   state.user = user;
   if (!user) {
     clearListeners();
+    $("bio-lock")?.classList.add("hidden");
     $("auth")?.classList.remove("hidden");
     $("app")?.classList.add("hidden");
     return;
   }
 
   $("auth")?.classList.add("hidden");
-  $("app")?.classList.remove("hidden");
+
+  const bioEnabled = localStorage.getItem("df_bio_enabled") === "1";
+  if (bioEnabled && !bioUnlocked) {
+    $("app")?.classList.add("hidden");
+    $("bio-lock")?.classList.remove("hidden");
+  } else {
+    $("bio-lock")?.classList.add("hidden");
+    $("app")?.classList.remove("hidden");
+  }
 
   try {
     const snap = await getDoc(doc(db, "shops", user.uid));
@@ -510,5 +699,8 @@ onAuthStateChanged(auth, async (user) => {
   }
 });
 
+initTheme();
 initNetworkBanner();
+initInstallPrompt();
+initBiometricEvents();
 bindEvents();
