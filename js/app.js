@@ -822,7 +822,8 @@ function printStatement() {
     const d = toDate(t.createdAt) || new Date();
     return `<tr><td>${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}</td><td>${debt ? "دين" : "تسديد"}${t.note ? " - " + esc(t.note) : ""}</td><td>${debt ? fmt(a) : ""}</td><td>${debt ? "" : fmt(a)}</td><td>${fmt(run)}</td></tr>`;
   }).join("");
-  const logoHtml = state.profile?.logoUrl ? `<img src="${state.profile.logoUrl}" style="width:64px;height:64px;border-radius:12px;object-fit:cover;margin-bottom:8px">` : "";
+ const safeLogo = state.profile?.logoUrl && /^https?:\/\//i.test(state.profile.logoUrl) ? esc(state.profile.logoUrl) : "";
+  const logoHtml = safeLogo ? `<img src="${safeLogo}" style="width:64px;height:64px;border-radius:12px;object-fit:cover;margin-bottom:8px">` : "";
   const footerHtml = state.profile?.receiptFooter ? `<p style="margin-top:20px;color:#555;font-size:13px">${esc(state.profile.receiptFooter)}</p>` : "";
   const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب - ${esc(c.name)}</title>
   <style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;color:#111}h1{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #bbb;padding:7px;text-align:center;font-size:14px}th{background:#eee}.sum{margin-top:16px;font-size:18px;font-weight:700}small{color:#555}</style></head>
@@ -858,7 +859,7 @@ function renderTeam() {
   const used = state.staff.length;
   $("team-quota").textContent = `${used} / ${max}`;
   list.innerHTML = used ? state.staff.sort((a, b) => a.id.localeCompare(b.id)).map((m) => `
-    <div class="staff-item"><div><b>${esc(m.name)}</b> <span class="pill" style="margin:0">${ROLE_NAMES[m.role] || m.role}</span>
+    <div class="staff-item"><div><b>${esc(m.name)}</b> <span class="pill" style="margin:0">${esc(ROLE_NAMES[m.role] || m.role)}</span>
       <div class="mute"><small style="direction:ltr;display:inline-block">${esc(m.loginId || "")}</small> ${m.active ? "" : "<small class='debt'>• موقوف</small>"}</div></div>
       <div style="display:flex;gap:6px"><button type="button" class="btn sm ghost" data-st="toggle" data-slot="${esc(m.id)}">${m.active ? "إيقاف" : "تفعيل"}</button>
       <button type="button" class="btn sm danger" data-st="remove" data-slot="${esc(m.id)}">إزالة</button></div></div>`).join("")
