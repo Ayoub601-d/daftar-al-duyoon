@@ -620,4 +620,594 @@ async function addTransaction(type) {
   if (!state.shopId || !state.activeCustId || !requireActive() || !canDo("addTx")) return;
   const amt = Number($("tx-amount")?.value || 0);
   const note = ($("tx-note")?.value || "").trim();
-  if (!(amt >
+  if (!(amt > 0)) return toast("أدخل مبلغاً صحيحاً", "err");
+
+  const c = state.customers.find((x) => x.id === state.activeCustId);
+  if (!c) return;
+
+  const batch = writeBatch(db);
+  batch.set(doc(collection(db, "shops", state.shopId, "transactions")), {
+    customerId: c.id,
+    customerName: c.name,
+    type,
+    amount: amt,
+    note,
+    by: state.user.uid,
+    byName: state.staffName,
+    createdAt: serverTimestamp()
+  });
+  batch.update(doc(db, "shops", state.shopId, "customers", c.id), {
+    balance: increment(type === "debt" ? amt : -amt),
+    updatedAt: serverTimestamp()
+  });
+
+  const btns = [$("btn-tx-debt"), $("btn-tx-pay")];
+  btns.forEach((b) => b && (b.disabled = true));
+  try {
+    await commitSmart(batch.commit());
+    if ($("tx-amount")) $("tx-amount").value = "";
+    if ($("tx-note")) $("tx-note").value = "";
+    toast(type === "debt" ? "تم تسجيل الدين" : "تم تسجيل التسديد");
+
+    // إرسال رسالة واتساب شبه تلقائية إذا كان الزر مفعّلاً من الإعدادات
+    if (localStorage.getItem("df_wa_auto") === "1" && c.phone) {
+      const ph = normPhone(c.phone);
+      if (ph) {
+        const link = customerStatementUrl(c.id);
+        const newBal = Number(c.balance || 0) + (type === "debt" ? amt : -amt);
+        const text = encodeURIComponent(
+          `السلام عليكم ${c.name}،\n` +
+          `تم تسجيل ${type === "debt" ? "دين جديد" : "تسديد دفعة"} بمبلغ: ${fmt(amt)} د.ع\n` +
+          `الرصيد الحالي: ${fmt(newBal)} د.ع\n` +
+          `بواسطة: ${state.staffName || state.profile?.shopName || "النشاط"}\n` +
+          `لمشاهدة كشف الحساب الكامل:\n${link}`
+        );
+        window.open(`https://wa.me/${ph}?text=${text}`, "_blank");
+      }
+    }
+  } catch (err) {
+    toast("تعذر حفظ الحركة", "err");
+    console.error(err);
+  } finally {
+    btns.forEach((b) => b && (b.disabled = false));
+  }
+}
+
+/* ================= أدوات مساعدة ================= */
+const AUTH_ERRORS = {
+  "auth/invalid-credential": "بيانات الدخول غير صحيحة",
+  "auth/wrong-password": "كلمة المرور غير صحيحة",
+  "auth/user-not-found": "الحساب غير موجود",
+  "auth/email-already-in-use": "هذا الرقم أو الإيميل مسجل مسبقاً، سجّل دخول بدل إنشاء حساب",
+  "auth/weak-password": "كلمة المرور ضعيفة (6 أحرف على الأقل)",
+  "auth/too-many-requests": "محاولات كثيرة، انتظر قليلاً ثم حاول مرة ثانية",
+  "auth/network-request-failed": "تأكد من اتصال الإنترنت",
+  "auth/account-exists-with-different-credential": "هذا الإيميل مسجل بطريقة دخول ثانية (مثل Google)، استخدمها للدخول",
+  "auth/invalid-phone-number": "رقم الهاتف غير صحيح، اكتبه مثل 0770xxxxxxx",
+  "auth/invalid-verification-code": "رمز التحقق غير صحيح",
+  "auth/code-expired": "انتهت صلاحية الرمز، اطلب رمز جديد",
+  "auth/operation-not-allowed": "طريقة الدخول هذي غير مفعّلة في Firebase",
+  "auth/unauthorized-domain": "الدومين غير مضاف في Firebase (Authorized domains)",
+  "auth/billing-not-enabled": "إرسال SMS يحتاج تفعيل خطة Blaze",
+  "auth/quota-exceeded": "تجاوزت حد رسائل SMS، حاول لاحقاً"
+};
+const authErrMsg = (err) => AUTH_ERRORS[err?.code] || "حدث خطأ غير متوقع، حاول مرة ثانية";
+
+async function commitSmart(p) {
+  if (navigator.onLine) await p;
+  else p.catch((e) => console.error(e));
+}
+
+function requireActive() {
+  if (isSubExpired(state.profile)) {
+    toast("انتهى اشتراكك، جدّد الباقة للاستمرار", "err");
+    return false;
+  }
+  return true;
+}
+
+// ينشئ ملف النشاط تلقائياً + رمز الإحالة + 15 يوم إضافية عند وجود رمز إحالة صحيح
+async function ensureShop(user, extra = {}) {
+  const ref = doc(db, "shops", user.uid);
+  const snap = await getDoc(ref);
+  if (snap.exists()) return snap.data();
+
+  const refCode = user.uid.slice(0, 6).toUpperCase();
+  let trialDays = 30;
+  let validRefBy = "";
+
+  if (extra.refBy && extra.refBy !== refCode) {
+    try {
+      const rSnap = await getDoc(doc(db, "referrals", extra.refBy));
+      if (rSnap.exists()) {
+        validRefBy = extra.refBy;
+        trialDays = 45; // 30 + 15 يوم مجانية
+      }
+    } catch (_) {}
+  }
+
+  const data = {
+    ownerId: user.uid,
+    shopName: extra.shopName || (user.displayName ? `نشاط ${user.displayName}` : "نشاطي الجديد"),
+    phone: extra.phone || (user.phoneNumber || "").replace(/\D/g, ""),
+    email: extra.email || user.email || "",
+    refCode,
+    referredBy: validRefBy,
+    plan: "trial",
+    trialEnd: new Date(Date.now() + trialDays * 86400000),
+    createdAt: serverTimestamp()
+  };
+
+  await setDoc(ref, data);
+  await setDoc(doc(db, "referrals", refCode), { shopId: user.uid, createdAt: serverTimestamp() }).catch(() => {});
+  await setDoc(doc(db, "shops", user.uid, "publicProfile", "info"), {
+    shopName: data.shopName,
+    phone: data.phone,
+    logoUrl: ""
+  }, { merge: true }).catch(() => {});
+
+  if (validRefBy) {
+    await setDoc(doc(db, "referralClaims", user.uid), {
+      newShopId: user.uid,
+      refCode: validRefBy,
+      createdAt: serverTimestamp()
+    }).catch(() => {});
+  }
+
+  return data;
+}
+
+/* ================= المصاريف والتقارير (بلاس فما فوق) ================= */
+const EXP_CATS = ["إيجار", "رواتب وأجور", "كهرباء ومولدة", "نقل", "بضاعة", "أخرى"];
+
+function renderFinance() {
+  if (!$("ex-total")) return;
+  const now = new Date();
+  const inMonth = (v) => { const d = toDate(v) || now; return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); };
+  const exp = state.expenses.filter((e) => inMonth(e.createdAt));
+  const totalExp = exp.reduce((a, e) => a + Number(e.amount || 0), 0);
+  const income = state.transactions.filter((t) => t.type === "pay" && inMonth(t.createdAt)).reduce((a, t) => a + Number(t.amount || 0), 0);
+  const net = income - totalExp;
+  $("ex-total").textContent = fmt(totalExp);
+  $("ex-income").textContent = fmt(income);
+  $("ex-net").textContent = fmt(net);
+  $("ex-net").className = net < 0 ? "debt" : "ok";
+
+  const cats = $("ex-cats");
+  if (cats) {
+    const by = {};
+    exp.forEach((e) => (by[e.category] = (by[e.category] || 0) + Number(e.amount || 0)));
+    cats.innerHTML = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="row"><span>${esc(k)}</span><b>${fmt(v)} د.ع</b></div>`).join("") || `<div class="empty">لا مصاريف هذا الشهر</div>`;
+  }
+  const list = $("ex-list");
+  if (!list) return;
+  if (!state.expenses.length) { list.innerHTML = `<div class="empty">لا توجد مصاريف مسجلة</div>`; return; }
+  list.innerHTML = state.expenses.slice(0, 40).map((e) => {
+    const d = toDate(e.createdAt) || now;
+    return `<div class="txi"><div><b>${esc(e.category)}</b><div class="mute"><small>${esc(e.note || "—")} • ${esc(e.byName || "")}</small></div></div>
+      <div style="text-align:end"><b class="debt">-${fmt(e.amount)} د.ع</b><time style="display:block">${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}</time>
+      <button type="button" class="link-btn owner-only" data-del-exp="${esc(e.id)}" style="margin:0;padding:0;color:var(--debt)">حذف</button></div></div>`;
+  }).join("");
+  list.querySelectorAll("[data-del-exp]").forEach((b) => b.addEventListener("click", () => {
+    if (!confirm("حذف هذا المصروف؟")) return;
+    withBusy(b, () => commitSmart(deleteDoc(doc(db, "shops", state.shopId, "expenses", b.dataset.delExp))));
+  }));
+}
+
+async function addExpense(e) {
+  e.preventDefault();
+  if (!state.shopId || !requireActive() || !canDo("expenses") || !hasTier("growth")) return;
+  const amount = Number($("ex-amount")?.value || 0);
+  if (!(amount > 0)) return toast("أدخل مبلغاً صحيحاً", "err");
+  await withBusy(e.target.querySelector('button[type="submit"]'), async () => {
+    try {
+      await commitSmart(setDoc(doc(collection(db, "shops", state.shopId, "expenses")), {
+        amount, category: $("ex-cat").value, note: ($("ex-note")?.value || "").trim(),
+        by: state.user.uid, byName: state.staffName, createdAt: serverTimestamp()
+      }));
+      e.target.reset();
+      toast("تمت إضافة المصروف");
+    } catch (err) { console.error(err); toast("تعذر حفظ المصروف", "err"); }
+  });
+}
+
+/* ================= كشف الحساب للطباعة (بلاس فما فوق) ================= */
+function printStatement() {
+  const c = state.customers.find((x) => x.id === state.activeCustId);
+  if (!c || !hasTier("growth")) return;
+  let run = 0;
+  const rows = state.transactions.filter((t) => t.customerId === c.id).slice().reverse().map((t) => {
+    const a = Number(t.amount || 0), debt = t.type === "debt";
+    run += debt ? a : -a;
+    const d = toDate(t.createdAt) || new Date();
+    return `<tr><td>${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}</td><td>${debt ? "دين" : "تسديد"}${t.note ? " - " + esc(t.note) : ""}</td><td>${debt ? fmt(a) : ""}</td><td>${debt ? "" : fmt(a)}</td><td>${fmt(run)}</td></tr>`;
+  }).join("");
+  const logoHtml = state.profile?.logoUrl ? `<img src="${state.profile.logoUrl}" style="width:64px;height:64px;border-radius:12px;object-fit:cover;margin-bottom:8px">` : "";
+  const footerHtml = state.profile?.receiptFooter ? `<p style="margin-top:20px;color:#555;font-size:13px">${esc(state.profile.receiptFooter)}</p>` : "";
+  const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب - ${esc(c.name)}</title>
+  <style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;color:#111}h1{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #bbb;padding:7px;text-align:center;font-size:14px}th{background:#eee}.sum{margin-top:16px;font-size:18px;font-weight:700}small{color:#555}</style></head>
+  <body>${logoHtml}<h1>${esc(state.profile?.shopName || "دفتر الديون")}</h1><div>كشف حساب الزبون: <b>${esc(c.name)}</b> ${c.phone ? "<small>(" + esc(c.phone) + ")</small>" : ""}</div>
+  <small>تاريخ الطباعة: ${new Date().toLocaleDateString("en-GB")}</small>
+  <table><thead><tr><th>التاريخ</th><th>البيان</th><th>مدين (دين)</th><th>دائن (تسديد)</th><th>الرصيد</th></tr></thead><tbody>${rows || '<tr><td colspan="5">لا توجد حركات</td></tr>'}</tbody></table>
+  <div class="sum">الرصيد المتبقي: ${fmt(c.balance || 0)} د.ع</div>${footerHtml}</body></html>`;
+  const w = window.open("", "_blank");
+  if (!w) return toast("اسمح للنوافذ المنبثقة ثم أعد المحاولة", "err");
+  w.document.write(html);
+  w.document.close();
+  w.focus();
+  setTimeout(() => w.print(), 350);
+}
+
+/* ================= الفريق: الموظفون وصلاحياتهم ================= */
+async function createStaffAuthUser(email, pw) {
+  const sec = initializeApp(firebaseConfig, "staff-" + Date.now());
+  try {
+    const a = getAuth(sec);
+    const cred = await createUserWithEmailAndPassword(a, email, pw);
+    await signOut(a);
+    return cred.user.uid;
+  } finally {
+    await deleteApp(sec).catch(() => {});
+  }
+}
+
+function renderTeam() {
+  const list = $("team-list");
+  if (!list) return;
+  const max = TIER_MAX_STAFF[state.tier];
+  const used = state.staff.length;
+  $("team-quota").textContent = `${used} / ${max}`;
+  list.innerHTML = used ? state.staff.sort((a, b) => a.id.localeCompare(b.id)).map((m) => `
+    <div class="staff-item"><div><b>${esc(m.name)}</b> <span class="pill" style="margin:0">${ROLE_NAMES[m.role] || m.role}</span>
+      <div class="mute"><small style="direction:ltr;display:inline-block">${esc(m.loginId || "")}</small> ${m.active ? "" : "<small class='debt'>• موقوف</small>"}</div></div>
+      <div style="display:flex;gap:6px"><button type="button" class="btn sm ghost" data-st="toggle" data-slot="${esc(m.id)}">${m.active ? "إيقاف" : "تفعيل"}</button>
+      <button type="button" class="btn sm danger" data-st="remove" data-slot="${esc(m.id)}">إزالة</button></div></div>`).join("")
+    : `<div class="empty">لم تضف موظفين بعد</div>`;
+  list.querySelectorAll("[data-st]").forEach((b) => b.addEventListener("click", () => staffAction(b)));
+
+  const full = used >= max;
+  $("team-form-wrap")?.classList.toggle("hidden", full);
+  $("team-full")?.classList.toggle("hidden", !full);
+  const sel = $("st-role");
+  if (sel) {
+    const usedRoles = state.staff.map((m) => m.role);
+    let roles = state.tier === "starter" ? ["worker"] : state.tier === "growth" ? ["accountant", "worker"].filter((r) => !usedRoles.includes(r)) : ["worker", "accountant"];
+    sel.innerHTML = roles.map((r) => `<option value="${r}">${ROLE_NAMES[r]}</option>`).join("");
+    syncPermBoxes();
+  }
+}
+
+function syncPermBoxes() {
+  const p = DEFAULT_PERMS[$("st-role")?.value] || DEFAULT_PERMS.worker;
+  if ($("sp-cust")) $("sp-cust").checked = p.addCustomer;
+  if ($("sp-tx")) $("sp-tx").checked = p.addTx;
+  if ($("sp-exp")) $("sp-exp").checked = p.expenses;
+}
+
+async function addStaff(e) {
+  e.preventDefault();
+  if (state.role !== "owner" || !requireActive()) return;
+  const name = ($("st-name")?.value || "").trim();
+  const loginId = ($("st-id")?.value || "").trim();
+  const pw = $("st-pw")?.value || "";
+  const role = $("st-role")?.value;
+  const email = authEmail(loginId);
+  const slot = SLOTS.find((x) => !state.staff.some((m) => m.id === x));
+
+  if (!name) return toast("أدخل اسم الموظف", "err");
+  if (!email) return toast("أدخل رقم هاتف عراقي صحيح (11 رقم مثل 0770xxxxxxx) أو إيميل صحيح", "err");
+  if (pw.length < 6) return toast("كلمة المرور يجب أن تكون 6 أحرف على الأقل", "err");
+  if (!role) return toast("اختر وظيفة الموظف", "err");
+  if (!slot || state.staff.length >= TIER_MAX_STAFF[state.tier]) return toast("وصلت للحد الأقصى لعدد الموظفين في باقتك", "err");
+
+  const perms = hasTier("pro")
+    ? { addCustomer: $("sp-cust").checked, addTx: $("sp-tx").checked, expenses: $("sp-exp").checked && true }
+    : { ...DEFAULT_PERMS[role] };
+  await withBusy(e.target.querySelector('button[type="submit"]'), async () => {
+    let uid;
+    try { uid = await createStaffAuthUser(email, pw); } catch (err) { return toast(authErrMsg(err), "err"); }
+    try {
+      const batch = writeBatch(db);
+      batch.set(doc(db, "shops", state.shopId, "staff", slot), { uid, name, loginId, role, perms, active: true, createdAt: serverTimestamp() });
+      batch.set(doc(db, "staffIndex", uid), { shopId: state.shopId, slot, role, perms, active: true, name });
+      await batch.commit();
+      e.target.reset();
+      toast("تمت إضافة الموظف، أعطه رقمه وكلمة المرور ليدخل");
+    } catch (err) { console.error(err); toast("تعذر حفظ الموظف، تحقق من باقتك", "err"); }
+  });
+}
+
+async function staffAction(btn) {
+  const m = state.staff.find((x) => x.id === btn.dataset.slot);
+  if (!m) return;
+  const remove = btn.dataset.st === "remove";
+  if (remove && !confirm(`إزالة ${m.name} نهائياً من الفريق؟`)) return;
+  await withBusy(btn, async () => {
+    try {
+      const batch = writeBatch(db);
+      const sRef = doc(db, "shops", state.shopId, "staff", m.id);
+      const iRef = doc(db, "staffIndex", m.uid);
+      if (remove) { batch.delete(sRef); batch.delete(iRef); }
+      else { batch.update(sRef, { active: !m.active }); batch.update(iRef, { active: !m.active }); }
+      await batch.commit();
+    } catch (err) { console.error(err); toast("تعذر تنفيذ العملية", "err"); }
+  });
+}
+
+/* ================= تسجيل الدخول والمصادقة ================= */
+async function handleLogin(e) {
+  e.preventDefault();
+  const id = ($("l-id")?.value || "").trim();
+  const pw = $("l-pw")?.value || "";
+  const email = authEmail(id);
+  if (!email || !pw) return toast("أدخل رقم الهاتف/الإيميل وكلمة المرور", "err");
+
+  const btn = e.target.querySelector('button[type="submit"]');
+  setBtnLoading(btn, true);
+  try {
+    bioUnlocked = true;
+    await signInWithEmailAndPassword(auth, email, pw);
+    toast("أهلاً بعودتك!");
+  } catch (err) {
+    toast(authErrMsg(err), "err");
+  } finally {
+    setBtnLoading(btn, false);
+  }
+}
+
+async function handleRegister(e) {
+  e.preventDefault();
+  const shopName = ($("r-shop")?.value || "").trim();
+  const id = ($("r-id")?.value || "").trim();
+  const pw = $("r-pw")?.value || "";
+  const refBy = ($("r-ref")?.value || "").trim().toUpperCase();
+  const email = authEmail(id);
+  if (!shopName) return toast("أدخل اسم النشاط", "err");
+  if (!email) return toast("أدخل رقم هاتف عراقي صحيح أو إيميل صحيح", "err");
+  if (pw.length < 6) return toast("كلمة المرور يجب أن تكون 6 أحرف على الأقل", "err");
+
+  const btn = e.target.querySelector('button[type="submit"]');
+  setBtnLoading(btn, true);
+  try {
+    bioUnlocked = true;
+    state.pendingShop = { shopName, phone: normPhone(id), email, refBy };
+    await createUserWithEmailAndPassword(auth, email, pw);
+    toast("تم إنشاء حساب نشاطك بنجاح!");
+  } catch (err) {
+    state.pendingShop = null;
+    toast(authErrMsg(err), "err");
+  } finally {
+    setBtnLoading(btn, false);
+  }
+}
+
+async function socialSignIn(provider, label) {
+  try {
+    bioUnlocked = true;
+    await signInWithPopup(auth, provider);
+    toast(`تم تسجيل الدخول عبر ${label}`);
+  } catch (err) {
+    if (err.code === "auth/popup-closed-by-user" || err.code === "auth/cancelled-popup-request") return;
+    if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") {
+      return signInWithRedirect(auth, provider);
+    }
+    toast(authErrMsg(err), "err");
+  }
+}
+
+const handleGoogleSignIn = () => socialSignIn(new GoogleAuthProvider(), "Google");
+const handleFacebookSignIn = () => socialSignIn(new FacebookAuthProvider(), "Facebook");
+
+/* ---------- الدخول برقم الهاتف (رمز SMS) ---------- */
+let phoneConfirm = null;
+let recaptcha = null;
+
+function resetPhoneSheet() {
+  phoneConfirm = null;
+  $("ph-otp-box")?.classList.add("hidden");
+  document.querySelectorAll(".otp-digit").forEach((d) => (d.value = ""));
+  if (recaptcha) { try { recaptcha.clear(); } catch (_) {} recaptcha = null; }
+}
+
+async function sendPhoneCode() {
+  const raw = ($("ph-number")?.value || "").trim();
+  const phone = raw.startsWith("+") ? "+" + raw.replace(/\D/g, "") : toE164Phone(raw);
+  if (!phone) return toast("اكتب الرقم مثل 0770xxxxxxx", "err");
+
+  const btn = $("btn-ph-send");
+  setBtnLoading(btn, true);
+  try {
+    if (!recaptcha) recaptcha = new RecaptchaVerifier(auth, "recaptcha-container", { size: "invisible" });
+    phoneConfirm = await signInWithPhoneNumber(auth, phone, recaptcha);
+    $("ph-otp-box")?.classList.remove("hidden");
+    document.querySelector(".otp-digit")?.focus();
+    toast("تم إرسال رمز التحقق");
+  } catch (err) {
+    console.error(err);
+    if (recaptcha) { try { recaptcha.clear(); } catch (_) {} recaptcha = null; }
+    toast(authErrMsg(err), "err");
+  } finally {
+    setBtnLoading(btn, false, "إرسال الرمز");
+  }
+}
+
+async function verifyPhoneCode() {
+  const code = [...document.querySelectorAll(".otp-digit")].map((d) => d.value).join("");
+  if (code.length !== 6 || !phoneConfirm) return toast("أدخل الرمز المكوّن من 6 أرقام", "err");
+  const btn = $("btn-ph-verify");
+  setBtnLoading(btn, true);
+  try {
+    bioUnlocked = true;
+    await phoneConfirm.confirm(code);
+    $("sheet-phone")?.classList.add("hidden");
+    resetPhoneSheet();
+    toast("تم تسجيل الدخول");
+  } catch (err) {
+    toast(authErrMsg(err), "err");
+  } finally {
+    setBtnLoading(btn, false, "تأكيد الدخول");
+  }
+}
+
+async function handleForgot() {
+  const id = ($("l-id")?.value || "").trim();
+  if (!id.includes("@")) {
+    return toast("الاستعادة تتم عبر الإيميل. اكتب إيميلك أعلاه، وللأرقام تواصل مع الدعم", "err");
+  }
+  try {
+    await sendPasswordResetEmail(auth, id.toLowerCase());
+    toast("أرسلنا رابط استعادة كلمة المرور لإيميلك");
+  } catch (err) {
+    toast(authErrMsg(err), "err");
+  }
+}
+
+/* ================= التهيئة وربط الأحداث ================= */
+function bindEvents() {
+  updateWaAutoUI();
+
+  $("btn-toggle-wa-auto")?.addEventListener("click", () => {
+    if (state.role !== "owner") return;
+    const next = localStorage.getItem("df_wa_auto") === "1" ? "0" : "1";
+    localStorage.setItem("df_wa_auto", next);
+    updateWaAutoUI();
+    toast(next === "1" ? "تم تشغيل رسالة الواتساب التلقائية" : "تم إيقاف رسالة الواتساب التلقائية");
+  });
+
+  $("btn-share-ref")?.addEventListener("click", async () => {
+    const code = ($("my-ref-code")?.textContent || "").trim();
+    const url = `${location.origin}${location.pathname}?ref=${code}`;
+    const text = `سجّل في تطبيق دفتر الديون لإدارة ديون نشاطك، واستخدم رمز الإحالة (${code}) حتى تحصل أنت وأنا على 15 يوم مجاناً!\n${url}`;
+    if (navigator.share) {
+      await navigator.share({ title: "دفتر الديون", text, url }).catch(() => {});
+    } else {
+      await navigator.clipboard?.writeText(text).catch(() => {});
+      toast("تم نسخ رسالة الدعوة ورمز الإحالة!");
+    }
+  });
+
+  $("nav-home")?.addEventListener("click", () => showTab("home"));
+  $("nav-cust")?.addEventListener("click", () => showTab("cust"));
+  $("nav-set")?.addEventListener("click", () => showTab("set"));
+  $("nav-exp")?.addEventListener("click", () => showTab("exp"));
+  $("nav-team")?.addEventListener("click", () => showTab("team"));
+  $("form-expense")?.addEventListener("submit", addExpense);
+  $("form-staff")?.addEventListener("submit", addStaff);
+  $("st-role")?.addEventListener("change", syncPermBoxes);
+  $("sc-print")?.addEventListener("click", (e) => withBusy(e.currentTarget, async () => printStatement()));
+  if ($("ex-cat")) $("ex-cat").innerHTML = EXP_CATS.map((c) => `<option>${c}</option>`).join("");
+
+  $("cust-search")?.addEventListener("input", renderCustomers);
+  $("form-login")?.addEventListener("submit", handleLogin);
+  $("form-register")?.addEventListener("submit", handleRegister);
+  $("btn-google")?.addEventListener("click", (e) => withBusy(e.currentTarget, handleGoogleSignIn));
+  $("btn-facebook")?.addEventListener("click", (e) => withBusy(e.currentTarget, handleFacebookSignIn));
+  $("btn-ph-send")?.addEventListener("click", sendPhoneCode);
+  $("btn-ph-verify")?.addEventListener("click", verifyPhoneCode);
+  $("btn-ph-close")?.addEventListener("click", resetPhoneSheet);
+  $("btn-forgot")?.addEventListener("click", (e) => withBusy(e.currentTarget, handleForgot));
+  $("btn-logout")?.addEventListener("click", (e) => withBusy(e.currentTarget, async () => {
+    bioUnlocked = false;
+    await signOut(auth);
+  }));
+
+  $("btn-open-add-cust")?.addEventListener("click", () => $("sheet-add-cust")?.classList.remove("hidden"));
+  $("btn-close-add-cust")?.addEventListener("click", () => $("sheet-add-cust")?.classList.add("hidden"));
+  $("form-add-cust")?.addEventListener("submit", addCustomer);
+
+  $("btn-close-cust")?.addEventListener("click", () => {
+    state.activeCustId = null;
+    $("sheet-cust")?.classList.add("hidden");
+  });
+  $("btn-tx-debt")?.addEventListener("click", (e) => withBusy(e.currentTarget, () => addTransaction("debt")));
+  $("btn-tx-pay")?.addEventListener("click", (e) => withBusy(e.currentTarget, () => addTransaction("pay")));
+
+  $("tab-login")?.addEventListener("click", () => {
+    $("tab-login").classList.add("on");
+    $("tab-reg").classList.remove("on");
+    $("form-login").classList.remove("hidden");
+    $("form-register").classList.add("hidden");
+  });
+  $("tab-reg")?.addEventListener("click", () => {
+    $("tab-reg").classList.add("on");
+    $("tab-login").classList.remove("on");
+    $("form-register").classList.remove("hidden");
+    $("form-login").classList.add("hidden");
+  });
+}
+
+/* ================= مراقبة المصادقة ================= */
+onAuthStateChanged(auth, async (user) => {
+  state.user = user;
+  $("splash")?.remove();
+  if (!user) {
+    clearListeners();
+    state.profile = null;
+    state.shopId = null;
+    state.activeCustId = null;
+    ["sheet-cust", "sheet-add-cust", "sheet-phone"].forEach((id) => $(id)?.classList.add("hidden"));
+    $("bio-lock")?.classList.add("hidden");
+    $("auth")?.classList.remove("hidden");
+    $("app")?.classList.add("hidden");
+    return;
+  }
+
+  $("auth")?.classList.add("hidden");
+
+  const bioEnabled = localStorage.getItem("df_bio_enabled") === "1";
+  if (bioEnabled && !bioUnlocked) {
+    $("app")?.classList.add("hidden");
+    $("bio-lock")?.classList.remove("hidden");
+  } else {
+    $("bio-lock")?.classList.add("hidden");
+    $("app")?.classList.remove("hidden");
+  }
+
+  state.role = "owner";
+  state.perms = {};
+  state.staffName = "";
+  let shopId = user.uid;
+  try {
+    const ixSnap = await getDoc(doc(db, "staffIndex", user.uid));
+    if (ixSnap.exists()) {
+      const ix = ixSnap.data();
+      if (!ix.active) {
+        toast("حسابك موقوف، تواصل مع صاحب النشاط", "err");
+        await signOut(auth);
+        return;
+      }
+      state.role = ix.role || "worker";
+      state.perms = ix.perms || {};
+      state.staffName = ix.name || "";
+      shopId = ix.shopId;
+      state.profile = (await getDoc(doc(db, "shops", shopId))).data();
+    } else {
+      const extra = state.pendingShop || {};
+      state.pendingShop = null;
+      state.profile = await ensureShop(user, extra);
+      state.staffName = state.profile?.shopName || "";
+    }
+  } catch (err) {
+    console.error("profile load error:", err);
+    state.profile = state.profile || { shopName: "دفتر الديون" };
+  }
+  updateHeaderInfo();
+  showTab("home");
+  subscribeShopData(shopId);
+});
+
+initTheme();
+initNetworkBanner();
+initInstallPrompt();
+initBiometricEvents();
+bindEvents();
+
+getRedirectResult(auth).catch((err) => toast(authErrMsg(err), "err"));
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch((e) => console.warn("SW:", e));
+  });
+}
+
+window.__appReady = true;
