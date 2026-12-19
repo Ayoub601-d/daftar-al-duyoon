@@ -66,8 +66,7 @@ let state = {
   tier: "starter",
   perms: {},
   staffName: "",
-  expenses: [],
-  staff: []
+  expenses: []
 };
 
 let deferredInstallPrompt = null;
@@ -101,11 +100,15 @@ function setBtnLoading(btn, loading, origText = "") {
   }
 }
 
-// يقفل الزر ويعرض سبنر "جاري التحميل..." طول تنفيذ العملية
 async function withBusy(btn, fn) {
   if (btn?.disabled) return;
   setBtnLoading(btn, true);
   try { return await fn(); } finally { setBtnLoading(btn, false); }
+}
+
+function customerStatementUrl(custId) {
+  const base = location.origin + location.pathname.replace(/\/[^/]*$/, "/");
+  return `${base}statement.html?s=${encodeURIComponent(state.shopId)}&c=${encodeURIComponent(custId)}`;
 }
 
 /* ================= الباقات والصلاحيات ================= */
@@ -133,7 +136,7 @@ function applyAccess() {
   if (pn) pn.textContent = TIER_NAMES[state.tier] + (state.profile?.plan === "trial" ? " (تجربة)" : "");
 }
 
-/* ================= نظام المظهر بزر واحد (تلقائي ← نهاري ← داكن) ================= */
+/* ================= نظام المظهر ================= */
 const THEME_LABELS = {
   auto: "تلقائي (حسب الجهاز)",
   light: "نهاري",
@@ -156,11 +159,23 @@ function applyTheme(theme) {
 
 function initTheme() {
   applyTheme(localStorage.getItem("df_theme") || "auto");
-  // تفويض الأحداث: يشتغل حتى لو تغيّر الـ HTML
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-theme-set]");
     if (b) applyTheme(b.dataset.themeSet);
   });
+}
+
+/* ================= مفتاح الواتساب التلقائي ================= */
+function updateWaAutoUI() {
+  const on = localStorage.getItem("df_wa_auto") === "1";
+  const st = $("wa-auto-status");
+  const btn = $("btn-toggle-wa-auto");
+  if (st) st.textContent = on ? "مفعّل (تفتح رسالة واتساب بعد كل حركة)" : "مطفأ";
+  if (btn) {
+    btn.textContent = on ? "إيقاف" : "تشغيل";
+    btn.classList.toggle("danger", on);
+    btn.classList.toggle("ghost", !on);
+  }
 }
 
 /* ================= تثبيت التطبيق (أندرويد وآيفون) ================= */
@@ -210,6 +225,7 @@ function initInstallPrompt() {
   }
 
   $("btn-install")?.addEventListener("click", triggerInstall);
+  $("btn-install-set")?.addEventListener("click", triggerInstall);
   $("btn-install-close")?.addEventListener("click", () => {
     banner?.classList.add("hidden");
     localStorage.setItem("df_install_dismissed", "1");
@@ -276,21 +292,21 @@ function initBiometricEvents() {
     const tb = ev.currentTarget;
     setBtnLoading(tb, true);
     try {
-    const enabled = localStorage.getItem("df_bio_enabled") === "1";
-    if (enabled) {
-      localStorage.removeItem("df_bio_enabled");
-      bioUnlocked = true;
-      updateBioUI();
-      toast("تم إيقاف القفل بالبصمة");
-    } else {
-      const ok = await verifyBiometric();
-      if (ok) {
-        localStorage.setItem("df_bio_enabled", "1");
+      const enabled = localStorage.getItem("df_bio_enabled") === "1";
+      if (enabled) {
+        localStorage.removeItem("df_bio_enabled");
         bioUnlocked = true;
         updateBioUI();
-        toast("تم تفعيل الدخول السريع بالبصمة!");
+        toast("تم إيقاف القفل بالبصمة");
+      } else {
+        const ok = await verifyBiometric();
+        if (ok) {
+          localStorage.setItem("df_bio_enabled", "1");
+          bioUnlocked = true;
+          updateBioUI();
+          toast("تم تفعيل الدخول السريع بالبصمة!");
+        }
       }
-    }
     } finally {
       setBtnLoading(tb, false);
       updateBioUI();
@@ -370,6 +386,11 @@ function updateHeaderInfo() {
     }
   }
   if (expBanner) expBanner.classList.toggle("hidden", !expired);
+
+  // تحديث رمز الإحالة في الإعدادات
+  const refCode = p.refCode || (state.shopId ? state.shopId.slice(0, 6).toUpperCase() : "");
+  if ($("my-ref-code") && refCode) $("my-ref-code").textContent = refCode;
+
   state.tier = calcTier(p);
   applyAccess();
 }
@@ -522,8 +543,9 @@ function renderCustomerSheet(id) {
   const waBtn = $("sc-wa");
   if (waBtn) {
     const ph = normPhone(c.phone || "");
+    const link = customerStatementUrl(c.id);
     const msg = encodeURIComponent(
-      `السلام عليكم ${c.name}،\nتحية طيبة من ${state.profile?.shopName || "المحل"}.\nمجموع الذمة الحالية المسجلة لدينا هو: ${fmt(c.balance || 0)} دينار عراقي.\nشكراً لتعاملكم معنا.`
+      `السلام عليكم ${c.name}،\nتحية طيبة من ${state.profile?.shopName || "المحل"}.\nمجموع الذمة الحالية المسجلة لدينا هو: ${fmt(c.balance || 0)} دينار عراقي.\nلمشاهدة كشف الحساب الكامل:\n${link}\nشكراً لتعاملكم معنا.`
     );
     waBtn.onclick = () => {
       if (!ph) return toast("لا يوجد رقم هاتف مسجل لهذا الزبون", "err");
@@ -593,7 +615,6 @@ async function addTransaction(type) {
   const c = state.customers.find((x) => x.id === state.activeCustId);
   if (!c) return;
 
-  // عملية واحدة ذرّية: الحركة + تحديث الرصيد (بدون أخطاء تزامن)
   const batch = writeBatch(db);
   batch.set(doc(collection(db, "shops", state.shopId, "transactions")), {
     customerId: c.id,
@@ -617,6 +638,23 @@ async function addTransaction(type) {
     if ($("tx-amount")) $("tx-amount").value = "";
     if ($("tx-note")) $("tx-note").value = "";
     toast(type === "debt" ? "تم تسجيل الدين" : "تم تسجيل التسديد");
+
+    // إرسال رسالة واتساب شبه تلقائية إذا كان الزر مفعّلاً من الإعدادات
+    if (localStorage.getItem("df_wa_auto") === "1" && c.phone) {
+      const ph = normPhone(c.phone);
+      if (ph) {
+        const link = customerStatementUrl(c.id);
+        const newBal = Number(c.balance || 0) + (type === "debt" ? amt : -amt);
+        const text = encodeURIComponent(
+          `السلام عليكم ${c.name}،\n` +
+          `تم تسجيل ${type === "debt" ? "دين جديد" : "تسديد دفعة"} بمبلغ: ${fmt(amt)} د.ع\n` +
+          `الرصيد الحالي: ${fmt(newBal)} د.ع\n` +
+          `بواسطة: ${state.staffName || state.profile?.shopName || "المحل"}\n` +
+          `لمشاهدة كشف الحساب الكامل:\n${link}`
+        );
+        window.open(`https://wa.me/${ph}?text=${text}`, "_blank");
+      }
+    }
   } catch (err) {
     toast("تعذر حفظ الحركة", "err");
     console.error(err);
@@ -645,7 +683,6 @@ const AUTH_ERRORS = {
 };
 const authErrMsg = (err) => AUTH_ERRORS[err?.code] || "حدث خطأ غير متوقع، حاول مرة ثانية";
 
-// أوفلاين: الكتابة تُحفظ محلياً وتتزامن لاحقاً، فلا ننتظر ردّ السيرفر
 async function commitSmart(p) {
   if (navigator.onLine) await p;
   else p.catch((e) => console.error(e));
@@ -659,21 +696,54 @@ function requireActive() {
   return true;
 }
 
-// ينشئ ملف المحل تلقائياً (7 أيام تجربة) لأي طريقة دخول جديدة
+// ينشئ ملف المحل تلقائياً + رمز الإحالة + 15 يوم إضافية عند وجود رمز إحالة صحيح
 async function ensureShop(user, extra = {}) {
   const ref = doc(db, "shops", user.uid);
   const snap = await getDoc(ref);
   if (snap.exists()) return snap.data();
+
+  const refCode = user.uid.slice(0, 6).toUpperCase();
+  let trialDays = 30;
+  let validRefBy = "";
+
+  if (extra.refBy && extra.refBy !== refCode) {
+    try {
+      const rSnap = await getDoc(doc(db, "referrals", extra.refBy));
+      if (rSnap.exists()) {
+        validRefBy = extra.refBy;
+        trialDays = 45; // 30 + 15 يوم مجانية
+      }
+    } catch (_) {}
+  }
+
   const data = {
     ownerId: user.uid,
     shopName: extra.shopName || (user.displayName ? `متجر ${user.displayName}` : "متجري الجديد"),
     phone: extra.phone || (user.phoneNumber || "").replace(/\D/g, ""),
     email: extra.email || user.email || "",
+    refCode,
+    referredBy: validRefBy,
     plan: "trial",
-    trialEnd: new Date(Date.now() + 7 * 86400000),
+    trialEnd: new Date(Date.now() + trialDays * 86400000),
     createdAt: serverTimestamp()
   };
+
   await setDoc(ref, data);
+  await setDoc(doc(db, "referrals", refCode), { shopId: user.uid, createdAt: serverTimestamp() }).catch(() => {});
+  await setDoc(doc(db, "shops", user.uid, "publicProfile", "info"), {
+    shopName: data.shopName,
+    phone: data.phone,
+    logoUrl: ""
+  }, { merge: true }).catch(() => {});
+
+  if (validRefBy) {
+    await setDoc(doc(db, "referralClaims", user.uid), {
+      newShopId: user.uid,
+      refCode: validRefBy,
+      createdAt: serverTimestamp()
+    }).catch(() => {});
+  }
+
   return data;
 }
 
@@ -742,12 +812,14 @@ function printStatement() {
     const d = toDate(t.createdAt) || new Date();
     return `<tr><td>${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}</td><td>${debt ? "دين" : "تسديد"}${t.note ? " - " + esc(t.note) : ""}</td><td>${debt ? fmt(a) : ""}</td><td>${debt ? "" : fmt(a)}</td><td>${fmt(run)}</td></tr>`;
   }).join("");
+  const logoHtml = state.profile?.logoUrl ? `<img src="${state.profile.logoUrl}" style="width:64px;height:64px;border-radius:12px;object-fit:cover;margin-bottom:8px">` : "";
+  const footerHtml = state.profile?.receiptFooter ? `<p style="margin-top:20px;color:#555;font-size:13px">${esc(state.profile.receiptFooter)}</p>` : "";
   const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب - ${esc(c.name)}</title>
   <style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;color:#111}h1{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #bbb;padding:7px;text-align:center;font-size:14px}th{background:#eee}.sum{margin-top:16px;font-size:18px;font-weight:700}small{color:#555}</style></head>
-  <body><h1>${esc(state.profile?.shopName || "دفتر الديون")}</h1><div>كشف حساب الزبون: <b>${esc(c.name)}</b> ${c.phone ? "<small>(" + esc(c.phone) + ")</small>" : ""}</div>
+  <body>${logoHtml}<h1>${esc(state.profile?.shopName || "دفتر الديون")}</h1><div>كشف حساب الزبون: <b>${esc(c.name)}</b> ${c.phone ? "<small>(" + esc(c.phone) + ")</small>" : ""}</div>
   <small>تاريخ الطباعة: ${new Date().toLocaleDateString("en-GB")}</small>
   <table><thead><tr><th>التاريخ</th><th>البيان</th><th>مدين (دين)</th><th>دائن (تسديد)</th><th>الرصيد</th></tr></thead><tbody>${rows || '<tr><td colspan="5">لا توجد حركات</td></tr>'}</tbody></table>
-  <div class="sum">الرصيد المتبقي: ${fmt(c.balance || 0)} د.ع</div></body></html>`;
+  <div class="sum">الرصيد المتبقي: ${fmt(c.balance || 0)} د.ع</div>${footerHtml}</body></html>`;
   const w = window.open("", "_blank");
   if (!w) return toast("اسمح للنوافذ المنبثقة ثم أعد المحاولة", "err");
   w.document.write(html);
@@ -758,7 +830,6 @@ function printStatement() {
 
 /* ================= الفريق: الموظفون وصلاحياتهم ================= */
 async function createStaffAuthUser(email, pw) {
-  // نسخة Firebase ثانوية حتى لا يخرج المالك من حسابه
   const sec = initializeApp(firebaseConfig, "staff-" + Date.now());
   try {
     const a = getAuth(sec);
@@ -812,8 +883,13 @@ async function addStaff(e) {
   const role = $("st-role")?.value;
   const email = authEmail(loginId);
   const slot = SLOTS.find((x) => !state.staff.some((m) => m.id === x));
-  if (!name || !email || pw.length < 6 || !role) return toast("أكمل الحقول (كلمة المرور 6 أحرف على الأقل)", "err");
+
+  if (!name) return toast("أدخل اسم الموظف", "err");
+  if (!email) return toast("أدخل رقم هاتف عراقي صحيح (11 رقم مثل 0770xxxxxxx) أو إيميل صحيح", "err");
+  if (pw.length < 6) return toast("كلمة المرور يجب أن تكون 6 أحرف على الأقل", "err");
+  if (!role) return toast("اختر وظيفة الموظف", "err");
   if (!slot || state.staff.length >= TIER_MAX_STAFF[state.tier]) return toast("وصلت للحد الأقصى لعدد الموظفين في باقتك", "err");
+
   const perms = hasTier("pro")
     ? { addCustomer: $("sp-cust").checked, addTx: $("sp-tx").checked, expenses: $("sp-exp").checked && true }
     : { ...DEFAULT_PERMS[role] };
@@ -874,17 +950,17 @@ async function handleRegister(e) {
   const shopName = ($("r-shop")?.value || "").trim();
   const id = ($("r-id")?.value || "").trim();
   const pw = $("r-pw")?.value || "";
+  const refBy = ($("r-ref")?.value || "").trim().toUpperCase();
   const email = authEmail(id);
-  if (!shopName || !email || pw.length < 6) {
-    return toast("أكمل الحقول (كلمة المرور 6 أحرف على الأقل)", "err");
-  }
+  if (!shopName) return toast("أدخل اسم المحل", "err");
+  if (!email) return toast("أدخل رقم هاتف عراقي صحيح أو إيميل صحيح", "err");
+  if (pw.length < 6) return toast("كلمة المرور يجب أن تكون 6 أحرف على الأقل", "err");
 
   const btn = e.target.querySelector('button[type="submit"]');
   setBtnLoading(btn, true);
   try {
     bioUnlocked = true;
-    // يُستخدم داخل onAuthStateChanged لإنشاء ملف المحل مرة واحدة فقط
-    state.pendingShop = { shopName, phone: normPhone(id), email };
+    state.pendingShop = { shopName, phone: normPhone(id), email, refBy };
     await createUserWithEmailAndPassword(auth, email, pw);
     toast("تم إنشاء حساب محلك بنجاح!");
   } catch (err) {
@@ -978,6 +1054,28 @@ async function handleForgot() {
 
 /* ================= التهيئة وربط الأحداث ================= */
 function bindEvents() {
+  updateWaAutoUI();
+
+  $("btn-toggle-wa-auto")?.addEventListener("click", () => {
+    if (state.role !== "owner") return;
+    const next = localStorage.getItem("df_wa_auto") === "1" ? "0" : "1";
+    localStorage.setItem("df_wa_auto", next);
+    updateWaAutoUI();
+    toast(next === "1" ? "تم تشغيل رسالة الواتساب التلقائية" : "تم إيقاف رسالة الواتساب التلقائية");
+  });
+
+  $("btn-share-ref")?.addEventListener("click", async () => {
+    const code = ($("my-ref-code")?.textContent || "").trim();
+    const url = `${location.origin}${location.pathname}?ref=${code}`;
+    const text = `سجّل في تطبيق دفتر الديون لإدارة ديون محلك، واستخدم رمز الإحالة (${code}) حتى تحصل أنت وأنا على 15 يوم مجاناً!\n${url}`;
+    if (navigator.share) {
+      await navigator.share({ title: "دفتر الديون", text, url }).catch(() => {});
+    } else {
+      await navigator.clipboard?.writeText(text).catch(() => {});
+      toast("تم نسخ رسالة الدعوة ورمز الإحالة!");
+    }
+  });
+
   $("nav-home")?.addEventListener("click", () => showTab("home"));
   $("nav-cust")?.addEventListener("click", () => showTab("cust"));
   $("nav-set")?.addEventListener("click", () => showTab("set"));
