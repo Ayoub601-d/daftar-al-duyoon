@@ -20,7 +20,7 @@ import {
   esc,
   fmt,
   toDate
-} from "./firebase-config.js?v=9";
+} from "./firebase-config.js?v=10";
 
 let allShops = [];
 
@@ -146,10 +146,22 @@ function renderShops() {
           <button type="button" class="btn sm primary" data-act="add30" data-id="${esc(s.id)}">+30 يوم</button>
           <button type="button" class="btn sm ghost" data-act="add90" data-id="${esc(s.id)}">+3 أشهر</button>
           <button type="button" class="btn sm ghost" data-act="add365" data-id="${esc(s.id)}">+سنة</button>
+          <select data-tier="${esc(s.id)}" style="width:auto;margin:0;min-height:38px;padding:4px 10px">
+            ${["starter", "growth", "pro"].map((t) => `<option value="${t}" ${(s.tier || "starter") === t ? "selected" : ""}>${{ starter: "اقتصادية 5000", growth: "بلاس 7500", pro: "شاملة 10000" }[t]}</option>`).join("")}
+          </select>
           <button type="button" class="btn sm danger" data-act="del" data-id="${esc(s.id)}">حذف</button>
         </div>
       </div>`;
   }).join("");
+
+  list.querySelectorAll("select[data-tier]").forEach((sel) => {
+    sel.addEventListener("change", async () => {
+      try {
+        await updateDoc(doc(db, "shops", sel.dataset.tier), { tier: sel.value });
+        toast("تم تغيير الباقة");
+      } catch (err) { toast("تعذر تغيير الباقة", "err"); }
+    });
+  });
 
   list.querySelectorAll("button[data-act]").forEach((btn) => {
     btn.addEventListener("click", () => handleAction(btn.dataset.id, btn.dataset.act));
@@ -164,8 +176,11 @@ async function handleAction(id, act) {
     if (!confirm(`هل أنت متأكد من حذف محل "${shop.shopName || id}"؟`)) return;
     try {
       // حذف الزبائن والحركات أولاً حتى لا تبقى بيانات يتيمة
-      for (const sub of ["customers", "transactions", "staff"]) {
+      for (const sub of ["customers", "transactions", "expenses", "staff"]) {
         const snap = await getDocs(collection(db, "shops", id, sub));
+        if (sub === "staff") {
+          for (const d of snap.docs) { const u = d.data().uid; if (u) await deleteDoc(doc(db, "staffIndex", u)).catch(() => {}); }
+        }
         for (let i = 0; i < snap.docs.length; i += 400) {
           const batch = writeBatch(db);
           snap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));

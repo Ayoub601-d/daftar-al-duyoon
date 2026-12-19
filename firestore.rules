@@ -2,10 +2,35 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // الأدمن = وجود مستند باسم uid الخاص به داخل المجموعة admins (تنشئه أنت يدوياً من Console)
     function isAdmin() {
       return request.auth != null &&
         exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function isOwner(shopId) {
+      return request.auth != null && request.auth.uid == shopId;
+    }
+
+    // ---- الباقة: trial = كاملة، وإلا حسب حقل tier الذي يضبطه الأدمن فقط ----
+    function tierOf(shopId) {
+      let s = get(/databases/$(database)/documents/shops/$(shopId)).data;
+      return s.plan == 'trial' ? 'pro' : (('tier' in s) ? s.tier : 'starter');
+    }
+    function slotsFor(t) {
+      return t == 'pro' ? ['s1','s2','s3','s4','s5'] : (t == 'growth' ? ['s1','s2'] : ['s1']);
+    }
+
+    // ---- الموظفون: سجل staffIndex/{uid} + مستند الخانة داخل المحل (حدّ العدد يُفرض على الخانات) ----
+    function ix() {
+      return get(/databases/$(database)/documents/staffIndex/$(request.auth.uid)).data;
+    }
+    function isStaff(shopId) {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/staffIndex/$(request.auth.uid))
+        && ix().shopId == shopId && ix().active == true
+        && get(/databases/$(database)/documents/shops/$(shopId)/staff/$(ix().slot)).data.uid == request.auth.uid;
+    }
+    function can(shopId, p) {
+      return isStaff(shopId) && ix().perms[p] == true;
     }
 
     match /admins/{uid} {
@@ -13,27 +38,57 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    match /shops/{shopId} {
-      allow read: if isAdmin() || (request.auth != null && request.auth.uid == shopId);
+    match /staffIndex/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.resource.data.shopId == request.auth.uid;
+      allow update, delete: if (request.auth != null && resource.data.shopId == request.auth.uid) || isAdmin();
+    }
 
-      // إنشاء المحل: تجربة 7 أيام كحد أقصى ولا يمكن وضع اشتراك من العميل
-      allow create: if request.auth != null && request.auth.uid == shopId
+    match /shops/{shopId} {
+      allow read: if isAdmin() || isOwner(shopId) || isStaff(shopId);
+
+      allow create: if isOwner(shopId)
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.plan == 'trial'
         && !('subEnd' in request.resource.data)
+        && !('tier' in request.resource.data)
         && request.resource.data.trialEnd <= request.time + duration.value(8, 'd');
 
-      // المالك لا يكدر يغيّر الاشتراك بنفسه، فقط الأدمن
-      allow update: if isAdmin() || (request.auth != null && request.auth.uid == shopId
+      allow update: if isAdmin() || (isOwner(shopId)
         && !request.resource.data.diff(resource.data).affectedKeys()
-            .hasAny(['subEnd', 'trialEnd', 'plan', 'ownerId']));
+            .hasAny(['subEnd', 'trialEnd', 'plan', 'tier', 'ownerId']));
 
       allow delete: if isAdmin();
     }
 
-    match /shops/{shopId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == shopId;
-      allow read, delete: if isAdmin();
+    // لا أحد (مالك أو موظف) يحذف الزبائن أو الحركات من داخل التطبيق
+    match /shops/{shopId}/customers/{cid} {
+      allow read: if isOwner(shopId) || isStaff(shopId) || isAdmin();
+      allow create: if isOwner(shopId) || can(shopId, 'addCustomer');
+      allow update: if isOwner(shopId) || (can(shopId, 'addTx')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance', 'updatedAt']));
+      allow delete: if isAdmin();
+    }
+
+    match /shops/{shopId}/transactions/{tid} {
+      allow read: if isOwner(shopId) || isStaff(shopId) || isAdmin();
+      allow create: if (isOwner(shopId) || can(shopId, 'addTx')) && request.resource.data.by == request.auth.uid;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    match /shops/{shopId}/expenses/{eid} {
+      allow read: if isAdmin() || ((isOwner(shopId) || can(shopId, 'expenses')) && tierOf(shopId) != 'starter');
+      allow create: if (isOwner(shopId) || can(shopId, 'expenses')) && tierOf(shopId) != 'starter'
+        && request.resource.data.by == request.auth.uid;
+      allow update: if false;
+      allow delete: if isOwner(shopId) || isAdmin();
+    }
+
+    match /shops/{shopId}/staff/{slot} {
+      allow read: if isOwner(shopId) || isAdmin();
+      allow create: if isOwner(shopId) && slot in slotsFor(tierOf(shopId));
+      allow update, delete: if isOwner(shopId) || (isAdmin() && request.method == 'delete');
     }
   }
 }

@@ -10,9 +10,11 @@ import {
   signInWithRedirect,
   getRedirectResult,
   RecaptchaVerifier,
-  signInWithPhoneNumber
+  signInWithPhoneNumber,
+  getAuth
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
+import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   doc,
   getDoc,
@@ -31,6 +33,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import {
+  firebaseConfig,
   auth,
   db,
   $,
@@ -43,7 +46,7 @@ import {
   ADMIN_WA,
   PAY,
   PLANS
-} from "./firebase-config.js?v=9";
+} from "./firebase-config.js?v=10";
 
 /* ================= الحالة العامة ================= */
 let state = {
@@ -58,7 +61,13 @@ let state = {
   tab: "home",
   unsubCust: null,
   unsubTx: null,
-  unsubStaff: null
+  unsubStaff: null,
+  unsubExp: null,
+  tier: "starter",
+  perms: {},
+  staffName: "",
+  expenses: [],
+  staff: []
 };
 
 let deferredInstallPrompt = null;
@@ -85,11 +94,43 @@ function setBtnLoading(btn, loading, origText = "") {
   if (loading) {
     btn.dataset.orig = btn.innerHTML;
     btn.disabled = true;
-    btn.innerHTML = `<span class="btn-spinner"></span><span>جاري التنفيذ...</span>`;
+    btn.innerHTML = `<span class="btn-spinner"></span><span>جاري التحميل...</span>`;
   } else {
     btn.disabled = false;
     btn.innerHTML = origText || btn.dataset.orig || btn.innerHTML;
   }
+}
+
+// يقفل الزر ويعرض سبنر "جاري التحميل..." طول تنفيذ العملية
+async function withBusy(btn, fn) {
+  if (btn?.disabled) return;
+  setBtnLoading(btn, true);
+  try { return await fn(); } finally { setBtnLoading(btn, false); }
+}
+
+/* ================= الباقات والصلاحيات ================= */
+const TIER_RANK = { starter: 1, growth: 2, pro: 3 };
+const TIER_NAMES = { starter: "الاقتصادية", growth: "بلاس", pro: "الشاملة" };
+const TIER_MAX_STAFF = { starter: 1, growth: 2, pro: 5 };
+const SLOTS = ["s1", "s2", "s3", "s4", "s5"];
+const ROLE_NAMES = { worker: "عامل", accountant: "محاسب" };
+const DEFAULT_PERMS = {
+  worker: { addCustomer: true, addTx: true, expenses: false },
+  accountant: { addCustomer: true, addTx: true, expenses: true }
+};
+const calcTier = (p) => (!p ? "starter" : p.plan === "trial" ? "pro" : TIER_RANK[p.tier] ? p.tier : "starter");
+const hasTier = (min) => TIER_RANK[state.tier] >= TIER_RANK[min];
+const canDo = (perm) => state.role === "owner" || !!state.perms?.[perm];
+
+function applyAccess() {
+  const b = document.body;
+  ["starter", "growth", "pro"].forEach((t) => b.classList.toggle("tier-" + t, state.tier === t));
+  b.classList.toggle("is-owner", state.role === "owner");
+  b.classList.toggle("perm-addcust", canDo("addCustomer"));
+  b.classList.toggle("perm-addtx", canDo("addTx"));
+  b.classList.toggle("perm-exp", canDo("expenses") && hasTier("growth"));
+  const pn = $("plan-name");
+  if (pn) pn.textContent = TIER_NAMES[state.tier] + (state.profile?.plan === "trial" ? " (تجربة)" : "");
 }
 
 /* ================= نظام المظهر بزر واحد (تلقائي ← نهاري ← داكن) ================= */
@@ -231,7 +272,10 @@ async function verifyBiometric() {
 function initBiometricEvents() {
   updateBioUI();
 
-  $("btn-toggle-bio")?.addEventListener("click", async () => {
+  $("btn-toggle-bio")?.addEventListener("click", async (ev) => {
+    const tb = ev.currentTarget;
+    setBtnLoading(tb, true);
+    try {
     const enabled = localStorage.getItem("df_bio_enabled") === "1";
     if (enabled) {
       localStorage.removeItem("df_bio_enabled");
@@ -246,6 +290,10 @@ function initBiometricEvents() {
         updateBioUI();
         toast("تم تفعيل الدخول السريع بالبصمة!");
       }
+    }
+    } finally {
+      setBtnLoading(tb, false);
+      updateBioUI();
     }
   });
 
@@ -272,7 +320,7 @@ function initBiometricEvents() {
 /* ================= التبديل بين الصفحات والتبويبات ================= */
 export function showTab(tabName) {
   state.tab = tabName;
-  ["home", "cust", "set"].forEach((t) => {
+  ["home", "cust", "exp", "team", "set"].forEach((t) => {
     const sec = $(`sec-${t}`);
     const nav = $(`nav-${t}`);
     if (sec) sec.classList.toggle("hidden", t !== tabName);
@@ -322,7 +370,8 @@ function updateHeaderInfo() {
     }
   }
   if (expBanner) expBanner.classList.toggle("hidden", !expired);
-  document.body.classList.toggle("is-owner", state.role === "owner");
+  state.tier = calcTier(p);
+  applyAccess();
 }
 
 /* ================= الاستماع للبيانات (Firestore) ================= */
@@ -330,7 +379,8 @@ function clearListeners() {
   if (state.unsubCust) state.unsubCust();
   if (state.unsubTx) state.unsubTx();
   if (state.unsubStaff) state.unsubStaff();
-  state.unsubCust = state.unsubTx = state.unsubStaff = null;
+  if (state.unsubExp) state.unsubExp();
+  state.unsubCust = state.unsubTx = state.unsubStaff = state.unsubExp = null;
 }
 
 function subscribeShopData(shopId) {
@@ -348,8 +398,22 @@ function subscribeShopData(shopId) {
   state.unsubTx = onSnapshot(qTx, (snap) => {
     state.transactions = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     renderDashboard();
+    renderFinance();
     if (state.activeCustId) renderCustomerSheet(state.activeCustId);
   }, (err) => console.error("tx error:", err));
+
+  if (hasTier("growth") && canDo("expenses")) {
+    state.unsubExp = onSnapshot(query(collection(db, "shops", shopId, "expenses"), orderBy("createdAt", "desc")), (snap) => {
+      state.expenses = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderFinance();
+    }, (err) => console.error("expenses error:", err));
+  }
+  if (state.role === "owner") {
+    state.unsubStaff = onSnapshot(collection(db, "shops", shopId, "staff"), (snap) => {
+      state.staff = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderTeam();
+    }, (err) => console.error("staff error:", err));
+  }
 }
 
 /* ================= عرض لوحة التحكم ================= */
@@ -495,7 +559,7 @@ function renderCustomerSheet(id) {
 /* ================= إضافة زبون / حركة ================= */
 async function addCustomer(e) {
   e.preventDefault();
-  if (!state.shopId || !requireActive()) return;
+  if (!state.shopId || !requireActive() || !canDo("addCustomer")) return;
   const name = ($("new-c-name")?.value || "").trim();
   const phone = ($("new-c-phone")?.value || "").trim();
   if (!name) return toast("أدخل اسم الزبون", "err");
@@ -521,7 +585,7 @@ async function addCustomer(e) {
 }
 
 async function addTransaction(type) {
-  if (!state.shopId || !state.activeCustId || !requireActive()) return;
+  if (!state.shopId || !state.activeCustId || !requireActive() || !canDo("addTx")) return;
   const amt = Number($("tx-amount")?.value || 0);
   const note = ($("tx-note")?.value || "").trim();
   if (!(amt > 0)) return toast("أدخل مبلغاً صحيحاً", "err");
@@ -537,6 +601,8 @@ async function addTransaction(type) {
     type,
     amount: amt,
     note,
+    by: state.user.uid,
+    byName: state.staffName,
     createdAt: serverTimestamp()
   });
   batch.update(doc(db, "shops", state.shopId, "customers", c.id), {
@@ -609,6 +675,177 @@ async function ensureShop(user, extra = {}) {
   };
   await setDoc(ref, data);
   return data;
+}
+
+/* ================= المصاريف والتقارير (بلاس فما فوق) ================= */
+const EXP_CATS = ["إيجار", "رواتب وأجور", "كهرباء ومولدة", "نقل", "بضاعة", "أخرى"];
+
+function renderFinance() {
+  if (!$("ex-total")) return;
+  const now = new Date();
+  const inMonth = (v) => { const d = toDate(v) || now; return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); };
+  const exp = state.expenses.filter((e) => inMonth(e.createdAt));
+  const totalExp = exp.reduce((a, e) => a + Number(e.amount || 0), 0);
+  const income = state.transactions.filter((t) => t.type === "pay" && inMonth(t.createdAt)).reduce((a, t) => a + Number(t.amount || 0), 0);
+  const net = income - totalExp;
+  $("ex-total").textContent = fmt(totalExp);
+  $("ex-income").textContent = fmt(income);
+  $("ex-net").textContent = fmt(net);
+  $("ex-net").className = net < 0 ? "debt" : "ok";
+
+  const cats = $("ex-cats");
+  if (cats) {
+    const by = {};
+    exp.forEach((e) => (by[e.category] = (by[e.category] || 0) + Number(e.amount || 0)));
+    cats.innerHTML = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="row"><span>${esc(k)}</span><b>${fmt(v)} د.ع</b></div>`).join("") || `<div class="empty">لا مصاريف هذا الشهر</div>`;
+  }
+  const list = $("ex-list");
+  if (!list) return;
+  if (!state.expenses.length) { list.innerHTML = `<div class="empty">لا توجد مصاريف مسجلة</div>`; return; }
+  list.innerHTML = state.expenses.slice(0, 40).map((e) => {
+    const d = toDate(e.createdAt) || now;
+    return `<div class="txi"><div><b>${esc(e.category)}</b><div class="mute"><small>${esc(e.note || "—")} • ${esc(e.byName || "")}</small></div></div>
+      <div style="text-align:end"><b class="debt">-${fmt(e.amount)} د.ع</b><time style="display:block">${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}</time>
+      <button type="button" class="link-btn owner-only" data-del-exp="${esc(e.id)}" style="margin:0;padding:0;color:var(--debt)">حذف</button></div></div>`;
+  }).join("");
+  list.querySelectorAll("[data-del-exp]").forEach((b) => b.addEventListener("click", () => {
+    if (!confirm("حذف هذا المصروف؟")) return;
+    withBusy(b, () => commitSmart(deleteDoc(doc(db, "shops", state.shopId, "expenses", b.dataset.delExp))));
+  }));
+}
+
+async function addExpense(e) {
+  e.preventDefault();
+  if (!state.shopId || !requireActive() || !canDo("expenses") || !hasTier("growth")) return;
+  const amount = Number($("ex-amount")?.value || 0);
+  if (!(amount > 0)) return toast("أدخل مبلغاً صحيحاً", "err");
+  await withBusy(e.target.querySelector('button[type="submit"]'), async () => {
+    try {
+      await commitSmart(setDoc(doc(collection(db, "shops", state.shopId, "expenses")), {
+        amount, category: $("ex-cat").value, note: ($("ex-note")?.value || "").trim(),
+        by: state.user.uid, byName: state.staffName, createdAt: serverTimestamp()
+      }));
+      e.target.reset();
+      toast("تمت إضافة المصروف");
+    } catch (err) { console.error(err); toast("تعذر حفظ المصروف", "err"); }
+  });
+}
+
+/* ================= كشف الحساب للطباعة (بلاس فما فوق) ================= */
+function printStatement() {
+  const c = state.customers.find((x) => x.id === state.activeCustId);
+  if (!c || !hasTier("growth")) return;
+  let run = 0;
+  const rows = state.transactions.filter((t) => t.customerId === c.id).slice().reverse().map((t) => {
+    const a = Number(t.amount || 0), debt = t.type === "debt";
+    run += debt ? a : -a;
+    const d = toDate(t.createdAt) || new Date();
+    return `<tr><td>${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}</td><td>${debt ? "دين" : "تسديد"}${t.note ? " - " + esc(t.note) : ""}</td><td>${debt ? fmt(a) : ""}</td><td>${debt ? "" : fmt(a)}</td><td>${fmt(run)}</td></tr>`;
+  }).join("");
+  const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب - ${esc(c.name)}</title>
+  <style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;color:#111}h1{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #bbb;padding:7px;text-align:center;font-size:14px}th{background:#eee}.sum{margin-top:16px;font-size:18px;font-weight:700}small{color:#555}</style></head>
+  <body><h1>${esc(state.profile?.shopName || "دفتر الديون")}</h1><div>كشف حساب الزبون: <b>${esc(c.name)}</b> ${c.phone ? "<small>(" + esc(c.phone) + ")</small>" : ""}</div>
+  <small>تاريخ الطباعة: ${new Date().toLocaleDateString("en-GB")}</small>
+  <table><thead><tr><th>التاريخ</th><th>البيان</th><th>مدين (دين)</th><th>دائن (تسديد)</th><th>الرصيد</th></tr></thead><tbody>${rows || '<tr><td colspan="5">لا توجد حركات</td></tr>'}</tbody></table>
+  <div class="sum">الرصيد المتبقي: ${fmt(c.balance || 0)} د.ع</div></body></html>`;
+  const w = window.open("", "_blank");
+  if (!w) return toast("اسمح للنوافذ المنبثقة ثم أعد المحاولة", "err");
+  w.document.write(html);
+  w.document.close();
+  w.focus();
+  setTimeout(() => w.print(), 350);
+}
+
+/* ================= الفريق: الموظفون وصلاحياتهم ================= */
+async function createStaffAuthUser(email, pw) {
+  // نسخة Firebase ثانوية حتى لا يخرج المالك من حسابه
+  const sec = initializeApp(firebaseConfig, "staff-" + Date.now());
+  try {
+    const a = getAuth(sec);
+    const cred = await createUserWithEmailAndPassword(a, email, pw);
+    await signOut(a);
+    return cred.user.uid;
+  } finally {
+    await deleteApp(sec).catch(() => {});
+  }
+}
+
+function renderTeam() {
+  const list = $("team-list");
+  if (!list) return;
+  const max = TIER_MAX_STAFF[state.tier];
+  const used = state.staff.length;
+  $("team-quota").textContent = `${used} / ${max}`;
+  list.innerHTML = used ? state.staff.sort((a, b) => a.id.localeCompare(b.id)).map((m) => `
+    <div class="staff-item"><div><b>${esc(m.name)}</b> <span class="pill" style="margin:0">${ROLE_NAMES[m.role] || m.role}</span>
+      <div class="mute"><small style="direction:ltr;display:inline-block">${esc(m.loginId || "")}</small> ${m.active ? "" : "<small class='debt'>• موقوف</small>"}</div></div>
+      <div style="display:flex;gap:6px"><button type="button" class="btn sm ghost" data-st="toggle" data-slot="${esc(m.id)}">${m.active ? "إيقاف" : "تفعيل"}</button>
+      <button type="button" class="btn sm danger" data-st="remove" data-slot="${esc(m.id)}">إزالة</button></div></div>`).join("")
+    : `<div class="empty">لم تضف موظفين بعد</div>`;
+  list.querySelectorAll("[data-st]").forEach((b) => b.addEventListener("click", () => staffAction(b)));
+
+  const full = used >= max;
+  $("team-form-wrap")?.classList.toggle("hidden", full);
+  $("team-full")?.classList.toggle("hidden", !full);
+  const sel = $("st-role");
+  if (sel) {
+    const usedRoles = state.staff.map((m) => m.role);
+    let roles = state.tier === "starter" ? ["worker"] : state.tier === "growth" ? ["accountant", "worker"].filter((r) => !usedRoles.includes(r)) : ["worker", "accountant"];
+    sel.innerHTML = roles.map((r) => `<option value="${r}">${ROLE_NAMES[r]}</option>`).join("");
+    syncPermBoxes();
+  }
+}
+
+function syncPermBoxes() {
+  const p = DEFAULT_PERMS[$("st-role")?.value] || DEFAULT_PERMS.worker;
+  if ($("sp-cust")) $("sp-cust").checked = p.addCustomer;
+  if ($("sp-tx")) $("sp-tx").checked = p.addTx;
+  if ($("sp-exp")) $("sp-exp").checked = p.expenses;
+}
+
+async function addStaff(e) {
+  e.preventDefault();
+  if (state.role !== "owner" || !requireActive()) return;
+  const name = ($("st-name")?.value || "").trim();
+  const loginId = ($("st-id")?.value || "").trim();
+  const pw = $("st-pw")?.value || "";
+  const role = $("st-role")?.value;
+  const email = authEmail(loginId);
+  const slot = SLOTS.find((x) => !state.staff.some((m) => m.id === x));
+  if (!name || !email || pw.length < 6 || !role) return toast("أكمل الحقول (كلمة المرور 6 أحرف على الأقل)", "err");
+  if (!slot || state.staff.length >= TIER_MAX_STAFF[state.tier]) return toast("وصلت للحد الأقصى لعدد الموظفين في باقتك", "err");
+  const perms = hasTier("pro")
+    ? { addCustomer: $("sp-cust").checked, addTx: $("sp-tx").checked, expenses: $("sp-exp").checked && true }
+    : { ...DEFAULT_PERMS[role] };
+  await withBusy(e.target.querySelector('button[type="submit"]'), async () => {
+    let uid;
+    try { uid = await createStaffAuthUser(email, pw); } catch (err) { return toast(authErrMsg(err), "err"); }
+    try {
+      const batch = writeBatch(db);
+      batch.set(doc(db, "shops", state.shopId, "staff", slot), { uid, name, loginId, role, perms, active: true, createdAt: serverTimestamp() });
+      batch.set(doc(db, "staffIndex", uid), { shopId: state.shopId, slot, role, perms, active: true, name });
+      await batch.commit();
+      e.target.reset();
+      toast("تمت إضافة الموظف، أعطه رقمه وكلمة المرور ليدخل");
+    } catch (err) { console.error(err); toast("تعذر حفظ الموظف، تحقق من باقتك", "err"); }
+  });
+}
+
+async function staffAction(btn) {
+  const m = state.staff.find((x) => x.id === btn.dataset.slot);
+  if (!m) return;
+  const remove = btn.dataset.st === "remove";
+  if (remove && !confirm(`إزالة ${m.name} نهائياً من الفريق؟`)) return;
+  await withBusy(btn, async () => {
+    try {
+      const batch = writeBatch(db);
+      const sRef = doc(db, "shops", state.shopId, "staff", m.id);
+      const iRef = doc(db, "staffIndex", m.uid);
+      if (remove) { batch.delete(sRef); batch.delete(iRef); }
+      else { batch.update(sRef, { active: !m.active }); batch.update(iRef, { active: !m.active }); }
+      await batch.commit();
+    } catch (err) { console.error(err); toast("تعذر تنفيذ العملية", "err"); }
+  });
 }
 
 /* ================= تسجيل الدخول والمصادقة ================= */
@@ -744,20 +981,27 @@ function bindEvents() {
   $("nav-home")?.addEventListener("click", () => showTab("home"));
   $("nav-cust")?.addEventListener("click", () => showTab("cust"));
   $("nav-set")?.addEventListener("click", () => showTab("set"));
+  $("nav-exp")?.addEventListener("click", () => showTab("exp"));
+  $("nav-team")?.addEventListener("click", () => showTab("team"));
+  $("form-expense")?.addEventListener("submit", addExpense);
+  $("form-staff")?.addEventListener("submit", addStaff);
+  $("st-role")?.addEventListener("change", syncPermBoxes);
+  $("sc-print")?.addEventListener("click", (e) => withBusy(e.currentTarget, async () => printStatement()));
+  if ($("ex-cat")) $("ex-cat").innerHTML = EXP_CATS.map((c) => `<option>${c}</option>`).join("");
 
   $("cust-search")?.addEventListener("input", renderCustomers);
   $("form-login")?.addEventListener("submit", handleLogin);
   $("form-register")?.addEventListener("submit", handleRegister);
-  $("btn-google")?.addEventListener("click", handleGoogleSignIn);
-  $("btn-facebook")?.addEventListener("click", handleFacebookSignIn);
+  $("btn-google")?.addEventListener("click", (e) => withBusy(e.currentTarget, handleGoogleSignIn));
+  $("btn-facebook")?.addEventListener("click", (e) => withBusy(e.currentTarget, handleFacebookSignIn));
   $("btn-ph-send")?.addEventListener("click", sendPhoneCode);
   $("btn-ph-verify")?.addEventListener("click", verifyPhoneCode);
   $("btn-ph-close")?.addEventListener("click", resetPhoneSheet);
-  $("btn-forgot")?.addEventListener("click", handleForgot);
-  $("btn-logout")?.addEventListener("click", () => {
+  $("btn-forgot")?.addEventListener("click", (e) => withBusy(e.currentTarget, handleForgot));
+  $("btn-logout")?.addEventListener("click", (e) => withBusy(e.currentTarget, async () => {
     bioUnlocked = false;
-    signOut(auth);
-  });
+    await signOut(auth);
+  }));
 
   $("btn-open-add-cust")?.addEventListener("click", () => $("sheet-add-cust")?.classList.remove("hidden"));
   $("btn-close-add-cust")?.addEventListener("click", () => $("sheet-add-cust")?.classList.add("hidden"));
@@ -767,8 +1011,8 @@ function bindEvents() {
     state.activeCustId = null;
     $("sheet-cust")?.classList.add("hidden");
   });
-  $("btn-tx-debt")?.addEventListener("click", () => addTransaction("debt"));
-  $("btn-tx-pay")?.addEventListener("click", () => addTransaction("pay"));
+  $("btn-tx-debt")?.addEventListener("click", (e) => withBusy(e.currentTarget, () => addTransaction("debt")));
+  $("btn-tx-pay")?.addEventListener("click", (e) => withBusy(e.currentTarget, () => addTransaction("pay")));
 
   $("tab-login")?.addEventListener("click", () => {
     $("tab-login").classList.add("on");
@@ -812,16 +1056,36 @@ onAuthStateChanged(auth, async (user) => {
   }
 
   state.role = "owner";
+  state.perms = {};
+  state.staffName = "";
+  let shopId = user.uid;
   try {
-    const extra = state.pendingShop || {};
-    state.pendingShop = null;
-    state.profile = await ensureShop(user, extra);
+    const ixSnap = await getDoc(doc(db, "staffIndex", user.uid));
+    if (ixSnap.exists()) {
+      const ix = ixSnap.data();
+      if (!ix.active) {
+        toast("حسابك موقوف، تواصل مع صاحب المحل", "err");
+        await signOut(auth);
+        return;
+      }
+      state.role = ix.role || "worker";
+      state.perms = ix.perms || {};
+      state.staffName = ix.name || "";
+      shopId = ix.shopId;
+      state.profile = (await getDoc(doc(db, "shops", shopId))).data();
+    } else {
+      const extra = state.pendingShop || {};
+      state.pendingShop = null;
+      state.profile = await ensureShop(user, extra);
+      state.staffName = state.profile?.shopName || "";
+    }
   } catch (err) {
     console.error("profile load error:", err);
-    state.profile = { shopName: "دفتر الديون" };
+    state.profile = state.profile || { shopName: "دفتر الديون" };
   }
   updateHeaderInfo();
-  subscribeShopData(user.uid);
+  showTab("home");
+  subscribeShopData(shopId);
 });
 
 initTheme();
