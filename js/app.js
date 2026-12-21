@@ -287,7 +287,7 @@ function updateBioUI() {
 }
 
 let bioBusy = false;
-let suppressUntil = 0;   // يُستهلك عند أول رجوع للتطبيق (منتقي جهات اتصال، صلاحيات، اختيار صورة)
+let suppressUntil = 0;
 let graceUntil = 0;
 const suppressLock = (ms = 60000) => { suppressUntil = Date.now() + ms; };
 
@@ -411,7 +411,6 @@ function initNativeBridge() {
 
   let lastBack = 0;
   App.addListener("backButton", () => {
-    // 1) إغلاق أي نافذة مفتوحة
     for (const id of ["sheet-reset", "sheet-payroll", "sheet-phone", "sheet-add-cust", "sheet-cust"]) {
       const el = $(id);
       if (el && !el.classList.contains("hidden")) {
@@ -421,23 +420,19 @@ function initNativeBridge() {
         return;
       }
     }
-    // 2) صفحة التسجيل -> رجوع للدخول
     if (!$("auth")?.classList.contains("hidden") && !$("form-register")?.classList.contains("hidden")) {
       $("tab-login")?.click();
       return;
     }
-    // 3) أي تبويب غير الرئيسية -> الرئيسية
     if (state.user && $("bio-lock")?.classList.contains("hidden") && state.tab !== "home") {
       showTab("home");
       return;
     }
-    // 4) الرئيسية: ضغطتين للخروج
     const now = Date.now();
     if (now - lastBack < 2000) App.exitApp();
     else { lastBack = now; toast("اضغط مرة ثانية للخروج"); }
   });
 
-  // قفل التطبيق بالبصمة كل ما يخرج المستخدم ويرجع
   let wentBackground = false;
   App.addListener("appStateChange", ({ isActive }) => {
     if (!isActive) { wentBackground = true; return; }
@@ -477,7 +472,7 @@ async function pickContact() {
     const dup = n && state.customers.find((x) => normPhone(x.phone || "") === n);
     if (dup) toast(`هذا الرقم مسجل مسبقاً للزبون «${dup.name}»`, "err");
   } catch (err) {
-    console.warn("pickContact:", err); // إلغاء الاختيار ليس خطأ
+    console.warn("pickContact:", err);
   }
 }
 
@@ -567,6 +562,29 @@ async function ensureDfId() {
     } catch (err) {
       if (err?.code !== "permission-denied") { console.warn("dfId:", err); return; }
     }
+  }
+}
+
+/* ---------- التأكد من وجود كود الإحالة للنشاط ---------- */
+async function ensureRefCode() {
+  if (state.role !== "owner" || !state.shopId) return;
+  const refCode = state.profile?.refCode || state.shopId.slice(0, 6).toUpperCase();
+  try {
+    if (!state.profile?.refCode) {
+      await updateDoc(doc(db, "shops", state.shopId), { refCode });
+      state.profile = { ...state.profile, refCode };
+    }
+    const rSnap = await getDoc(doc(db, "referrals", refCode));
+    if (!rSnap.exists()) {
+      await setDoc(doc(db, "referrals", refCode), {
+        shopId: state.shopId,
+        uses: 0,
+        createdAt: serverTimestamp()
+      });
+    }
+    if ($("my-ref-code")) $("my-ref-code").textContent = refCode;
+  } catch (err) {
+    console.warn("ensureRefCode:", err);
   }
 }
 
@@ -1029,7 +1047,6 @@ async function addCustomer(e) {
   const phone = ($("new-c-phone")?.value || "").trim();
   if (!name) return toast("أدخل اسم الزبون", "err");
 
-  // منع تكرار نفس الرقم داخل النشاط نفسه (يسمح بتكراره في نشاط آخر)
   const normalized = normPhone(phone);
   if (normalized) {
     const dup = state.customers.find((c) => normPhone(c.phone || "") === normalized);
@@ -1048,7 +1065,6 @@ async function addCustomer(e) {
       creditLimit: state.role === "owner" ? parseMoney($("new-c-limit")?.value) : 0,
       createdAt: serverTimestamp()
     });
-    // سجل فهرس الأرقام: قواعد Firestore تمنع إنشاء نفس الرقم مرتين داخل المحل (حماية من السيرفر)
     if (normalized) {
       batch.set(doc(db, "shops", state.shopId, "customerPhones", normalized), {
         customerId: custRef.id,
@@ -1124,7 +1140,6 @@ async function addTransaction(type) {
       if (state.role === "owner") localNotify("تنبيه الحد الائتماني", `${c.name} بلغ الحد الائتماني (${fmt(limit)} د.ع)`);
     }
 
-    // رسالة واتساب للزبون: تلقائية إذا الخيار مفعّل، وإذا بلغ الحد نضيف له تنبيه (أو نسأل عن إرسالها)
     const ph = c.phone ? normPhone(c.phone) : "";
     if (ph) {
       const link = customerStatementUrl(c.id);
@@ -1165,7 +1180,7 @@ async function saveCreditLimit() {
   } catch (err) { console.error(err); toast("تعذر حفظ الحد الائتماني", "err"); }
 }
 
-/* ---------- حذف زبون (للمالك، أو للموظف إذا مُنح الصلاحية) ---------- */
+/* ---------- حذف زبون ---------- */
 async function deleteCustomer() {
   const c = state.customers.find((x) => x.id === state.activeCustId);
   if (!c || !canDo("delCustomer") || !requireActive()) return;
@@ -1175,7 +1190,6 @@ async function deleteCustomer() {
   const txs = state.transactions.filter((t) => t.customerId === c.id);
   const n = normPhone(c.phone || "");
   try {
-    // الدفعة الأولى تحذف الزبون (القواعد تسمح بحذف حركاته ورقمه فقط بعد حذفه)
     const first = writeBatch(db);
     first.delete(doc(db, "shops", state.shopId, "customers", c.id));
     if (n) first.delete(doc(db, "shops", state.shopId, "customerPhones", n));
@@ -1195,7 +1209,7 @@ async function deleteCustomer() {
   }
 }
 
-/* ---------- تنبيهات الحد الائتماني (لصاحب النشاط) ---------- */
+/* ---------- تنبيهات الحد الائتماني ---------- */
 function renderAlerts() {
   const box = $("alerts-card");
   if (!box) return;
@@ -1231,7 +1245,6 @@ const AUTH_ERRORS = {
 };
 const authErrMsg = (err) => AUTH_ERRORS[err?.code] || "حدث خطأ غير متوقع، حاول مرة ثانية";
 
-// ينتظر السيرفر 6 ثواني فقط؛ إذا ما رد (نت ضعيف/مقطوع) نعتبر العملية محفوظة محلياً وتُرفع تلقائياً لاحقاً
 function commitSmart(p, ms = 6000) {
   return new Promise((resolve, reject) => {
     let done = false;
@@ -1249,7 +1262,7 @@ function requireActive() {
   return true;
 }
 
-// ينشئ ملف النشاط تلقائياً + رمز الإحالة + 15 يوم إضافية عند وجود رمز إحالة صحيح
+// ينشئ ملف النشاط تلقائياً (30 يوم تجربة) + رمز الإحالة (صالح 3 مرات) + 15 يوم إضافية للطرفين
 async function ensureShop(user, extra = {}) {
   const ref = doc(db, "shops", user.uid);
   const snap = await getDoc(ref);
@@ -1258,13 +1271,21 @@ async function ensureShop(user, extra = {}) {
   const refCode = user.uid.slice(0, 6).toUpperCase();
   let trialDays = 30;
   let validRefBy = "";
+  let referrerShopId = "";
 
+  // التحقق من كود الإحالة: صالح للاستخدام 3 مرات فقط + منع استخدام الشخص لكوده نفسه
   if (extra.refBy && extra.refBy !== refCode) {
     try {
       const rSnap = await getDoc(doc(db, "referrals", extra.refBy));
-      if (rSnap.exists()) {
-        validRefBy = extra.refBy;
-        trialDays = 45; // 30 + 15 يوم مجانية
+      const claimSnap = await getDoc(doc(db, "referralClaims", user.uid));
+      if (rSnap.exists() && !claimSnap.exists()) {
+        const rData = rSnap.data();
+        const uses = Number(rData.uses || 0);
+        if (uses < 3 && rData.shopId && rData.shopId !== user.uid) {
+          validRefBy = extra.refBy;
+          referrerShopId = rData.shopId;
+          trialDays = 45; // 30 + 15 يوم مجانية للشخص الجديد
+        }
       }
     } catch (_) {}
   }
@@ -1282,19 +1303,44 @@ async function ensureShop(user, extra = {}) {
   };
 
   await setDoc(ref, data);
-  await setDoc(doc(db, "referrals", refCode), { shopId: user.uid, createdAt: serverTimestamp() }).catch(() => {});
+
+  // إنشاء كود الإحالة الخاص بالنشاط الجديد (بداية العداد = 0 من أصل 3)
+  await setDoc(doc(db, "referrals", refCode), {
+    shopId: user.uid,
+    uses: 0,
+    createdAt: serverTimestamp()
+  }).catch(() => {});
+
   await setDoc(doc(db, "shops", user.uid, "publicProfile", "info"), {
     shopName: data.shopName,
     phone: data.phone,
     logoUrl: ""
   }, { merge: true }).catch(() => {});
 
-  if (validRefBy) {
-    await setDoc(doc(db, "referralClaims", user.uid), {
-      newShopId: user.uid,
-      refCode: validRefBy,
-      createdAt: serverTimestamp()
-    }).catch(() => {});
+  // إذا كان الكود صحيح: نرفع عداد الاستخدام (+1) ونزيد مدة صاحب الكود +15 يوم
+  if (validRefBy && referrerShopId) {
+    try {
+      await setDoc(doc(db, "referralClaims", user.uid), {
+        newShopId: user.uid,
+        refCode: validRefBy,
+        createdAt: serverTimestamp()
+      });
+      await updateDoc(doc(db, "referrals", validRefBy), { uses: increment(1) });
+
+      // زيادة 15 يوم لصاحب الكود (سواء كان فترة تجريبية أو اشتراك فعّال)
+      const refShopDoc = await getDoc(doc(db, "shops", referrerShopId));
+      if (refShopDoc.exists()) {
+        const rs = refShopDoc.data();
+        const isPaid = rs.plan && rs.plan !== "trial" && rs.subEnd;
+        const field = isPaid ? "subEnd" : "trialEnd";
+        const currentEnd = toDate(rs[field]) || new Date();
+        const baseTime = Math.max(currentEnd.getTime(), Date.now());
+        const newEnd = new Date(baseTime + 15 * 86400000);
+        await updateDoc(doc(db, "shops", referrerShopId), { [field]: newEnd });
+      }
+    } catch (e) {
+      console.warn("referral reward error:", e);
+    }
   }
 
   return data;
@@ -1708,7 +1754,7 @@ async function verifyPhoneCode() {
   }
 }
 
-/* ---------- نسيت كلمة المرور: رابط يُرسل لإيميلك أو لبريد الاسترداد المربوط بحسابك ---------- */
+/* ---------- نسيت كلمة المرور ---------- */
 async function handleForgot() {
   const id = ($("l-id")?.value || "").trim();
   if (!id) return toast("اكتب رقم هاتفك أو إيميلك أعلاه ثم اضغط «نسيت كلمة المرور»", "err");
@@ -1720,7 +1766,7 @@ async function handleForgot() {
   }
 }
 
-/* ---------- صفحة تعيين كلمة مرور جديدة (من الرابط المرسل بالإيميل) ---------- */
+/* ---------- تعيين كلمة مرور جديدة ---------- */
 let resetToken = "";
 function checkResetLink() {
   const m = location.hash.match(/^#reset-pass\?(.*)$/);
@@ -1896,6 +1942,7 @@ onAuthStateChanged(auth, async (user) => {
   subscribeShopData(shopId);
   showDfId();
   ensureDfId();
+  ensureRefCode();
   syncNotifications();
 });
 
