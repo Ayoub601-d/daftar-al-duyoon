@@ -101,11 +101,12 @@ $("form-shop-profile")?.addEventListener("submit", async (e) => {
   };
   try {
     await updateDoc(doc(db, "shops", currentUser.uid), payload);
-    // تحديث النسخة العامة للقراءة فقط في صفحة كشف حساب الزبون
+    console.log("1. تم حفظ shops بنجاح!");
     await setDoc(doc(db, "shops", currentUser.uid, "publicProfile", "info"), payload, { merge: true });
+    console.log("2. تم حفظ publicProfile بنجاح!");
     toast("تم حفظ ملف النشاط بنجاح!");
   } catch (err) {
-    console.error(err);
+    console.error("فشل عند الخطوة:", err.code, err.message);
     toast("حدث خطأ أثناء الحفظ", "err");
   } finally {
     btn.disabled = false;
