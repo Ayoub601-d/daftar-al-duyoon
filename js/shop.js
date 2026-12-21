@@ -66,9 +66,24 @@ onAuthStateChanged(auth, async (user) => {
   }
   currentUser = user;
   try {
+    // 1. فحص إذا كان المستخدم موظفاً -> يُمنع من فتح صفحة البروفايل ويُرجع للرئيسية
+    const staffSnap = await getDoc(doc(db, "staffIndex", user.uid));
+    if (staffSnap.exists() && staffSnap.data().active === true) {
+      toast("هذه الصفحة مخصصة لمالك النشاط فقط", "err");
+      setTimeout(() => (location.href = "./index.html"), 800);
+      return;
+    }
+
     const snap = await getDoc(doc(db, "shops", user.uid));
     if (snap.exists()) {
       const d = snap.data();
+      // 2. تأكيد إضافي: إذا لم يكن هو المالك الحقيقي للنشاط
+      if (d.ownerId && d.ownerId !== user.uid) {
+        toast("هذه الصفحة مخصصة لمالك النشاط فقط", "err");
+        setTimeout(() => (location.href = "./index.html"), 800);
+        return;
+      }
+
       shopData = d;
       renderSecurity();
       if ($("sp-owner")) $("sp-owner").value = d.ownerName || "";
