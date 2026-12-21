@@ -1,5 +1,5 @@
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { doc, getDoc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { doc, getDoc, setDoc, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { auth, db, $, apiPost, hasRealEmail, SEND_OTP_API, VERIFY_EMAIL_API, DELETE_SHOP_API } from "./firebase-config.js?v=10";
 
 let currentLogoData = "";
@@ -106,6 +106,7 @@ $("form-shop-profile")?.addEventListener("submit", async (e) => {
   if (!currentUser) return;
   const btn = $("btn-save-shop");
   btn.disabled = true;
+
   const payload = {
     ownerName: ($("sp-owner").value || "").trim(),
     shopName: ($("sp-name").value || "").trim(),
@@ -114,11 +115,33 @@ $("form-shop-profile")?.addEventListener("submit", async (e) => {
     receiptFooter: ($("sp-footer").value || "").trim(),
     logoUrl: currentLogoData || ""
   };
+
   try {
-    await updateDoc(doc(db, "shops", currentUser.uid), payload);
+    const shopRef = doc(db, "shops", currentUser.uid);
+    const snap = await getDoc(shopRef);
+
+    if (snap.exists()) {
+      // المستند موجود مسبقاً: نحدّثه بدون مسح باقي الحقول
+      await setDoc(shopRef, payload, { merge: true });
+      shopData = { ...(shopData || {}), ...payload };
+    } else {
+      // المستند غير موجود (حساب جديد): ننشئه متوافقاً مع قواعد الأمان في firestore.rules
+      const newShop = {
+        ...payload,
+        ownerId: currentUser.uid,
+        plan: "trial",
+        trialEnd: Timestamp.fromMillis(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        createdAt: Timestamp.now()
+      };
+      await setDoc(shopRef, newShop);
+      shopData = newShop;
+      renderSecurity();
+    }
     console.log("1. تم حفظ shops بنجاح!");
+
     await setDoc(doc(db, "shops", currentUser.uid, "publicProfile", "info"), payload, { merge: true });
     console.log("2. تم حفظ publicProfile بنجاح!");
+
     toast("تم حفظ ملف النشاط بنجاح!");
   } catch (err) {
     console.error("فشل عند الخطوة:", err.code, err.message);
