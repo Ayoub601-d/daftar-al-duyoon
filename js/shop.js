@@ -1,5 +1,5 @@
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { doc, getDoc, setDoc, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { doc, getDoc, setDoc, Timestamp, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { auth, db, $, apiPost, hasRealEmail, SEND_OTP_API, VERIFY_EMAIL_API, DELETE_SHOP_API } from "./firebase-config.js?v=10";
 
 let currentLogoData = "";
@@ -107,6 +107,7 @@ $("form-shop-profile")?.addEventListener("submit", async (e) => {
   const btn = $("btn-save-shop");
   btn.disabled = true;
 
+  const refCode = currentUser.uid.slice(0, 6).toUpperCase();
   const payload = {
     ownerName: ($("sp-owner").value || "").trim(),
     shopName: ($("sp-name").value || "").trim(),
@@ -121,19 +122,38 @@ $("form-shop-profile")?.addEventListener("submit", async (e) => {
     const snap = await getDoc(shopRef);
 
     if (snap.exists()) {
-      // المستند موجود مسبقاً: نحدّثه بدون مسح باقي الحقول
-      await setDoc(shopRef, payload, { merge: true });
-      shopData = { ...(shopData || {}), ...payload };
+      // المستند موجود: نحدّث البيانات ونضمن وجود refCode إذا كان ناقصاً
+      const existingRef = snap.data().refCode || refCode;
+      const updateData = snap.data().refCode ? payload : { ...payload, refCode: existingRef };
+      await setDoc(shopRef, updateData, { merge: true });
+      shopData = { ...(shopData || {}), ...updateData };
+
+      // التأكد من تسجيل كود الإحالة في مجموعة referrals بعدّاد 0 (صالح 3 مرات)
+      const rSnap = await getDoc(doc(db, "referrals", existingRef));
+      if (!rSnap.exists()) {
+        await setDoc(doc(db, "referrals", existingRef), {
+          shopId: currentUser.uid,
+          uses: 0,
+          createdAt: serverTimestamp()
+        }).catch(() => {});
+      }
     } else {
-      // المستند غير موجود (حساب جديد): ننشئه متوافقاً مع قواعد الأمان في firestore.rules
+      // المستند غير موجود (حساب جديد): ننشئه بـ 30 يوم تجربة + كود إحالة صالح 3 مرات
       const newShop = {
         ...payload,
+        refCode,
+        referredBy: "",
         ownerId: currentUser.uid,
         plan: "trial",
-        trialEnd: Timestamp.fromMillis(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        trialEnd: Timestamp.fromMillis(Date.now() + 30 * 24 * 60 * 60 * 1000),
         createdAt: Timestamp.now()
       };
       await setDoc(shopRef, newShop);
+      await setDoc(doc(db, "referrals", refCode), {
+        shopId: currentUser.uid,
+        uses: 0,
+        createdAt: serverTimestamp()
+      }).catch(() => {});
       shopData = newShop;
       renderSecurity();
     }
