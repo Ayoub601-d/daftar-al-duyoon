@@ -58,7 +58,7 @@ import {
   RESET_PASSWORD_API,
   VERIFY_EMAIL_API
 } from "./firebase-config.js?v=10";
-import { initLang } from "./i18n.js?v=1";
+import { initLang } from "./i18n.js?v=2";
 /* ================= الحالة العامة ================= */
 let state = {
   user: null,
