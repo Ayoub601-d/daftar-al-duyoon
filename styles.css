@@ -116,7 +116,7 @@ input[type=tel],input[type=email],#l-id,#r-id{direction:ltr;text-align:right}
 
 .splash .spin{width:34px;height:34px;border:3.5px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:btnSpin .8s linear infinite}
 .splash-err{text-align:center;padding:24px;max-width:320px;font-weight:700}.splash-err small{display:block;font-weight:400;margin:6px 0 14px}
-.soc-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.soc-row{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
 .soc-btn{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:0 8px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:.82rem;font-weight:600;cursor:pointer;transition:border-color .15s,transform .1s}
 .soc-btn:hover{border-color:var(--accent)}.soc-btn:active{transform:scale(.97)}
 .soc-btn svg{width:20px;height:20px;flex:none}
@@ -129,7 +129,7 @@ input[type=tel],input[type=email],#l-id,#r-id{direction:ltr;text-align:right}
 .tabbar{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
 body.tier-starter [data-min-tier="growth"],body.tier-starter [data-min-tier="pro"],body.tier-growth [data-min-tier="pro"]{display:none!important}
 body:not(.tier-starter) [data-only="starter"],body:not(.tier-growth) [data-only="growth"]{display:none!important}
-body:not(.perm-exp) [data-perm="exp"],body:not(.perm-addtx) [data-perm="addtx"],body:not(.perm-addcust) [data-perm="addcust"]{display:none!important}
+body:not(.perm-delcust) [data-perm="delcust"],body:not(.perm-exp) [data-perm="exp"],body:not(.perm-addtx) [data-perm="addtx"],body:not(.perm-addcust) [data-perm="addcust"]{display:none!important}
 .upsell{border:1.5px dashed var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--card))}
 .tabbar button,.tabbar a{font-size:.7rem}
 /* ألوان عداد الأيام التنازلي للاشتراك والتجربة */
@@ -138,3 +138,11 @@ body:not(.perm-exp) [data-perm="exp"],body:not(.perm-addtx) [data-perm="addtx"],
 .pill.trial-warn{background:rgba(230,126,34,.26);color:#ff9f43;border:1px solid rgba(230,126,34,.5)}
 .pill.trial-danger,.pill.expired{background:rgba(231,76,60,.28);color:#ff6b6b;border:1px solid rgba(231,76,60,.55);animation:pulseAlert 1.6s infinite}
 @keyframes pulseAlert{0%,100%{opacity:1}50%{opacity:.72}}
+
+.dot{position:absolute;top:4px;inset-inline-end:calc(50% - 20px);width:10px;height:10px;border-radius:50%;background:var(--debt);border:2px solid var(--card)}
+.tabbar button{position:relative}
+.alert-box{background:rgba(217,164,65,.14);border:1.5px solid var(--gold);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:.88rem}
+.alert-box b{display:block;margin-bottom:4px}
+.sec-banner{display:block;background:rgba(180,53,42,.1);border:1.5px solid var(--debt);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:.88rem;color:var(--ink);text-decoration:none}
+.sec-banner b{display:block;color:var(--debt)}
+.flag-limit{color:var(--debt);font-weight:700}

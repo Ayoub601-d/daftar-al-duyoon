@@ -29,12 +29,40 @@ try {
 }
 export const db = dbInstance;
 
+// رابط نسخة الويب الحقيقي (يُستخدم لروابط كشف الحساب والإحالة، لأن عنوان التطبيق داخل الأندرويد يكون localhost)
+export const PUBLIC_BASE = "https://www.daftarapp.sbs/";
+export const IS_NATIVE = (() => { try { return window.Capacitor?.isNativePlatform?.() === true; } catch (_) { return false; } })();
+export const cap = (name) => { try { return window.Capacitor?.Plugins?.[name] || null; } catch (_) { return null; } };
+
+// معرّف النشاط: DF + 6 رموز (بدون الرموز المتشابهة 0/O و1/I)
+export function genDfCode() {
+  const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const r = crypto.getRandomValues(new Uint8Array(6));
+  return "DF" + Array.from(r, (n) => A[n % A.length]).join("");
+}
+
 export const ADMIN_WA = "9647700040083";
 export const DELETE_SHOP_API = "https://daftar-webhook.vercel.app/api/delete-shop";
 export const INVITE_STAFF_API = "https://daftar-webhook.vercel.app/api/invite-staff";
 export const SEND_OTP_API = "https://daftar-webhook.vercel.app/api/send-otp";
 export const SEND_RESET_API = "https://daftar-webhook.vercel.app/api/send-reset";
 export const RESET_PASSWORD_API = "https://daftar-webhook.vercel.app/api/reset-password";
+
+export const VERIFY_EMAIL_API = "https://daftar-webhook.vercel.app/api/verify-email";
+export const INHERIT_API = "https://daftar-webhook.vercel.app/api/inherit-shop";
+export const STATEMENT_API = "https://daftar-webhook.vercel.app/api/statement";
+// رابط تحميل التطبيق من Google Play (ضعه بعد النشر). إذا تُرك فارغاً يفتح زر التحميل نسخة الويب
+export const APP_STORE_URL = "";
+
+export async function apiPost(url, body, user) {
+  const headers = { "Content-Type": "application/json" };
+  if (user) headers.Authorization = "Bearer " + (await user.getIdToken());
+  const r = await fetch(url, { method: "POST", headers, body: JSON.stringify(body || {}) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok || data.ok === false) throw new Error(data.error || "تعذر تنفيذ الطلب");
+  return data;
+}
+export const hasRealEmail = (user) => !!user?.email && !user.email.endsWith("@phone.daftar.local");
 
 export const PAY = [
   ["زين كاش", "+9647700040083"],

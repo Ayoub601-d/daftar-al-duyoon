@@ -5,7 +5,8 @@ import {
   signOut,
   sendPasswordResetEmail,
   GoogleAuthProvider,
-  FacebookAuthProvider,
+  signInWithCredential,
+  PhoneAuthProvider,
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
@@ -45,7 +46,17 @@ import {
   toDate,
   ADMIN_WA,
   PAY,
-  PLANS
+  PLANS,
+  PUBLIC_BASE,
+  IS_NATIVE,
+  cap,
+  genDfCode,
+  apiPost,
+  hasRealEmail,
+  SEND_OTP_API,
+  SEND_RESET_API,
+  RESET_PASSWORD_API,
+  VERIFY_EMAIL_API
 } from "./firebase-config.js?v=10";
 import { initLang } from "./i18n.js?v=1";
 /* ================= الحالة العامة ================= */
@@ -66,8 +77,13 @@ let state = {
   tier: "starter",
   perms: {},
   staffName: "",
-  expenses: []
+  expenses: [],
+  alerts: [],
+  payroll: [],
+  unsubAlerts: null,
+  unsubPayroll: null
 };
+let alertsReady = false;
 
 let deferredInstallPrompt = null;
 let bioUnlocked = false;
@@ -107,8 +123,31 @@ async function withBusy(btn, fn) {
 }
 
 function customerStatementUrl(custId) {
-  const base = location.origin + location.pathname.replace(/\/[^/]*$/, "/");
-  return `${base}statement.html?s=${encodeURIComponent(state.shopId)}&c=${encodeURIComponent(custId)}`;
+  return `${PUBLIC_BASE}statement.html?s=${encodeURIComponent(state.shopId)}&c=${encodeURIComponent(custId)}`;
+}
+
+/* ================= المبالغ بفواصل ================= */
+const toLatin = (s) => String(s ?? "")
+  .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+  .replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+function parseMoney(v) { return Number(toLatin(v).replace(/[^\d]/g, "")) || 0; }
+function bindMoney(id) {
+  const el = $(id);
+  if (!el || el.dataset.money) return;
+  el.dataset.money = "1";
+  el.addEventListener("input", () => {
+    const d = toLatin(el.value).replace(/[^\d]/g, "");
+    el.value = d ? Number(d).toLocaleString("en-US") : "";
+  });
+}
+const showMoney = (n) => (Number(n) > 0 ? Number(n).toLocaleString("en-US") : "");
+
+async function localNotify(title, body) {
+  const LN = cap("LocalNotifications");
+  if (!IS_NATIVE || !LN || localStorage.getItem("df_notif") !== "1") return;
+  try {
+    await LN.schedule({ notifications: [{ id: Math.floor(Math.random() * 1e8) + 10000, title, body, schedule: { at: new Date(Date.now() + 800) } }] });
+  } catch (_) {}
 }
 
 /* ================= الباقات والصلاحيات ================= */
@@ -118,8 +157,8 @@ const TIER_MAX_STAFF = { starter: 1, growth: 2, pro: 5 };
 const SLOTS = ["s1", "s2", "s3", "s4", "s5"];
 const ROLE_NAMES = { worker: "عامل", accountant: "محاسب" };
 const DEFAULT_PERMS = {
-  worker: { addCustomer: true, addTx: true, expenses: false },
-  accountant: { addCustomer: true, addTx: true, expenses: true }
+  worker: { addCustomer: true, addTx: true, expenses: false, delCustomer: false },
+  accountant: { addCustomer: true, addTx: true, expenses: true, delCustomer: false }
 };
 const calcTier = (p) => (!p ? "starter" : p.plan === "trial" ? "pro" : TIER_RANK[p.tier] ? p.tier : "starter");
 const hasTier = (min) => TIER_RANK[state.tier] >= TIER_RANK[min];
@@ -131,6 +170,7 @@ function applyAccess() {
   b.classList.toggle("is-owner", state.role === "owner");
   b.classList.toggle("perm-addcust", canDo("addCustomer"));
   b.classList.toggle("perm-addtx", canDo("addTx"));
+  b.classList.toggle("perm-delcust", canDo("delCustomer"));
   b.classList.toggle("perm-exp", canDo("expenses") && hasTier("growth"));
   const pn = $("plan-name");
   if (pn) pn.textContent = TIER_NAMES[state.tier] + (state.profile?.plan === "trial" ? " (تجربة)" : "");
@@ -207,6 +247,7 @@ async function triggerInstall() {
 }
 
 function initInstallPrompt() {
+  if (IS_NATIVE) return;
   const banner = $("install-banner");
   const sub = $("install-sub");
   const dismissed = localStorage.getItem("df_install_dismissed") === "1";
@@ -245,7 +286,28 @@ function updateBioUI() {
   }
 }
 
+let bioBusy = false;
+let suppressUntil = 0;   // يُستهلك عند أول رجوع للتطبيق (منتقي جهات اتصال، صلاحيات، اختيار صورة)
+let graceUntil = 0;
+const suppressLock = (ms = 60000) => { suppressUntil = Date.now() + ms; };
+
 async function verifyBiometric() {
+  if (IS_NATIVE) {
+    const NB = cap("NativeBiometric");
+    if (!NB) { toast("ميزة البصمة تحتاج تحديث التطبيق", "err"); return false; }
+    bioBusy = true;
+    try {
+      const av = await NB.isAvailable();
+      if (!av?.isAvailable) { toast("لم يتم العثور على بصمة أو قفل شاشة مفعّل في جهازك", "err"); return false; }
+      await NB.verifyIdentity({ reason: "فتح دفتر الديون", title: "دفتر الديون", subtitle: "تحقق من هويتك", useFallback: true });
+      return true;
+    } catch (err) {
+      console.warn("native biometric:", err);
+      return false;
+    } finally {
+      setTimeout(() => { bioBusy = false; }, 1500);
+    }
+  }
   if (!window.PublicKeyCredential) {
     toast("جهازك أو المتصفح لا يدعم القفل بالبصمة", "err");
     return false;
@@ -333,6 +395,342 @@ function initBiometricEvents() {
   });
 }
 
+/* ================= ميزات الأندرويد (تعمل فقط داخل التطبيق) ================= */
+function lockNow() {
+  bioUnlocked = false;
+  $("app")?.classList.add("hidden");
+  $("bio-lock")?.classList.remove("hidden");
+  setTimeout(() => $("btn-bio-unlock")?.click(), 250);
+}
+
+function initNativeBridge() {
+  if (!IS_NATIVE) return;
+  document.body.classList.add("is-native");
+  const App = cap("App");
+  if (!App) return;
+
+  let lastBack = 0;
+  App.addListener("backButton", () => {
+    // 1) إغلاق أي نافذة مفتوحة
+    for (const id of ["sheet-reset", "sheet-payroll", "sheet-phone", "sheet-add-cust", "sheet-cust"]) {
+      const el = $(id);
+      if (el && !el.classList.contains("hidden")) {
+        if (id === "sheet-cust") state.activeCustId = null;
+        if (id === "sheet-phone") resetPhoneSheet();
+        el.classList.add("hidden");
+        return;
+      }
+    }
+    // 2) صفحة التسجيل -> رجوع للدخول
+    if (!$("auth")?.classList.contains("hidden") && !$("form-register")?.classList.contains("hidden")) {
+      $("tab-login")?.click();
+      return;
+    }
+    // 3) أي تبويب غير الرئيسية -> الرئيسية
+    if (state.user && $("bio-lock")?.classList.contains("hidden") && state.tab !== "home") {
+      showTab("home");
+      return;
+    }
+    // 4) الرئيسية: ضغطتين للخروج
+    const now = Date.now();
+    if (now - lastBack < 2000) App.exitApp();
+    else { lastBack = now; toast("اضغط مرة ثانية للخروج"); }
+  });
+
+  // قفل التطبيق بالبصمة كل ما يخرج المستخدم ويرجع
+  let wentBackground = false;
+  App.addListener("appStateChange", ({ isActive }) => {
+    if (!isActive) { wentBackground = true; return; }
+    if (!wentBackground) return;
+    wentBackground = false;
+    if (bioBusy || Date.now() < graceUntil) return;
+    if (Date.now() < suppressUntil) { suppressUntil = 0; graceUntil = Date.now() + 1500; return; }
+    if (state.user && localStorage.getItem("df_bio_enabled") === "1") lockNow();
+  });
+}
+
+/* ---------- جهات الاتصال ---------- */
+async function pickContact() {
+  const C = cap("Contacts");
+  const useNative = IS_NATIVE && C;
+  suppressLock();
+  try {
+    let picked = null;
+    if (useNative) {
+      const perm = await (C.checkPermissions?.() ?? Promise.resolve(null)).catch(() => null);
+      if (perm && perm.contacts && perm.contacts !== "granted") {
+        const r = await C.requestPermissions();
+        if (r?.contacts !== "granted") return toast("لازم تسمح بالوصول لجهات الاتصال حتى تختار رقم، أو اكتب الرقم يدوياً", "err");
+      }
+      const res = await C.pickContact({ projection: { name: true, phones: true } });
+      const c = res?.contact;
+      picked = { name: c?.name?.display || c?.name?.given || "", phone: c?.phones?.[0]?.number || "" };
+    } else if (navigator.contacts?.select) {
+      const r = await navigator.contacts.select(["name", "tel"], { multiple: false });
+      picked = { name: r?.[0]?.name?.[0] || "", phone: r?.[0]?.tel?.[0] || "" };
+    }
+    if (!picked) return;
+    if (!picked.phone) return toast("هذي الجهة ما عدها رقم هاتف", "err");
+    if ($("new-c-phone")) $("new-c-phone").value = picked.phone;
+    if ($("new-c-name") && !$("new-c-name").value.trim() && picked.name) $("new-c-name").value = picked.name;
+    const n = normPhone(picked.phone);
+    const dup = n && state.customers.find((x) => normPhone(x.phone || "") === n);
+    if (dup) toast(`هذا الرقم مسجل مسبقاً للزبون «${dup.name}»`, "err");
+  } catch (err) {
+    console.warn("pickContact:", err); // إلغاء الاختيار ليس خطأ
+  }
+}
+
+function initContactsButton() {
+  const btn = $("btn-pick-contact");
+  if (!btn) return;
+  const supported = (IS_NATIVE && cap("Contacts")) || !!navigator.contacts?.select;
+  if (supported) btn.classList.remove("hidden");
+  btn.addEventListener("click", pickContact);
+}
+
+/* ---------- الإشعارات المهمة (تنبيه قبل انتهاء الاشتراك / التجربة) ---------- */
+const NOTIF_IDS = [9001, 9002, 9003];
+
+function updateNotifUI() {
+  const row = $("row-notif");
+  if (row) row.classList.toggle("hidden", !(IS_NATIVE && cap("LocalNotifications")));
+  const on = localStorage.getItem("df_notif") === "1";
+  if ($("notif-status")) $("notif-status").textContent = on ? "مفعّلة (الاشتراك والحد الائتماني)" : "مطفأة (الاشتراك والحد الائتماني)";
+  const b = $("btn-toggle-notif");
+  if (b) {
+    b.textContent = on ? "إيقاف" : "تشغيل";
+    b.classList.toggle("danger", on);
+    b.classList.toggle("ghost", !on);
+  }
+}
+
+async function syncNotifications() {
+  const LN = cap("LocalNotifications");
+  if (!IS_NATIVE || !LN || state.role !== "owner") return;
+  try { await LN.cancel({ notifications: NOTIF_IDS.map((id) => ({ id })) }); } catch (_) {}
+  if (localStorage.getItem("df_notif") !== "1") return;
+  const end = toDate(state.profile?.subEnd || state.profile?.trialEnd);
+  if (!end) return;
+  const isTrial = !state.profile?.plan || state.profile.plan === "trial";
+  const what = isTrial ? "فترتك التجريبية" : "اشتراكك";
+  const plan = [
+    [5, 9001, `${what} تنتهي بعد 5 أيام. جدّد باكراً حتى ما تتوقف خدمتك.`],
+    [2, 9002, `باقي يومين على انتهاء ${what}.`],
+    [0, 9003, `انتهت ${what} اليوم. جدّد حتى تستمر بتسجيل الديون.`]
+  ];
+  const list = [];
+  plan.forEach(([days, id, body]) => {
+    const at = new Date(end.getTime() - days * 86400000);
+    at.setHours(10, 0, 0, 0);
+    if (at.getTime() > Date.now()) list.push({ id, title: "دفتر الديون", body, schedule: { at } });
+  });
+  if (list.length) { try { await LN.schedule({ notifications: list }); } catch (err) { console.warn("schedule:", err); } }
+}
+
+async function toggleNotifications() {
+  const LN = cap("LocalNotifications");
+  if (!LN) return;
+  const on = localStorage.getItem("df_notif") === "1";
+  if (on) {
+    localStorage.removeItem("df_notif");
+  } else {
+    suppressLock();
+    try {
+      const r = await LN.requestPermissions();
+      if (r?.display !== "granted") return toast("لازم تسمح بالإشعارات من إعدادات الجهاز", "err");
+    } catch (err) { return toast("تعذر طلب إذن الإشعارات", "err"); }
+    localStorage.setItem("df_notif", "1");
+  }
+  updateNotifUI();
+  await syncNotifications();
+  toast(on ? "تم إيقاف الإشعارات" : "تم تشغيل الإشعارات المهمة");
+}
+
+/* ---------- معرّف النشاط DF ---------- */
+function showDfId() {
+  if ($("my-df-id")) $("my-df-id").textContent = state.profile?.dfId || "—";
+}
+
+async function ensureDfId() {
+  if (state.role !== "owner" || !state.shopId || state.profile?.dfId) return showDfId();
+  for (let i = 0; i < 6; i++) {
+    const code = genDfCode();
+    try {
+      const batch = writeBatch(db);
+      batch.set(doc(db, "shopCodes", code), { shopId: state.shopId, createdAt: serverTimestamp() });
+      batch.update(doc(db, "shops", state.shopId), { dfId: code });
+      await batch.commit();
+      state.profile = { ...state.profile, dfId: code };
+      showDfId();
+      return;
+    } catch (err) {
+      if (err?.code !== "permission-denied") { console.warn("dfId:", err); return; }
+    }
+  }
+}
+
+/* ================= أمان الحساب (بريد الاسترداد) ================= */
+async function refreshProfile() {
+  if (!state.shopId) return;
+  try {
+    const snap = await getDoc(doc(db, "shops", state.shopId));
+    if (snap.exists()) { state.profile = snap.data(); updateSecurityUI(); renderHeir(); }
+  } catch (_) {}
+}
+
+function updateSecurityUI() {
+  const need = state.role === "owner" && !!state.user && !hasRealEmail(state.user) && !state.profile?.recoveryEmailVerified;
+  $("sec-banner")?.classList.toggle("hidden", !need);
+  $("set-dot")?.classList.toggle("hidden", !need);
+}
+
+/* ================= الرواتب والعلاوات (الباقة الشاملة) ================= */
+const ymNow = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
+let prSlot = null;
+
+function renderPayroll() {
+  const box = $("pr-list");
+  if (!box) return;
+  const ym = ymNow();
+  if ($("pr-month")) $("pr-month").textContent = `(${ym})`;
+  const paid = state.payroll.filter((x) => x.month === ym);
+  if ($("pr-total")) $("pr-total").textContent = fmt(paid.reduce((s, x) => s + Number(x.net || 0), 0)) + " د.ع";
+  if (!state.staff.length) { box.innerHTML = `<div class="empty">أضف موظفين أولاً</div>`; return; }
+  const rows = state.staff.slice().sort((x, y) => x.id.localeCompare(y.id)).map((m) => {
+    const pr = paid.find((x) => x.slot === m.id);
+    return `<div class="staff-item"><div><b>${esc(m.name)}</b>
+      <div class="mute"><small>الراتب الأساسي: ${fmt(m.salary || 0)} د.ع</small>${pr ? ` <small class="ok">• صُرف ${fmt(pr.net)} د.ع</small>` : ""}</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        ${pr ? `<button type="button" class="btn sm ghost" data-prwa="${esc(pr.id)}">إيصال واتساب</button>`
+             : `<button type="button" class="btn sm primary" data-prpay="${esc(m.id)}">صرف الراتب</button>`}
+        <button type="button" class="btn sm ghost" data-prsal="${esc(m.id)}">الأساسي</button>
+      </div></div>`;
+  }).join("");
+  const hist = state.payroll.filter((x) => x.month !== ym).slice(0, 6).map((x) =>
+    `<div class="txi"><div><b>${esc(x.staffName)}</b><div class="mute"><small>${esc(x.month)}${x.note ? " • " + esc(x.note) : ""}</small></div></div><b>${fmt(x.net)} د.ع</b></div>`).join("");
+  box.innerHTML = rows + (hist ? `<h4 style="margin-top:14px">رواتب سابقة</h4>${hist}` : "");
+  box.querySelectorAll("[data-prsal]").forEach((b) => b.addEventListener("click", () => setBaseSalary(b.dataset.prsal)));
+  box.querySelectorAll("[data-prpay]").forEach((b) => b.addEventListener("click", () => openPayroll(b.dataset.prpay)));
+  box.querySelectorAll("[data-prwa]").forEach((b) => b.addEventListener("click", () => sendPayslip(b.dataset.prwa)));
+}
+
+async function setBaseSalary(slot) {
+  const m = state.staff.find((x) => x.id === slot);
+  if (!m || !requireActive()) return;
+  const v = prompt(`الراتب الأساسي الشهري لـ ${m.name} (د.ع):`, m.salary || "");
+  if (v === null) return;
+  try {
+    await commitSmart(updateDoc(doc(db, "shops", state.shopId, "staff", slot), { salary: parseMoney(v) }));
+    toast("تم حفظ الراتب الأساسي");
+  } catch (err) { console.error(err); toast("تعذر الحفظ", "err"); }
+}
+
+function calcPayrollNet() {
+  const net = parseMoney($("pr-base")?.value) + parseMoney($("pr-bonus")?.value) - parseMoney($("pr-ded")?.value);
+  if ($("pr-net")) $("pr-net").textContent = fmt(net) + " د.ع";
+  return net;
+}
+
+function openPayroll(slot) {
+  const m = state.staff.find((x) => x.id === slot);
+  if (!m) return;
+  prSlot = slot;
+  $("pr-title").textContent = `راتب ${m.name} - ${ymNow()}`;
+  $("pr-base").value = showMoney(m.salary || 0);
+  $("pr-bonus").value = "";
+  $("pr-ded").value = "";
+  $("pr-note").value = "";
+  calcPayrollNet();
+  $("sheet-payroll")?.classList.remove("hidden");
+}
+
+async function payPayroll() {
+  const m = state.staff.find((x) => x.id === prSlot);
+  if (!m || state.role !== "owner" || !requireActive() || !hasTier("pro")) return;
+  const base = parseMoney($("pr-base").value), bonus = parseMoney($("pr-bonus").value), deduction = parseMoney($("pr-ded").value);
+  const note = ($("pr-note").value || "").trim();
+  const net = base + bonus - deduction;
+  if (!(net > 0)) return toast("صافي الراتب يجب أن يكون أكبر من صفر", "err");
+  const month = ymNow();
+  const id = `${month}_${m.id}`;
+  if (state.payroll.some((x) => x.id === id)) return toast("تم صرف راتب هذا الموظف لهذا الشهر مسبقاً", "err");
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, "shops", state.shopId, "payroll", id), {
+      month, slot: m.id, staffUid: m.uid, staffName: m.name, base, bonus, deduction, net, note,
+      by: state.user.uid, createdAt: serverTimestamp()
+    });
+    batch.set(doc(collection(db, "shops", state.shopId, "expenses")), {
+      amount: net, category: "رواتب وأجور", note: `راتب ${m.name} - ${month}${note ? " (" + note + ")" : ""}`,
+      payrollId: id, by: state.user.uid, byName: state.staffName || "المالك", createdAt: serverTimestamp()
+    });
+    await commitSmart(batch.commit());
+    $("sheet-payroll")?.classList.add("hidden");
+    toast("تم صرف الراتب وتسجيله كمصروف");
+  } catch (err) { console.error(err); toast("تعذر صرف الراتب", "err"); }
+}
+
+function sendPayslip(payId) {
+  const x = state.payroll.find((r) => r.id === payId);
+  const m = state.staff.find((s) => s.id === x?.slot);
+  if (!x) return;
+  const text = `السلام عليكم ${x.staffName}،\nتم صرف راتب شهر ${x.month} من ${state.profile?.shopName || "النشاط"}:\n` +
+    `الراتب الأساسي: ${fmt(x.base)} د.ع\n` + (x.bonus ? `علاوة: ${fmt(x.bonus)} د.ع\n` : "") + (x.deduction ? `استقطاع: ${fmt(x.deduction)} د.ع\n` : "") +
+    `الصافي: ${fmt(x.net)} د.ع` + (x.note ? `\nملاحظة: ${x.note}` : "");
+  const ph = m && !String(m.loginId || "").includes("@") ? normPhone(m.loginId) : "";
+  if (ph) window.open(`https://wa.me/${ph}?text=${encodeURIComponent(text)}`, "_blank");
+  else navigator.clipboard?.writeText(text).then(() => toast("تم نسخ نص الإيصال")).catch(() => {});
+}
+
+/* ================= توريث الحساب (الباقة الشاملة) ================= */
+let heirToken = "";
+function renderHeir() {
+  const h = state.profile?.heir;
+  const v = $("heir-view");
+  if (v) v.innerHTML = h
+    ? `<div class="info-box"><b>الوريث الحالي:</b> ${esc(h.name)} (${esc(h.relation)})<br><small style="direction:ltr;display:inline-block">${esc(h.phone)} • ${esc(h.email)}</small> <span class="ok">✓ موثّق</span></div>`
+    : "";
+  $("btn-heir-remove")?.classList.toggle("hidden", !h);
+  if ($("btn-heir-send")) $("btn-heir-send").textContent = h ? "تغيير الوريث" : "إرسال رمز التحقق";
+}
+
+async function submitHeir(e) {
+  e.preventDefault();
+  if (state.role !== "owner" || !requireActive() || !hasTier("pro")) return;
+  const name = $("h-name").value.trim(), relation = $("h-rel").value.trim(), phone = $("h-phone").value.trim(), email = $("h-email").value.trim().toLowerCase();
+  if (!name || !relation || !phone || !email.includes("@")) return toast("أكمل بيانات الوريث بشكل صحيح", "err");
+  await withBusy(e.target.querySelector('button[type="submit"]'), async () => {
+    try {
+      if (!heirToken) {
+        const r = await apiPost(SEND_OTP_API, { purpose: "heir", email }, state.user);
+        heirToken = r.token;
+        $("h-otp-box")?.classList.remove("hidden");
+        $("btn-heir-send").textContent = "تأكيد وحفظ الوريث";
+        toast("أرسلنا رمز التحقق لبريد الوريث، اطلبه منه وأدخله هنا");
+        return;
+      }
+      const code = $("h-code").value.trim();
+      if (!/^\d{6}$/.test(code)) return toast("أدخل الرمز المكوّن من 6 أرقام", "err");
+      const r = await apiPost(VERIFY_EMAIL_API, { purpose: "heir", code, token: heirToken, heir: { name, relation, phone } }, state.user);
+      heirToken = "";
+      e.target.reset();
+      $("h-otp-box")?.classList.add("hidden");
+      await refreshProfile();
+      alert(`تم حفظ الوريث.\n\nرمز الوريث (احفظه وسلّمه للوريث، لن يظهر مرة ثانية):\n${r.heirCode}`);
+    } catch (err) { toast(err.message || "تعذر تنفيذ الطلب", "err"); }
+  });
+}
+
+async function removeHeir() {
+  if (!confirm("إلغاء الوريث الحالي؟ سيبطل رمز الوريث السابق.")) return;
+  try {
+    await apiPost(VERIFY_EMAIL_API, { purpose: "heir_remove" }, state.user);
+    await refreshProfile();
+    toast("تم إلغاء الوريث");
+  } catch (err) { toast(err.message || "تعذر الإلغاء", "err"); }
+}
+
 /* ================= التبديل بين الصفحات والتبويبات ================= */
 export function showTab(tabName) {
   state.tab = tabName;
@@ -401,8 +799,12 @@ function updateHeaderInfo() {
   const refCode = p.refCode || (state.shopId ? state.shopId.slice(0, 6).toUpperCase() : "");
   if ($("my-ref-code") && refCode) $("my-ref-code").textContent = refCode;
 
+  if ($("set-logo-preview") && p.logoUrl) $("set-logo-preview").src = p.logoUrl;
+
   state.tier = calcTier(p);
   applyAccess();
+  updateSecurityUI();
+  renderHeir();
 }
 
 /* ================= الاستماع للبيانات (Firestore) ================= */
@@ -411,7 +813,10 @@ function clearListeners() {
   if (state.unsubTx) state.unsubTx();
   if (state.unsubStaff) state.unsubStaff();
   if (state.unsubExp) state.unsubExp();
-  state.unsubCust = state.unsubTx = state.unsubStaff = state.unsubExp = null;
+  if (state.unsubAlerts) state.unsubAlerts();
+  if (state.unsubPayroll) state.unsubPayroll();
+  state.unsubCust = state.unsubTx = state.unsubStaff = state.unsubExp = state.unsubAlerts = state.unsubPayroll = null;
+  alertsReady = false;
 }
 
 function subscribeShopData(shopId) {
@@ -440,6 +845,26 @@ function subscribeShopData(shopId) {
     }, (err) => console.error("expenses error:", err));
   }
   if (state.role === "owner") {
+    state.unsubAlerts = onSnapshot(query(collection(db, "shops", shopId, "alerts"), orderBy("createdAt", "desc")), (snap) => {
+      state.alerts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderAlerts();
+      if (alertsReady) {
+        snap.docChanges().forEach((ch) => {
+          const al = ch.doc.data();
+          if (ch.type === "added" && !ch.doc.metadata.hasPendingWrites && al.by !== state.user?.uid && al.read === false) {
+            toast(`⚠ ${al.customerName} بلغ الحد الائتماني`, "err");
+            localNotify("تنبيه الحد الائتماني", `${al.customerName} بلغ الحد الائتماني (${fmt(al.limit)} د.ع). رصيده ${fmt(al.balance)} د.ع`);
+          }
+        });
+      }
+      alertsReady = true;
+    }, (err) => console.error("alerts error:", err));
+    if (hasTier("pro")) {
+      state.unsubPayroll = onSnapshot(query(collection(db, "shops", shopId, "payroll"), orderBy("createdAt", "desc")), (snap) => {
+        state.payroll = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderPayroll();
+      }, (err) => console.error("payroll error:", err));
+    }
     state.unsubStaff = onSnapshot(collection(db, "shops", shopId, "staff"), (snap) => {
       state.staff = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
       renderTeam();
@@ -519,7 +944,7 @@ function renderCustomers() {
         <div class="av">${esc(letter)}</div>
         <div class="cinfo">
           <b>${esc(c.name)}</b>
-          <small>${esc(c.phone || "بدون رقم")}</small>
+          <small>${esc(c.phone || "بدون رقم")}${Number(c.creditLimit) > 0 && bal >= Number(c.creditLimit) ? ' <i class="flag-limit">• بلغ الحد</i>' : ""}</small>
         </div>
         <div class="bal ${bal > 0 ? "debt" : "ok"}">
           ${fmt(bal)}
@@ -548,6 +973,14 @@ function renderCustomerSheet(id) {
   if ($("sc-bal")) {
     $("sc-bal").textContent = `${fmt(c.balance || 0)} د.ع`;
     $("sc-bal").className = Number(c.balance || 0) > 0 ? "debt" : "ok";
+  }
+
+  const lim = Number(c.creditLimit || 0);
+  if ($("sc-limit") && document.activeElement !== $("sc-limit")) $("sc-limit").value = showMoney(lim);
+  const lv = $("sc-limit-view");
+  if (lv) {
+    lv.classList.toggle("hidden", !(lim > 0));
+    if (lim > 0) lv.firstElementChild.textContent = `الحد الائتماني: ${fmt(lim)} د.ع` + (Number(c.balance || 0) >= lim ? " — تم بلوغه" : "");
   }
 
   const waBtn = $("sc-wa");
@@ -596,20 +1029,39 @@ async function addCustomer(e) {
   const phone = ($("new-c-phone")?.value || "").trim();
   if (!name) return toast("أدخل اسم الزبون", "err");
 
+  // منع تكرار نفس الرقم داخل النشاط نفسه (يسمح بتكراره في نشاط آخر)
+  const normalized = normPhone(phone);
+  if (normalized) {
+    const dup = state.customers.find((c) => normPhone(c.phone || "") === normalized);
+    if (dup) return toast(`هذا الرقم مسجل مسبقاً للزبون «${dup.name}»`, "err");
+  }
+
   const btn = e.target.querySelector('button[type="submit"]');
   setBtnLoading(btn, true);
   try {
-    await commitSmart(setDoc(doc(collection(db, "shops", state.shopId, "customers")), {
+    const custRef = doc(collection(db, "shops", state.shopId, "customers"));
+    const batch = writeBatch(db);
+    batch.set(custRef, {
       name,
-      phone: normPhone(phone) || phone,
+      phone: normalized || phone,
       balance: 0,
+      creditLimit: state.role === "owner" ? parseMoney($("new-c-limit")?.value) : 0,
       createdAt: serverTimestamp()
-    }));
+    });
+    // سجل فهرس الأرقام: قواعد Firestore تمنع إنشاء نفس الرقم مرتين داخل المحل (حماية من السيرفر)
+    if (normalized) {
+      batch.set(doc(db, "shops", state.shopId, "customerPhones", normalized), {
+        customerId: custRef.id,
+        createdAt: serverTimestamp()
+      });
+    }
+    await commitSmart(batch.commit());
     e.target.reset();
     $("sheet-add-cust")?.classList.add("hidden");
     toast("تمت إضافة الزبون بنجاح");
   } catch (err) {
-    toast("حدث خطأ أثناء الإضافة", "err");
+    if (err?.code === "permission-denied" && normalized) toast("هذا الرقم مسجل مسبقاً لزبون آخر في نشاطك", "err");
+    else toast("حدث خطأ أثناء الإضافة", "err");
     console.error(err);
   } finally {
     setBtnLoading(btn, false);
@@ -618,12 +1070,17 @@ async function addCustomer(e) {
 
 async function addTransaction(type) {
   if (!state.shopId || !state.activeCustId || !requireActive() || !canDo("addTx")) return;
-  const amt = Number($("tx-amount")?.value || 0);
+  const amt = parseMoney($("tx-amount")?.value);
   const note = ($("tx-note")?.value || "").trim();
   if (!(amt > 0)) return toast("أدخل مبلغاً صحيحاً", "err");
 
   const c = state.customers.find((x) => x.id === state.activeCustId);
   if (!c) return;
+
+  const prevBal = Number(c.balance || 0);
+  const newBal = prevBal + (type === "debt" ? amt : -amt);
+  const limit = Number(c.creditLimit || 0);
+  const hitLimit = type === "debt" && limit > 0 && newBal >= limit && prevBal < limit;
 
   const batch = writeBatch(db);
   batch.set(doc(collection(db, "shops", state.shopId, "transactions")), {
@@ -640,6 +1097,19 @@ async function addTransaction(type) {
     balance: increment(type === "debt" ? amt : -amt),
     updatedAt: serverTimestamp()
   });
+  if (hitLimit) {
+    batch.set(doc(collection(db, "shops", state.shopId, "alerts")), {
+      type: "credit_limit",
+      customerId: c.id,
+      customerName: c.name,
+      balance: newBal,
+      limit,
+      by: state.user.uid,
+      byName: state.staffName || "",
+      read: false,
+      createdAt: serverTimestamp()
+    });
+  }
 
   const btns = [$("btn-tx-debt"), $("btn-tx-pay")];
   btns.forEach((b) => b && (b.disabled = true));
@@ -649,19 +1119,29 @@ async function addTransaction(type) {
     if ($("tx-note")) $("tx-note").value = "";
     toast(type === "debt" ? "تم تسجيل الدين" : "تم تسجيل التسديد");
 
-    // إرسال رسالة واتساب شبه تلقائية إذا كان الزر مفعّلاً من الإعدادات
-    if (localStorage.getItem("df_wa_auto") === "1" && c.phone) {
-      const ph = normPhone(c.phone);
-      if (ph) {
-        const link = customerStatementUrl(c.id);
-        const newBal = Number(c.balance || 0) + (type === "debt" ? amt : -amt);
-        const text = encodeURIComponent(
-          `السلام عليكم ${c.name}،\n` +
-          `تم تسجيل ${type === "debt" ? "دين جديد" : "تسديد دفعة"} بمبلغ: ${fmt(amt)} د.ع\n` +
-          `الرصيد الحالي: ${fmt(newBal)} د.ع\n` +
-          `بواسطة: ${state.staffName || state.profile?.shopName || "النشاط"}\n` +
-          `لمشاهدة كشف الحساب الكامل:\n${link}`
-        );
+    if (hitLimit) {
+      toast(`⚠ ${c.name} وصل للحد الائتماني (${fmt(limit)} د.ع)`, "err");
+      if (state.role === "owner") localNotify("تنبيه الحد الائتماني", `${c.name} بلغ الحد الائتماني (${fmt(limit)} د.ع)`);
+    }
+
+    // رسالة واتساب للزبون: تلقائية إذا الخيار مفعّل، وإذا بلغ الحد نضيف له تنبيه (أو نسأل عن إرسالها)
+    const ph = c.phone ? normPhone(c.phone) : "";
+    if (ph) {
+      const link = customerStatementUrl(c.id);
+      const limitNote = hitLimit
+        ? `\n\nتنبيه: بلغ مجموع ذمتك الحد الائتماني المسموح (${fmt(limit)} د.ع). يرجى التسديد لمتابعة التعامل.`
+        : "";
+      const text = encodeURIComponent(
+        `السلام عليكم ${c.name}،\n` +
+        `تم تسجيل ${type === "debt" ? "دين جديد" : "تسديد دفعة"} بمبلغ: ${fmt(amt)} د.ع\n` +
+        `الرصيد الحالي: ${fmt(newBal)} د.ع\n` +
+        `بواسطة: ${state.staffName || state.profile?.shopName || "النشاط"}` +
+        limitNote +
+        `\nلمشاهدة كشف الحساب الكامل:\n${link}`
+      );
+      if (localStorage.getItem("df_wa_auto") === "1") {
+        window.open(`https://wa.me/${ph}?text=${text}`, "_blank");
+      } else if (hitLimit && confirm("وصل الزبون للحد الائتماني. هل تريد إرسال تنبيه له عبر واتساب؟")) {
         window.open(`https://wa.me/${ph}?text=${text}`, "_blank");
       }
     }
@@ -671,6 +1151,64 @@ async function addTransaction(type) {
   } finally {
     btns.forEach((b) => b && (b.disabled = false));
   }
+}
+
+async function saveCreditLimit() {
+  if (state.role !== "owner" || !state.activeCustId || !requireActive()) return;
+  const c = state.customers.find((x) => x.id === state.activeCustId);
+  if (!c) return;
+  const limit = parseMoney($("sc-limit")?.value);
+  try {
+    await commitSmart(updateDoc(doc(db, "shops", state.shopId, "customers", c.id), { creditLimit: limit, updatedAt: serverTimestamp() }));
+    toast(limit > 0 ? "تم حفظ الحد الائتماني" : "تم إلغاء الحد الائتماني");
+    if (limit > 0 && Number(c.balance || 0) >= limit) toast(`تنبيه: ${c.name} تجاوز هذا الحد حالياً`, "err");
+  } catch (err) { console.error(err); toast("تعذر حفظ الحد الائتماني", "err"); }
+}
+
+/* ---------- حذف زبون (للمالك، أو للموظف إذا مُنح الصلاحية) ---------- */
+async function deleteCustomer() {
+  const c = state.customers.find((x) => x.id === state.activeCustId);
+  if (!c || !canDo("delCustomer") || !requireActive()) return;
+  if (!confirm(`حذف الزبون «${c.name}» نهائياً مع كل حركاته؟ لا يمكن التراجع.`)) return;
+  const bal = Number(c.balance || 0);
+  if (bal !== 0 && !confirm(`تنبيه: رصيد هذا الزبون ${fmt(bal)} د.ع وليس صفراً. هل أنت متأكد من حذفه؟`)) return;
+  const txs = state.transactions.filter((t) => t.customerId === c.id);
+  const n = normPhone(c.phone || "");
+  try {
+    // الدفعة الأولى تحذف الزبون (القواعد تسمح بحذف حركاته ورقمه فقط بعد حذفه)
+    const first = writeBatch(db);
+    first.delete(doc(db, "shops", state.shopId, "customers", c.id));
+    if (n) first.delete(doc(db, "shops", state.shopId, "customerPhones", n));
+    txs.slice(0, 450).forEach((t) => first.delete(doc(db, "shops", state.shopId, "transactions", t.id)));
+    await commitSmart(first.commit());
+    for (let i = 450; i < txs.length; i += 450) {
+      const b = writeBatch(db);
+      txs.slice(i, i + 450).forEach((t) => b.delete(doc(db, "shops", state.shopId, "transactions", t.id)));
+      await commitSmart(b.commit());
+    }
+    state.activeCustId = null;
+    $("sheet-cust")?.classList.add("hidden");
+    toast("تم حذف الزبون");
+  } catch (err) {
+    console.error(err);
+    toast("تعذر حذف الزبون", "err");
+  }
+}
+
+/* ---------- تنبيهات الحد الائتماني (لصاحب النشاط) ---------- */
+function renderAlerts() {
+  const box = $("alerts-card");
+  if (!box) return;
+  const unread = state.alerts.filter((x) => x.read === false).slice(0, 5);
+  box.classList.toggle("hidden", !unread.length);
+  box.innerHTML = unread.map((x) => `
+    <div class="alert-box"><b>⚠ ${esc(x.customerName)} بلغ الحد الائتماني</b>
+      الرصيد ${fmt(x.balance)} د.ع من حد ${fmt(x.limit)} د.ع${x.byName ? " • بواسطة " + esc(x.byName) : ""}
+      <button type="button" class="btn sm ghost" style="margin-top:8px" data-al="${esc(x.id)}">تمت المراجعة</button>
+    </div>`).join("");
+  box.querySelectorAll("[data-al]").forEach((b) => b.addEventListener("click", () => {
+    updateDoc(doc(db, "shops", state.shopId, "alerts", b.dataset.al), { read: true }).catch((e) => console.error(e));
+  }));
 }
 
 /* ================= أدوات مساعدة ================= */
@@ -693,9 +1231,14 @@ const AUTH_ERRORS = {
 };
 const authErrMsg = (err) => AUTH_ERRORS[err?.code] || "حدث خطأ غير متوقع، حاول مرة ثانية";
 
-async function commitSmart(p) {
-  if (navigator.onLine) await p;
-  else p.catch((e) => console.error(e));
+// ينتظر السيرفر 6 ثواني فقط؛ إذا ما رد (نت ضعيف/مقطوع) نعتبر العملية محفوظة محلياً وتُرفع تلقائياً لاحقاً
+function commitSmart(p, ms = 6000) {
+  return new Promise((resolve, reject) => {
+    let done = false;
+    const t = setTimeout(() => { if (!done) { done = true; resolve("queued"); } }, navigator.onLine ? ms : 0);
+    p.then(() => { if (!done) { done = true; clearTimeout(t); resolve("ok"); } })
+      .catch((e) => { if (!done) { done = true; clearTimeout(t); reject(e); } else console.error(e); });
+  });
 }
 
 function requireActive() {
@@ -797,7 +1340,7 @@ function renderFinance() {
 async function addExpense(e) {
   e.preventDefault();
   if (!state.shopId || !requireActive() || !canDo("expenses") || !hasTier("growth")) return;
-  const amount = Number($("ex-amount")?.value || 0);
+  const amount = parseMoney($("ex-amount")?.value);
   if (!(amount > 0)) return toast("أدخل مبلغاً صحيحاً", "err");
   await withBusy(e.target.querySelector('button[type="submit"]'), async () => {
     try {
@@ -811,6 +1354,47 @@ async function addExpense(e) {
   });
 }
 
+/* ================= صورة / شعار النشاط من الإعدادات ================= */
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const max = 320;
+        let w = img.width, h = img.height;
+        if (w > h && w > max) { h = Math.round((h * max) / w); w = max; }
+        else if (h > max) { w = Math.round((w * max) / h); h = max; }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", 0.78));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function onLogoPicked(e) {
+  const file = e.target.files?.[0];
+  e.target.value = "";
+  if (!file || state.role !== "owner" || !state.shopId || !requireActive()) return;
+  try {
+    const logoUrl = await compressImage(file);
+    await updateDoc(doc(db, "shops", state.shopId), { logoUrl });
+    await setDoc(doc(db, "shops", state.shopId, "publicProfile", "info"), { logoUrl }, { merge: true });
+    state.profile = { ...state.profile, logoUrl };
+    if ($("set-logo-preview")) $("set-logo-preview").src = logoUrl;
+    toast("تم تحديث صورة النشاط");
+  } catch (err) {
+    console.error(err);
+    toast("تعذر رفع الصورة", "err");
+  }
+}
+
 /* ================= كشف الحساب للطباعة (بلاس فما فوق) ================= */
 function printStatement() {
   const c = state.customers.find((x) => x.id === state.activeCustId);
@@ -822,21 +1406,41 @@ function printStatement() {
     const d = toDate(t.createdAt) || new Date();
     return `<tr><td>${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}</td><td>${debt ? "دين" : "تسديد"}${t.note ? " - " + esc(t.note) : ""}</td><td>${debt ? fmt(a) : ""}</td><td>${debt ? "" : fmt(a)}</td><td>${fmt(run)}</td></tr>`;
   }).join("");
- const safeLogo = state.profile?.logoUrl && /^https?:\/\//i.test(state.profile.logoUrl) ? esc(state.profile.logoUrl) : "";
-  const logoHtml = safeLogo ? `<img src="${safeLogo}" style="width:64px;height:64px;border-radius:12px;object-fit:cover;margin-bottom:8px">` : "";
-  const footerHtml = state.profile?.receiptFooter ? `<p style="margin-top:20px;color:#555;font-size:13px">${esc(state.profile.receiptFooter)}</p>` : "";
+  const rawLogo = state.profile?.logoUrl || "";
+  const safeLogo = /^(https?:\/\/|data:image\/(png|jpe?g|webp);base64,)/i.test(rawLogo) ? rawLogo : "";
+  const logoSrc = esc(safeLogo || new URL("icon-192.png", location.href).href);
+  const shopName = esc(state.profile?.shopName || "دفتر الديون");
+  const today = new Date().toLocaleDateString("en-GB");
+  const footerHtml = state.profile?.receiptFooter ? `<p style="margin-top:18px;color:#555;font-size:13px;text-align:center">${esc(state.profile.receiptFooter)}</p>` : "";
   const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب - ${esc(c.name)}</title>
-  <style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;color:#111}h1{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #bbb;padding:7px;text-align:center;font-size:14px}th{background:#eee}.sum{margin-top:16px;font-size:18px;font-weight:700}small{color:#555}</style></head>
-  <body>${logoHtml}<h1>${esc(state.profile?.shopName || "دفتر الديون")}</h1><div>كشف حساب الزبون: <b>${esc(c.name)}</b> ${c.phone ? "<small>(" + esc(c.phone) + ")</small>" : ""}</div>
-  <small>تاريخ الطباعة: ${new Date().toLocaleDateString("en-GB")}</small>
+  <style>
+    @page{size:A4;margin:14mm 14mm 38mm}
+    body{font-family:Tahoma,Arial,sans-serif;color:#111;margin:0}
+    .head{text-align:center;margin-bottom:12px}
+    .head img{width:86px;height:86px;border-radius:16px;object-fit:cover}
+    h1{margin:6px 0 2px;font-size:22px}
+    .meta{text-align:center;margin-bottom:6px}
+    table{width:100%;border-collapse:collapse;margin-top:14px}
+    th,td{border:1px solid #bbb;padding:7px;text-align:center;font-size:14px}
+    th{background:#eee}
+    .sum{margin-top:14px;font-size:17px;font-weight:700;text-align:center}
+    .sig{position:fixed;left:0;right:0;bottom:-30mm;display:flex;flex-direction:row;direction:ltr;justify-content:space-between;align-items:flex-end}
+    .sig>div{width:42%;text-align:center;border-top:1.5px solid #333;padding-top:6px;font-size:14px;direction:rtl}
+    .sig b{display:block;font-size:15px}
+  </style></head>
+  <body>
+  <div class="head"><img src="${logoSrc}" alt=""><h1>${shopName}</h1></div>
+  <div class="meta">كشف حساب الزبون: <b>${esc(c.name)}</b> ${c.phone ? "<small>(" + esc(c.phone) + ")</small>" : ""}</div>
   <table><thead><tr><th>التاريخ</th><th>البيان</th><th>مدين (دين)</th><th>دائن (تسديد)</th><th>الرصيد</th></tr></thead><tbody>${rows || '<tr><td colspan="5">لا توجد حركات</td></tr>'}</tbody></table>
-  <div class="sum">الرصيد المتبقي: ${fmt(c.balance || 0)} د.ع</div>${footerHtml}</body></html>`;
+  <div class="sum">الرصيد المتبقي: ${fmt(c.balance || 0)} د.ع</div>${footerHtml}
+  <div class="sig"><div><b>${esc(c.name)}</b>${today}</div><div><b>${shopName}</b>${today}</div></div>
+  </body></html>`;
   const w = window.open("", "_blank");
   if (!w) return toast("اسمح للنوافذ المنبثقة ثم أعد المحاولة", "err");
   w.document.write(html);
   w.document.close();
   w.focus();
-  setTimeout(() => w.print(), 350);
+  setTimeout(() => w.print(), 450);
 }
 
 /* ================= الفريق: الموظفون وصلاحياتهم ================= */
@@ -853,6 +1457,7 @@ async function createStaffAuthUser(email, pw) {
 }
 
 function renderTeam() {
+  renderPayroll();
   const list = $("team-list");
   if (!list) return;
   const max = TIER_MAX_STAFF[state.tier];
@@ -883,6 +1488,7 @@ function syncPermBoxes() {
   if ($("sp-cust")) $("sp-cust").checked = p.addCustomer;
   if ($("sp-tx")) $("sp-tx").checked = p.addTx;
   if ($("sp-exp")) $("sp-exp").checked = p.expenses;
+  if ($("sp-del")) $("sp-del").checked = !!p.delCustomer;
 }
 
 async function addStaff(e) {
@@ -902,7 +1508,7 @@ async function addStaff(e) {
   if (!slot || state.staff.length >= TIER_MAX_STAFF[state.tier]) return toast("وصلت للحد الأقصى لعدد الموظفين في باقتك", "err");
 
   const perms = hasTier("pro")
-    ? { addCustomer: $("sp-cust").checked, addTx: $("sp-tx").checked, expenses: $("sp-exp").checked && true }
+    ? { addCustomer: $("sp-cust").checked, addTx: $("sp-tx").checked, expenses: $("sp-exp").checked && true, delCustomer: !!$("sp-del")?.checked }
     : { ...DEFAULT_PERMS[role] };
   await withBusy(e.target.querySelector('button[type="submit"]'), async () => {
     let uid;
@@ -996,15 +1602,43 @@ async function socialSignIn(provider, label) {
   }
 }
 
-const handleGoogleSignIn = () => socialSignIn(new GoogleAuthProvider(), "Google");
-const handleFacebookSignIn = () => socialSignIn(new FacebookAuthProvider(), "Facebook");
+async function handleGoogleSignIn() {
+  if (!IS_NATIVE) return socialSignIn(new GoogleAuthProvider(), "Google");
+  const FA = cap("FirebaseAuthentication");
+  if (!FA) return toast("تسجيل Google يحتاج تحديث التطبيق", "err");
+  suppressLock();
+  bioUnlocked = true;
+  try {
+    const res = await FA.signInWithGoogle();
+    const idToken = res?.credential?.idToken;
+    if (!idToken) throw new Error("no-id-token");
+    await signInWithCredential(auth, GoogleAuthProvider.credential(idToken, res?.credential?.accessToken || undefined));
+    toast("تم تسجيل الدخول عبر Google");
+  } catch (err) {
+    bioUnlocked = false;
+    const msg = String(err?.message || err);
+    if (/cancel|12501|dismiss/i.test(msg)) return;
+    console.error(err);
+    if (/\b10\b|developer/i.test(msg)) return toast("إعداد Google غير مكتمل: تأكد من بصمة SHA-1 في Firebase", "err");
+    toast(err?.code ? authErrMsg(err) : "تعذر تسجيل الدخول عبر Google", "err");
+  }
+}
 
 /* ---------- الدخول برقم الهاتف (رمز SMS) ---------- */
 let phoneConfirm = null;
 let recaptcha = null;
+let phoneVerificationId = null;
+let phoneListeners = [];
+
+async function clearPhoneListeners() {
+  for (const h of phoneListeners) { try { await h.remove(); } catch (_) {} }
+  phoneListeners = [];
+}
 
 function resetPhoneSheet() {
   phoneConfirm = null;
+  phoneVerificationId = null;
+  clearPhoneListeners();
   $("ph-otp-box")?.classList.add("hidden");
   document.querySelectorAll(".otp-digit").forEach((d) => (d.value = ""));
   if (recaptcha) { try { recaptcha.clear(); } catch (_) {} recaptcha = null; }
@@ -1017,6 +1651,28 @@ async function sendPhoneCode() {
 
   const btn = $("btn-ph-send");
   setBtnLoading(btn, true);
+
+  if (IS_NATIVE) {
+    const FA = cap("FirebaseAuthentication");
+    if (!FA) { setBtnLoading(btn, false, "إرسال الرمز"); return toast("الدخول بالهاتف يحتاج تحديث التطبيق", "err"); }
+    const done = (msg, type) => { setBtnLoading(btn, false, "إرسال الرمز"); if (msg) toast(msg, type); };
+    try {
+      await clearPhoneListeners();
+      phoneVerificationId = null;
+      phoneListeners.push(await FA.addListener("phoneCodeSent", (ev) => {
+        phoneVerificationId = ev?.verificationId || null;
+        $("ph-otp-box")?.classList.remove("hidden");
+        document.querySelector(".otp-digit")?.focus();
+        done("تم إرسال رمز التحقق");
+      }));
+      phoneListeners.push(await FA.addListener("phoneVerificationFailed", (ev) => done(ev?.message || "تعذر إرسال الرمز", "err")));
+      suppressLock();
+      FA.signInWithPhoneNumber({ phoneNumber: phone }).catch((err) => { console.error(err); done(authErrMsg(err), "err"); });
+      setTimeout(() => { if (!phoneVerificationId) done(); }, 60000);
+    } catch (err) { console.error(err); done(authErrMsg(err), "err"); }
+    return;
+  }
+
   try {
     if (!recaptcha) recaptcha = new RecaptchaVerifier(auth, "recaptcha-container", { size: "invisible" });
     phoneConfirm = await signInWithPhoneNumber(auth, phone, recaptcha);
@@ -1034,38 +1690,72 @@ async function sendPhoneCode() {
 
 async function verifyPhoneCode() {
   const code = [...document.querySelectorAll(".otp-digit")].map((d) => d.value).join("");
-  if (code.length !== 6 || !phoneConfirm) return toast("أدخل الرمز المكوّن من 6 أرقام", "err");
+  if (code.length !== 6 || (!phoneConfirm && !phoneVerificationId)) return toast("أدخل الرمز المكوّن من 6 أرقام", "err");
   const btn = $("btn-ph-verify");
   setBtnLoading(btn, true);
   try {
     bioUnlocked = true;
-    await phoneConfirm.confirm(code);
+    if (phoneVerificationId) await signInWithCredential(auth, PhoneAuthProvider.credential(phoneVerificationId, code));
+    else await phoneConfirm.confirm(code);
     $("sheet-phone")?.classList.add("hidden");
     resetPhoneSheet();
     toast("تم تسجيل الدخول");
   } catch (err) {
+    bioUnlocked = false;
     toast(authErrMsg(err), "err");
   } finally {
     setBtnLoading(btn, false, "تأكيد الدخول");
   }
 }
 
+/* ---------- نسيت كلمة المرور: رابط يُرسل لإيميلك أو لبريد الاسترداد المربوط بحسابك ---------- */
 async function handleForgot() {
   const id = ($("l-id")?.value || "").trim();
-  if (!id.includes("@")) {
-    return toast("الاستعادة تتم عبر الإيميل. اكتب إيميلك أعلاه، وللأرقام تواصل مع الدعم", "err");
-  }
+  if (!id) return toast("اكتب رقم هاتفك أو إيميلك أعلاه ثم اضغط «نسيت كلمة المرور»", "err");
   try {
-    await sendPasswordResetEmail(auth, id.toLowerCase());
-    toast("أرسلنا رابط استعادة كلمة المرور لإيميلك");
+    await apiPost(SEND_RESET_API, { loginId: id });
+    toast("إذا كان للحساب بريد استرداد أرسلنا له رابط تغيير كلمة المرور. إن لم يصلك خلال دقائق تواصل مع الدعم", "ok");
   } catch (err) {
-    toast(authErrMsg(err), "err");
+    toast(err.message || "تعذر إرسال الرابط", "err");
   }
+}
+
+/* ---------- صفحة تعيين كلمة مرور جديدة (من الرابط المرسل بالإيميل) ---------- */
+let resetToken = "";
+function checkResetLink() {
+  const m = location.hash.match(/^#reset-pass\?(.*)$/);
+  if (!m) return;
+  resetToken = new URLSearchParams(m[1]).get("token") || "";
+  if (resetToken) $("sheet-reset")?.classList.remove("hidden");
+}
+async function submitReset(e) {
+  e.preventDefault();
+  const pw = $("rs-pass")?.value || "";
+  if (pw.length < 6) return toast("كلمة المرور 6 أحرف على الأقل", "err");
+  await withBusy(e.target.querySelector('button[type="submit"]'), async () => {
+    try {
+      await apiPost(RESET_PASSWORD_API, { token: resetToken, newPassword: pw });
+      history.replaceState(null, "", location.pathname + location.search);
+      $("sheet-reset")?.classList.add("hidden");
+      e.target.reset();
+      toast("تم تغيير كلمة المرور، سجّل دخولك الآن");
+    } catch (err) { toast(err.message || "الرابط غير صالح أو منتهي", "err"); }
+  });
 }
 
 /* ================= التهيئة وربط الأحداث ================= */
 function bindEvents() {
   updateWaAutoUI();
+  ["tx-amount", "ex-amount", "new-c-limit", "sc-limit", "pr-base", "pr-bonus", "pr-ded"].forEach(bindMoney);
+  ["pr-base", "pr-bonus", "pr-ded"].forEach((id) => $(id)?.addEventListener("input", calcPayrollNet));
+  $("btn-save-limit")?.addEventListener("click", (e) => withBusy(e.currentTarget, saveCreditLimit));
+  $("sc-delete")?.addEventListener("click", (e) => withBusy(e.currentTarget, deleteCustomer));
+  $("btn-pr-pay")?.addEventListener("click", (e) => withBusy(e.currentTarget, payPayroll));
+  $("btn-pr-close")?.addEventListener("click", () => $("sheet-payroll")?.classList.add("hidden"));
+  $("form-heir")?.addEventListener("submit", submitHeir);
+  $("btn-heir-remove")?.addEventListener("click", (e) => withBusy(e.currentTarget, removeHeir));
+  $("form-reset")?.addEventListener("submit", submitReset);
+  checkResetLink();
 
   $("btn-toggle-wa-auto")?.addEventListener("click", () => {
     if (state.role !== "owner") return;
@@ -1077,7 +1767,7 @@ function bindEvents() {
 
   $("btn-share-ref")?.addEventListener("click", async () => {
     const code = ($("my-ref-code")?.textContent || "").trim();
-    const url = `${location.origin}${location.pathname}?ref=${code}`;
+    const url = `${PUBLIC_BASE}?ref=${code}`;
     const text = `سجّل في تطبيق دفتر الديون لإدارة ديون نشاطك، واستخدم رمز الإحالة (${code}) حتى تحصل أنت وأنا على 15 يوم مجاناً!\n${url}`;
     if (navigator.share) {
       await navigator.share({ title: "دفتر الديون", text, url }).catch(() => {});
@@ -1098,11 +1788,19 @@ function bindEvents() {
   $("sc-print")?.addEventListener("click", (e) => withBusy(e.currentTarget, async () => printStatement()));
   if ($("ex-cat")) $("ex-cat").innerHTML = EXP_CATS.map((c) => `<option>${c}</option>`).join("");
 
+  $("set-logo-input")?.addEventListener("click", () => suppressLock());
+  $("set-logo-input")?.addEventListener("change", onLogoPicked);
+  $("btn-toggle-notif")?.addEventListener("click", (e) => withBusy(e.currentTarget, toggleNotifications));
+  $("btn-copy-df")?.addEventListener("click", async () => {
+    const v = ($("my-df-id")?.textContent || "").trim();
+    if (!v || v === "—") return;
+    await navigator.clipboard?.writeText(v).catch(() => {});
+    toast("تم نسخ المعرّف");
+  });
   $("cust-search")?.addEventListener("input", renderCustomers);
   $("form-login")?.addEventListener("submit", handleLogin);
   $("form-register")?.addEventListener("submit", handleRegister);
   $("btn-google")?.addEventListener("click", (e) => withBusy(e.currentTarget, handleGoogleSignIn));
-  $("btn-facebook")?.addEventListener("click", (e) => withBusy(e.currentTarget, handleFacebookSignIn));
   $("btn-ph-send")?.addEventListener("click", sendPhoneCode);
   $("btn-ph-verify")?.addEventListener("click", verifyPhoneCode);
   $("btn-ph-close")?.addEventListener("click", resetPhoneSheet);
@@ -1159,6 +1857,7 @@ onAuthStateChanged(auth, async (user) => {
   if (bioEnabled && !bioUnlocked) {
     $("app")?.classList.add("hidden");
     $("bio-lock")?.classList.remove("hidden");
+    if (IS_NATIVE) setTimeout(() => $("btn-bio-unlock")?.click(), 400);
   } else {
     $("bio-lock")?.classList.add("hidden");
     $("app")?.classList.remove("hidden");
@@ -1195,6 +1894,9 @@ onAuthStateChanged(auth, async (user) => {
   updateHeaderInfo();
   showTab("home");
   subscribeShopData(shopId);
+  showDfId();
+  ensureDfId();
+  syncNotifications();
 });
 
 initTheme();
@@ -1203,10 +1905,13 @@ initNetworkBanner();
 initInstallPrompt();
 initBiometricEvents();
 bindEvents();
+initNativeBridge();
+initContactsButton();
+updateNotifUI();
 
 getRedirectResult(auth).catch((err) => toast(authErrMsg(err), "err"));
 
-if ("serviceWorker" in navigator) {
+if ("serviceWorker" in navigator && !IS_NATIVE) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./service-worker.js").catch((e) => console.warn("SW:", e));
   });

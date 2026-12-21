@@ -40,22 +40,54 @@
       <h3>تفاصيل النشاط</h3>
       <form id="form-shop-profile">
         <label>اسم المالك
-          <input id="sp-owner" type="text" placeholder="مثال: أيوب سلمان" required>
+          <input id="sp-owner" type="text" required>
         </label>
         <label>اسم النشاط / المحل
-          <input id="sp-name" type="text" placeholder="مثال: أسواق البركة" required>
+          <input id="sp-name" type="text" required>
         </label>
         <label>رقم الهاتف (للتواصل والواتساب)
-          <input id="sp-phone" type="tel" placeholder="0770xxxxxxx">
+          <input id="sp-phone" type="tel">
         </label>
         <label>العنوان
-          <input id="sp-address" type="text" placeholder="مثال: بغداد - الكرخ - شارع...">
+          <input id="sp-address" type="text">
         </label>
         <label>ملاحظة أسفل الوصل / كشف الحساب (اختياري)
-          <input id="sp-footer" type="text" placeholder="مثال: شكراً لتعاملكم معنا">
+          <input id="sp-footer" type="text">
         </label>
         <button id="btn-save-shop" type="submit" class="btn primary">حفظ بيانات النشاط</button>
       </form>
+    </div>
+
+    <div class="card hidden" id="security">
+      <h3>أمان الحساب</h3>
+      <div id="sec-status" class="info-box">جاري التحميل...</div>
+      <div id="sec-add" class="hidden">
+        <label>بريدك الإلكتروني (للاسترداد وتأكيد الحذف)
+          <input id="sec-email" type="email" autocomplete="email">
+        </label>
+        <div id="sec-otp-box" class="hidden">
+          <label>رمز التحقق المرسل لبريدك
+            <input id="sec-code" type="text" inputmode="numeric" maxlength="6" autocomplete="off">
+          </label>
+        </div>
+        <button id="btn-sec-send" type="button" class="btn primary">إرسال رمز التحقق</button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="danger">
+      <h3 style="color:var(--debt)">حذف الحساب نهائياً</h3>
+      <div class="warn-box">سيتم حذف النشاط وكل الزبائن والحركات والمصاريف والموظفين نهائياً، ولا يمكن التراجع. يتطلب رمز تحقق يُرسل لبريدك.</div>
+      <button id="btn-del-start" type="button" class="btn danger">حذف الحساب نهائياً</button>
+      <div id="del-box" class="hidden">
+        <div id="del-msg" class="info-box"></div>
+        <label>رمز التحقق
+          <input id="del-code" type="text" inputmode="numeric" maxlength="6" autocomplete="off">
+        </label>
+        <label>للتأكيد اكتب كلمة: حذف
+          <input id="del-word" type="text" autocomplete="off">
+        </label>
+        <button id="btn-del-confirm" type="button" class="btn danger">تأكيد الحذف النهائي</button>
+      </div>
     </div>
   </main>
 

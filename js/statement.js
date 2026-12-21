@@ -6,7 +6,9 @@ import {
   where,
   getDocs
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { db, $, esc, fmt, toDate } from "./firebase-config.js?v=10";
+import { db, $, esc, fmt, toDate, APP_STORE_URL, PUBLIC_BASE, STATEMENT_API } from "./firebase-config.js?v=10";
+
+if ($("btn-get-app")) $("btn-get-app").href = APP_STORE_URL || PUBLIC_BASE;
 
 const params = new URLSearchParams(location.search);
 const shopId = params.get("s");
@@ -83,8 +85,37 @@ async function loadStatement() {
     }).join("");
   } catch (err) {
     console.error(err);
+    if (err?.code === "permission-denied") {
+      try { return await loadViaApi(list); } catch (e2) { console.error(e2); }
+    }
     list.innerHTML = `<div class="empty">تعذر تحميل كشف الحساب، حاول مرة أخرى</div>`;
   }
+}
+
+function renderTxs(list, txs) {
+  if (!txs.length) { list.innerHTML = `<div class="empty">لا توجد حركات مسجلة بعد</div>`; return; }
+  list.innerHTML = txs.map((t) => {
+    const d = t.createdAt ? new Date(t.createdAt) : null;
+    const dateStr = d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : "—";
+    const isDebt = t.type === "debt";
+    return `<div class="txi"><div><b>${isDebt ? "إضافة دين" : "تسديد دفعة"}</b><div class="mute"><small>${esc(t.note || "—")}</small></div></div>
+      <div style="text-align:end"><b class="${isDebt ? "debt" : "ok"}">${isDebt ? "+" : "-"}${fmt(t.amount)} د.ع</b><time style="display:block">${dateStr}</time></div></div>`;
+  }).join("");
+}
+
+async function loadViaApi(list) {
+  const r = await fetch(`${STATEMENT_API}?s=${encodeURIComponent(shopId)}&c=${encodeURIComponent(custId)}`);
+  const d = await r.json();
+  if (!r.ok || !d.ok) throw new Error(d.error || "api");
+  if ($("st-shop-name")) $("st-shop-name").textContent = d.shop?.shopName || "دفتر الديون";
+  if ($("st-shop-addr")) $("st-shop-addr").textContent = d.shop?.address || "";
+  if ($("st-footer-note")) $("st-footer-note").textContent = d.shop?.receiptFooter || "";
+  if (d.shop?.logoUrl && $("st-logo")) $("st-logo").src = d.shop.logoUrl;
+  $("st-cust-name").textContent = d.customer?.name || "زبون";
+  const bal = Number(d.customer?.balance || 0);
+  $("st-cust-bal").textContent = `${fmt(bal)} د.ع`;
+  $("st-cust-bal").className = bal > 0 ? "debt" : "ok";
+  renderTxs(list, d.txs || []);
 }
 
 loadStatement();

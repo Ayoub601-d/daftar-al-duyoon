@@ -1,9 +1,12 @@
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { auth, db, $ } from "./firebase-config.js?v=10";
+import { auth, db, $, apiPost, hasRealEmail, SEND_OTP_API, VERIFY_EMAIL_API, DELETE_SHOP_API } from "./firebase-config.js?v=10";
 
 let currentLogoData = "";
 let currentUser = null;
+let shopData = null;
+let secToken = "";
+let delToken = "";
 
 function toast(msg, type = "ok") {
   let el = $("toast");
@@ -66,6 +69,8 @@ onAuthStateChanged(auth, async (user) => {
     const snap = await getDoc(doc(db, "shops", user.uid));
     if (snap.exists()) {
       const d = snap.data();
+      shopData = d;
+      renderSecurity();
       if ($("sp-owner")) $("sp-owner").value = d.ownerName || "";
       if ($("sp-name")) $("sp-name").value = d.shopName || "";
       if ($("sp-phone")) $("sp-phone").value = d.phone || "";
@@ -106,3 +111,83 @@ $("form-shop-profile")?.addEventListener("submit", async (e) => {
     btn.disabled = false;
   }
 });
+
+
+/* ================= أمان الحساب + حذف الحساب نهائياً ================= */
+const maskEmail = (e) => String(e || "").replace(/^(.).*(@.*)$/, "$1***$2");
+
+function verifiedEmail() {
+  if (hasRealEmail(currentUser)) return currentUser.email;
+  return shopData?.recoveryEmailVerified ? shopData.recoveryEmail : "";
+}
+
+function renderSecurity() {
+  if (!shopData || !currentUser || shopData.ownerId !== currentUser.uid) return;
+  $("security")?.classList.remove("hidden");
+  $("danger")?.classList.remove("hidden");
+  const v = verifiedEmail();
+  if (v) {
+    $("sec-status").innerHTML = `✓ بريد الاسترداد والتحقق: <b style="direction:ltr;display:inline-block">${maskEmail(v)}</b>`;
+    $("sec-add")?.classList.toggle("hidden", hasRealEmail(currentUser));
+    if (!hasRealEmail(currentUser)) $("btn-sec-send").textContent = "تغيير البريد";
+  } else {
+    $("sec-status").textContent = "حسابك مسجّل بالهاتف فقط. أضف بريدك وأكّده حتى تستطيع استرجاع الحساب وحذفه بأمان.";
+    $("sec-add")?.classList.remove("hidden");
+  }
+  if (location.hash === "#security") $("security")?.scrollIntoView();
+}
+
+async function busy(btn, fn) {
+  btn.disabled = true;
+  try { await fn(); } finally { btn.disabled = false; }
+}
+
+$("btn-sec-send")?.addEventListener("click", (e) => busy(e.currentTarget, async () => {
+  try {
+    if (!secToken) {
+      const email = ($("sec-email").value || "").trim().toLowerCase();
+      if (!email.includes("@")) return toast("أدخل بريداً إلكترونياً صحيحاً", "err");
+      const r = await apiPost(SEND_OTP_API, { purpose: "verify_email", email }, currentUser);
+      secToken = r.token;
+      $("sec-otp-box").classList.remove("hidden");
+      e.currentTarget.textContent = "تأكيد البريد";
+      return toast("أرسلنا رمز التحقق لبريدك");
+    }
+    const code = ($("sec-code").value || "").trim();
+    if (!/^\d{6}$/.test(code)) return toast("أدخل الرمز المكوّن من 6 أرقام", "err");
+    await apiPost(VERIFY_EMAIL_API, { purpose: "recovery", code, token: secToken }, currentUser);
+    secToken = "";
+    $("sec-otp-box").classList.add("hidden");
+    $("sec-code").value = "";
+    shopData = (await getDoc(doc(db, "shops", currentUser.uid))).data();
+    renderSecurity();
+    toast("تم توثيق بريدك بنجاح");
+  } catch (err) { toast(err.message || "تعذر تنفيذ الطلب", "err"); }
+}));
+
+$("btn-del-start")?.addEventListener("click", (e) => busy(e.currentTarget, async () => {
+  if (!verifiedEmail()) { $("security")?.scrollIntoView(); return toast("أضف بريدك وأكّده أولاً ثم ارجع للحذف", "err"); }
+  if (!confirm("سيتم حذف حسابك وكل بياناتك نهائياً ولا يمكن استرجاعها. هل تريد المتابعة؟")) return;
+  try {
+    const r = await apiPost(SEND_OTP_API, { purpose: "delete_shop" }, currentUser);
+    delToken = r.token;
+    $("del-msg").textContent = `أرسلنا رمز التحقق إلى ${r.maskedEmail || "بريدك"}. أدخله وأكتب كلمة «حذف» لإتمام الحذف.`;
+    $("del-box").classList.remove("hidden");
+  } catch (err) { toast(err.message || "تعذر إرسال الرمز", "err"); }
+}));
+
+$("btn-del-confirm")?.addEventListener("click", (e) => busy(e.currentTarget, async () => {
+  const code = ($("del-code").value || "").trim();
+  if (!/^\d{6}$/.test(code)) return toast("أدخل رمز التحقق المكوّن من 6 أرقام", "err");
+  if (($("del-word").value || "").trim() !== "حذف") return toast("اكتب كلمة «حذف» للتأكيد", "err");
+  try {
+    await apiPost(DELETE_SHOP_API, { code, token: delToken }, currentUser);
+    toast("تم حذف الحساب نهائياً");
+    const lang = localStorage.getItem("df_lang"), theme = localStorage.getItem("df_theme");
+    localStorage.clear();
+    if (lang) localStorage.setItem("df_lang", lang);
+    if (theme) localStorage.setItem("df_theme", theme);
+    await signOut(auth).catch(() => {});
+    setTimeout(() => (location.href = "./index.html"), 1200);
+  } catch (err) { toast(err.message || "تعذر حذف الحساب", "err"); }
+}));

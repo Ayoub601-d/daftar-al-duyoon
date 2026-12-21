@@ -50,6 +50,7 @@ const DURATIONS = [
 
 let selectedPlan = CUSTOM_PLANS[1]; // بلاس افتراضياً
 let selectedDur = DURATIONS[0];
+let shopDf = "";
 
 function renderPlans() {
   const box = $("plans-list");
@@ -149,6 +150,7 @@ function updateSummary() {
     const text = encodeURIComponent(
       `السلام عليكم، أرغب بتفعيل اشتراك تطبيق دفتر الديون:\n` +
       `• اسم المحل: ${shop}\n` +
+      (shopDf ? `• معرّف النشاط: ${shopDf}\n` : "") +
       `• الباقة: ${selectedPlan.name}\n` +
       `• المدة: ${selectedDur.label}\n` +
       `• المبلغ: ${fmt(total)} د.ع\n` +
@@ -166,6 +168,7 @@ onAuthStateChanged(auth, async (user) => {
   try {
     const snap = await getDoc(doc(db, "shops", user.uid));
     if (snap.exists() && $("sub-shop")) {
+      shopDf = snap.data().dfId || "";
       $("sub-shop").value = snap.data().shopName || "";
       updateSummary();
     }

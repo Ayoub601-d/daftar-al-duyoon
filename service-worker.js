@@ -1,9 +1,9 @@
-const CACHE_NAME = "daftar-al-duyoon-v10";
+const CACHE_NAME = "daftar-al-duyoon-v12";
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 const ASSETS = [
-  "./", "./index.html", "./subscription.html", "./styles.css?v=10", "./manifest.json",
+  "./", "./index.html", "./subscription.html", "./styles.css?v=11", "./manifest.json",
   "./icon-192.png", "./icon-512.png",
-  "./js/app.js?v=10", "./js/firebase-config.js?v=10", "./js/subscription.js?v=10",
+  "./js/app.js?v=12", "./js/firebase-config.js?v=10", "./js/subscription.js?v=10",
   FB + "firebase-app.js", FB + "firebase-auth.js", FB + "firebase-firestore.js"
 ];
 

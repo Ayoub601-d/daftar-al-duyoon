@@ -176,7 +176,7 @@ async function handleAction(id, act) {
     if (!confirm(`هل أنت متأكد من حذف محل "${shop.shopName || id}"؟`)) return;
     try {
       // حذف الزبائن والحركات أولاً حتى لا تبقى بيانات يتيمة
-      for (const sub of ["customers", "transactions", "expenses", "staff"]) {
+      for (const sub of ["customers", "customerPhones", "transactions", "expenses", "staff"]) {
         const snap = await getDocs(collection(db, "shops", id, sub));
         if (sub === "staff") {
           for (const d of snap.docs) { const u = d.data().uid; if (u) await deleteDoc(doc(db, "staffIndex", u)).catch(() => {}); }
@@ -187,6 +187,7 @@ async function handleAction(id, act) {
           await batch.commit();
         }
       }
+      if (shop.dfId) await deleteDoc(doc(db, "shopCodes", shop.dfId)).catch(() => {});
       await deleteDoc(doc(db, "shops", id));
       toast("تم حذف المحل");
       loadShops();

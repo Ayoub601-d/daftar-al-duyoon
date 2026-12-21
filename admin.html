@@ -55,7 +55,7 @@
 
     <div class="card">
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <input id="q" placeholder="ابحث باسم النشاط أو الهاتف أو الإيميل..." style="flex:1;min-width:220px" />
+        <input id="q" placeholder="ابحث باسم النشاط أو الـ ID أو الهاتف أو الإيميل..." style="flex:1;min-width:220px" />
         <button id="btn-reload" class="btn ghost">تحديث القائمة</button>
       </div>
     </div>
@@ -67,7 +67,7 @@
 <script type="module">
   import { onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
   import { collection, getDocs, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-  import { auth, db, $, esc, toDate } from "./js/firebase-config.js?v=10";
+  import { auth, db, $, esc, toDate, apiPost, INHERIT_API } from "./js/firebase-config.js?v=10";
 
   const ADMIN_EMAILS = ["auoob76@gmail.com"];
   let shops = [];
@@ -104,6 +104,7 @@
 
     const filtered = shops.filter(s =>
       (s.shopName || "").toLowerCase().includes(q) ||
+      (s.dfId || "").toLowerCase().includes(q) ||
       (s.phone || "").includes(q) ||
       (s.email || "").toLowerCase().includes(q)
     );
@@ -125,7 +126,7 @@
           <div>
             <b>${esc(s.shopName || "بدون اسم")}</b> <span class="pill ${cls}">${label}</span>
             <div style="color:var(--mute);font-size:12px;margin-top:4px">
-              ${esc(s.phone || "—")} • ${esc(s.email || "—")}
+              <span style="direction:ltr;display:inline-block;font-weight:700;color:var(--ok)">${esc(s.dfId || "بدون ID")}</span> • ${esc(s.phone || "—")} • ${esc(s.email || "—")}
             </div>
           </div>
           <div class="actions">
@@ -137,9 +138,26 @@
             <button class="btn ok" data-act="30" data-id="${esc(s.id)}">+30 يوم</button>
             <button class="btn warn" data-act="365" data-id="${esc(s.id)}">+سنة</button>
             <button class="btn err" data-act="0" data-id="${esc(s.id)}">إيقاف</button>
+            ${s.heir ? `<button class="btn ghost" data-inherit="${esc(s.dfId || "")}" data-heir="${esc(s.heir.email || "")}">تنفيذ توريث</button>` : ""}
           </div>
         </div>`;
     }).join("");
+
+    $("list").querySelectorAll("[data-inherit]").forEach(b => {
+      b.onclick = async () => {
+        const heirCode = prompt("رمز الوريث الذي قدّمه الوريث:");
+        if (!heirCode) return;
+        const newPassword = prompt(`كلمة مرور جديدة يستلمها الوريث (6 أحرف فأكثر)\nسيصبح بريد الدخول: ${b.dataset.heir}`);
+        if (!newPassword) return;
+        if (!confirm("تأكيد نقل ملكية هذا الحساب للوريث؟ لا يمكن التراجع.")) return;
+        b.disabled = true;
+        try {
+          await apiPost(INHERIT_API, { dfId: b.dataset.inherit, heirCode, newEmail: b.dataset.heir, newPassword }, auth.currentUser);
+          alert("تم نقل الحساب للوريث. سلّمه البريد وكلمة المرور الجديدة.");
+          await loadShops();
+        } catch (e) { alert(e.message || "تعذر التنفيذ"); } finally { b.disabled = false; }
+      };
+    });
 
     $("list").querySelectorAll("[data-act]").forEach(b => {
       b.onclick = async () => {

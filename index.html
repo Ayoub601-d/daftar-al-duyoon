@@ -64,7 +64,7 @@
     </div>
 
     <div class="card">
-      <div class="seg">
+      <div class="seg hidden">
         <button id="tab-login" type="button" class="on">تسجيل الدخول</button>
         <button id="tab-reg" type="button">تسجيل نشاط جديد</button>
       </div>
@@ -72,38 +72,39 @@
       <!-- نموذج الدخول -->
       <form id="form-login" onsubmit="return false">
         <label>رقم الهاتف أو البريد الإلكتروني
-          <input id="l-id" type="text" placeholder="0770xxxxxxx أو الإيميل" autocomplete="username" required>
+          <input id="l-id" type="text" autocomplete="username" required>
         </label>
         <label>كلمة المرور
-          <div class="pw-box"><input id="l-pw" type="password" placeholder="••••••" autocomplete="current-password" required><button type="button" class="eye-btn" data-eye="l-pw" aria-label="إظهار كلمة المرور"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+          <div class="pw-box"><input id="l-pw" type="password" autocomplete="current-password" required><button type="button" class="eye-btn" data-eye="l-pw" aria-label="إظهار كلمة المرور"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         </label>
         <button type="submit" class="btn primary">دخول</button>
         <button id="btn-forgot" type="button" class="link-btn">نسيت كلمة المرور؟</button>
-        <p class="quiet">سجّلت سابقاً عبر Google أو Facebook أو الهاتف؟ <button id="btn-goto-social" type="button" class="link-btn">اضغط هنا</button></p>
+
+        <div class="auth-divider">أو سجّل الدخول عبر</div>
+        <div class="soc-row">
+          <button id="btn-google" type="button" class="soc-btn"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.5-4.1 7-10.2 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg><span>Google</span></button>
+          <button id="btn-phone" type="button" class="soc-btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><span>الهاتف</span></button>
+        </div>
+        <p class="quiet">إذا لم تسجل بعد يمكنك التسجيل <button id="btn-goto-social" type="button" class="link-btn">من هنا</button></p>
       </form>
 
       <!-- نموذج تسجيل نشاط جديد + طرق التسجيل السريع -->
       <form id="form-register" class="hidden" onsubmit="return false">
         <label>اسم النشاط
-          <input id="r-shop" type="text" placeholder="مثال: أسواق البركة" required>
+          <input id="r-shop" type="text" required>
         </label>
         <label>رقم الهاتف أو البريد الإلكتروني
-          <input id="r-id" type="text" placeholder="0770xxxxxxx أو الإيميل" autocomplete="username" required>
+          <input id="r-id" type="text" autocomplete="username" required>
         </label>
         <label>كلمة المرور
-          <div class="pw-box"><input id="r-pw" type="password" placeholder="6 أحرف أو أكثر" minlength="6" autocomplete="new-password" required><button type="button" class="eye-btn" data-eye="r-pw" aria-label="إظهار كلمة المرور"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+          <div class="pw-box"><input id="r-pw" type="password" minlength="6" autocomplete="new-password" required><button type="button" class="eye-btn" data-eye="r-pw" aria-label="إظهار كلمة المرور"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         </label>
         <label>رمز الإحالة (اختياري — يعطيك ولصديقك 15 يوم مجاناً)
-          <input id="r-ref" type="text" placeholder="مثال: AB12CD" style="text-transform:uppercase">
+          <input id="r-ref" type="text" style="text-transform:uppercase">
         </label>
         <button type="submit" class="btn primary">إنشاء حساب النشاط</button>
 
-        <div class="auth-divider">أو تابع بواحدة من الطرق التالية</div>
-        <div class="soc-row">
-          <button id="btn-google" type="button" class="soc-btn"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.5-4.1 7-10.2 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg><span>Google</span></button>
-          <button id="btn-facebook" type="button" class="soc-btn"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z"/></svg><span>Facebook</span></button>
-          <button id="btn-phone" type="button" class="soc-btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><span>الهاتف</span></button>
-        </div>
+        <button id="btn-back-login" type="button" class="link-btn">رجوع لتسجيل الدخول</button>
       </form>
     </div>
   </main>
@@ -139,6 +140,10 @@
           </div>
         </div>
 
+        <a id="sec-banner" href="./shop.html#security" class="sec-banner owner-only hidden"><b>⚠ حسابك غير محمي باسترداد</b>أضف بريدك الإلكتروني وأكّده حتى تستطيع استرجاع حسابك إذا نسيت كلمة المرور أو فقدت هاتفك. اضغط هنا.</a>
+        <div id="alerts-card" class="owner-only hidden"></div>
+        <button id="btn-open-add-cust" type="button" data-perm="addcust" class="btn primary" style="margin:0 0 14px">+ إضافة زبون جديد</button>
+
         <div class="card upsell" data-only="starter">
           <b>افتح المزيد مع باقة بلاس</b>
           <small style="display:block">مصاريف النشاط، كشف حساب للطباعة، وإضافة محاسب وعامل.</small>
@@ -156,7 +161,6 @@
         <div class="card">
           <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
             <input id="cust-search" type="search" placeholder="ابحث باسم الزبون أو الرقم..." style="margin:0">
-            <button id="btn-open-add-cust" type="button" data-perm="addcust" class="btn primary sm">+ زبون</button>
           </div>
           <div id="cust-list"><div class="empty">لا يوجد زبائن بعد</div></div>
         </div>
@@ -164,6 +168,39 @@
 
       <!-- التبويب 3: الإعدادات -->
       <section id="sec-set" class="hidden">
+        <div class="card">
+          <h3>ملف النشاط والمشاركة</h3>
+          <div style="text-align:center;padding:4px 0 10px">
+            <img id="set-logo-preview" src="./icon-192.png" alt="شعار النشاط" style="width:84px;height:84px;border-radius:20px;object-fit:cover;border:2px solid var(--line)">
+            <label class="btn sm ghost owner-only" style="display:inline-flex;cursor:pointer;margin:10px auto 0">
+              تغيير صورة النشاط / الشعار
+              <input id="set-logo-input" type="file" accept="image/*" style="display:none">
+            </label>
+          </div>
+          <div class="row">
+            <span>بيانات النشاط والصورة / الشعار</span>
+            <a href="./shop.html" class="btn sm primary" style="text-decoration:none">فتح البروفايل</a>
+          </div>
+          <div class="row">
+            <span>أمان الحساب (بريد الاسترداد وحذف الحساب)</span>
+            <a href="./shop.html#security" class="btn sm ghost" style="text-decoration:none">فتح</a>
+          </div>
+          <div class="row">
+            <div>
+              <span>معرّف النشاط (للدعم الفني وتفعيل الاشتراك)</span>
+              <b id="my-df-id" style="display:block;letter-spacing:1px;direction:ltr;text-align:start;color:var(--accent)">—</b>
+            </div>
+            <button id="btn-copy-df" type="button" class="btn sm ghost">نسخ</button>
+          </div>
+          <div class="row">
+            <div>
+              <span>رمز الإحالة الخاص بك (+15 يوم للطرفين)</span>
+              <b id="my-ref-code" style="display:block;letter-spacing:1px;color:var(--accent)">—</b>
+            </div>
+            <button id="btn-share-ref" type="button" class="btn sm ghost">مشاركة التطبيق</button>
+          </div>
+        </div>
+
         <div class="card">
           <h3>المظهر والحماية</h3>
           <div class="row" style="flex-direction:column;align-items:stretch;gap:8px">
@@ -181,6 +218,13 @@
             </div>
             <button id="btn-toggle-bio" type="button" class="btn sm ghost">تفعيل</button>
           </div>
+          <div id="row-notif" class="row owner-only hidden">
+            <div>
+              <span>الإشعارات المهمة</span>
+              <small id="notif-status" style="display:block">مطفأة (الاشتراك والحد الائتماني)</small>
+            </div>
+            <button id="btn-toggle-notif" type="button" class="btn sm ghost">تشغيل</button>
+          </div>
           <div class="row">
             <div>
               <span>رسالة واتساب تلقائية عند الدين/التسديد</span>
@@ -190,19 +234,30 @@
           </div>
         </div>
 
+
         <div class="card">
-          <h3>ملف النشاط والمشاركة</h3>
-          <div class="row">
-            <span>بيانات النشاط والصورة / الشعار</span>
-            <a href="./shop.html" class="btn sm primary" style="text-decoration:none">فتح البروفايل</a>
-          </div>
-          <div class="row">
-            <div>
-              <span>رمز الإحالة الخاص بك (+15 يوم للطرفين)</span>
-              <b id="my-ref-code" style="display:block;letter-spacing:1px;color:var(--accent)">—</b>
-            </div>
-            <button id="btn-share-ref" type="button" class="btn sm ghost">مشاركة التطبيق</button>
-          </div>
+          <h3 id="i18n-lang-label">لغة التطبيق</h3>
+          <select id="lang-select" style="margin-top:0">
+            <option id="i18n-opt-auto" value="auto">تلقائي (لغة الجهاز)</option>
+            <option value="ar">العربية</option>
+            <option value="ku">کوردی (سۆرانی)</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+
+        <div class="card owner-only" data-min-tier="pro">
+          <h3>توريث الحساب</h3>
+          <div class="info-box">اختر شخصاً موثوقاً يستلم نشاطك عند الضرورة. نتحقق من بريده برمز، وتنتقل الملكية عبر الدعم الفني فقط بوجود «رمز الوريث» ووثيقة رسمية.</div>
+          <div id="heir-view"></div>
+          <form id="form-heir">
+            <label>اسم الوريث<input id="h-name" type="text" required></label>
+            <label>صلة القرابة<input id="h-rel" type="text" required></label>
+            <label>رقم هاتفه<input id="h-phone" type="tel" required></label>
+            <label>بريده الإلكتروني<input id="h-email" type="email" required></label>
+            <div id="h-otp-box" class="hidden"><label>رمز التحقق المرسل لبريد الوريث<input id="h-code" type="text" inputmode="numeric" maxlength="6" autocomplete="off"></label></div>
+            <button id="btn-heir-send" type="submit" class="btn primary">إرسال رمز التحقق</button>
+          </form>
+          <button id="btn-heir-remove" type="button" class="btn ghost hidden">إلغاء الوريث</button>
         </div>
 
         <div class="card">
@@ -213,10 +268,6 @@
 
         <div class="card">
           <h3>التطبيق والحساب</h3>
-          <div class="row">
-            <span>تثبيت التطبيق على الجهاز</span>
-            <button id="btn-install-set" type="button" class="btn sm primary">تثبيت</button>
-          </div>
           <div class="row">
             <span>سياسة الخصوصية</span>
             <a href="./privacy.html" class="btn sm ghost" style="text-decoration:none">عرض</a>
@@ -238,9 +289,9 @@
         <div class="card">
           <h3>إضافة مصروف</h3>
           <form id="form-expense">
-            <label>المبلغ (د.ع)<input id="ex-amount" type="number" inputmode="numeric" placeholder="مثال: 500000" required></label>
+            <label>المبلغ (د.ع)<input id="ex-amount" type="text" inputmode="numeric" autocomplete="off" required></label>
             <label>النوع<select id="ex-cat"></select></label>
-            <label>ملاحظة (اختياري)<input id="ex-note" type="text" placeholder="مثال: إيجار النشاط لشهر كانون الأول"></label>
+            <label>ملاحظة (اختياري)<input id="ex-note" type="text"></label>
             <button type="submit" class="btn primary">حفظ المصروف</button>
           </form>
         </div>
@@ -255,18 +306,25 @@
           <div class="info-box">الموظفون يسجلون الدخول برقمهم وكلمة المرور، ولا يستطيعون حذف أي زبون أو حذف النشاط أو الدخول لإعدادات الحساب.</div>
           <div id="team-list"></div>
         </div>
+        <div class="card" data-min-tier="pro">
+          <h3>الرواتب والعلاوات <small id="pr-month"></small></h3>
+          <div class="info-box">سجّل راتب كل موظف شهرياً مع العلاوة والاستقطاع (أو السلفة). عند الصرف يُسجَّل تلقائياً كمصروف «رواتب وأجور» ويُمنع صرف نفس الشهر مرتين.</div>
+          <div id="pr-list"></div>
+          <div class="row"><b>إجمالي رواتب هذا الشهر</b><b id="pr-total">0</b></div>
+        </div>
         <div id="team-full" class="info-box hidden">وصلت للحد الأقصى لعدد الموظفين في باقتك. <a href="./subscription.html">ترقية الباقة</a></div>
         <div id="team-form-wrap" class="card">
           <h3>إضافة موظف</h3>
           <form id="form-staff">
             <label>الاسم<input id="st-name" type="text" required></label>
-            <label>رقم الهاتف أو الإيميل (للدخول)<input id="st-id" type="text" placeholder="0770xxxxxxx" required></label>
-            <label>كلمة المرور<input id="st-pw" type="text" minlength="6" placeholder="6 أحرف أو أكثر" required></label>
+            <label>رقم الهاتف أو الإيميل (للدخول)<input id="st-id" type="text" required></label>
+            <label>كلمة المرور<input id="st-pw" type="text" minlength="6" required></label>
             <label>الوظيفة<select id="st-role"></select></label>
             <div data-min-tier="pro" class="info-box">
               <b>الصلاحيات</b>
               <label style="margin:8px 0 0"><input id="sp-cust" type="checkbox" style="display:inline;width:auto;min-height:0;margin:0 0 0 8px"> إضافة زبائن</label>
               <label style="margin:6px 0 0"><input id="sp-tx" type="checkbox" style="display:inline;width:auto;min-height:0;margin:0 0 0 8px"> تسجيل ديون وتسديدات</label>
+              <label style="margin:6px 0 0"><input id="sp-del" type="checkbox" style="display:inline;width:auto;min-height:0;margin:0 0 0 8px"> حذف الزبائن</label>
               <label style="margin:6px 0 0"><input id="sp-exp" type="checkbox" style="display:inline;width:auto;min-height:0;margin:0 0 0 8px"> المصاريف</label>
             </div>
             <button type="submit" class="btn primary">إضافة الموظف</button>
@@ -282,8 +340,37 @@
       <button id="nav-cust" type="button"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg> الزبائن</button>
       <button id="nav-exp" type="button" data-perm="exp" data-min-tier="growth"><svg width="24" height="24" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M16 12h2M2 10h20"/></svg> المصاريف</button>
       <button id="nav-team" type="button" class="owner-only"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg> الفريق</button>
-      <button id="nav-set" type="button"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.12H21a2 2 0 1 1 0 4h-.09c-.63.1-1.14.52-1.51 1.12z"/></svg> الإعدادات</button>
+      <button id="nav-set" type="button"><span id="set-dot" class="dot hidden"></span><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.12H21a2 2 0 1 1 0 4h-.09c-.63.1-1.14.52-1.51 1.12z"/></svg> الإعدادات</button>
     </nav>
+  </div>
+
+  <!-- نافذة تعيين كلمة مرور جديدة (من رابط الإيميل) -->
+  <div id="sheet-reset" class="sheet hidden">
+    <div>
+      <h3>تعيين كلمة مرور جديدة</h3>
+      <form id="form-reset">
+        <label>كلمة المرور الجديدة (6 أحرف على الأقل)
+          <input id="rs-pass" type="password" minlength="6" autocomplete="new-password" required>
+        </label>
+        <button type="submit" class="btn primary">حفظ كلمة المرور</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة صرف راتب -->
+  <div id="sheet-payroll" class="sheet hidden">
+    <div>
+      <h3 id="pr-title">راتب الموظف</h3>
+      <label>الراتب الأساسي (د.ع)<input id="pr-base" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label>علاوة (اختياري)<input id="pr-bonus" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label>استقطاع أو سلفة (اختياري)<input id="pr-ded" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label>ملاحظة (اختياري)<input id="pr-note" type="text"></label>
+      <div class="info-box" style="display:flex;justify-content:space-between;align-items:center"><span>صافي الراتب</span><b id="pr-net">0</b></div>
+      <div class="acts">
+        <button id="btn-pr-pay" type="button" class="btn primary">صرف الراتب</button>
+        <button id="btn-pr-close" type="button" class="btn ghost">إلغاء</button>
+      </div>
+    </div>
   </div>
 
   <!-- نافذة إضافة زبون جديد -->
@@ -292,10 +379,14 @@
       <h3>إضافة زبون جديد</h3>
       <form id="form-add-cust">
         <label>اسم الزبون
-          <input id="new-c-name" type="text" placeholder="الاسم الكامل" required>
+          <input id="new-c-name" type="text" required>
         </label>
+        <button id="btn-pick-contact" type="button" class="btn ghost hidden" style="margin:0 0 12px">اختيار من جهات الاتصال</button>
         <label>رقم الهاتف (اختياري)
-          <input id="new-c-phone" type="tel" placeholder="0770xxxxxxx">
+          <input id="new-c-phone" type="tel">
+        </label>
+        <label class="owner-only">الحد الائتماني (د.ع) - اختياري
+          <input id="new-c-limit" type="text" inputmode="numeric" autocomplete="off">
         </label>
         <div class="acts">
           <button type="submit" class="btn primary">حفظ</button>
@@ -321,15 +412,22 @@
         <b id="sc-bal" style="font-size:1.2rem">0 د.ع</b>
       </div>
 
+      <div id="sc-limit-view" class="mute hidden" style="margin:-4px 0 10px"><small></small></div>
+      <div class="card owner-only" style="padding:12px;margin-bottom:12px">
+        <label style="margin-bottom:8px">الحد الائتماني للزبون (د.ع) - 0 = بدون حد
+          <input id="sc-limit" type="text" inputmode="numeric" autocomplete="off">
+        </label>
+        <button id="btn-save-limit" type="button" class="btn ghost" style="margin:0">حفظ الحد الائتماني</button>
+      </div>
       <button id="sc-wa" type="button" class="btn ghost" style="margin-bottom:12px">إرسال تذكير واتساب</button>
       <button id="sc-print" type="button" class="btn ghost" data-min-tier="growth" style="margin-bottom:12px">طباعة كشف الحساب</button>
 
       <div class="card" data-perm="addtx" style="padding:12px;margin-bottom:12px">
         <label style="margin-bottom:8px">المبلغ (د.ع)
-          <input id="tx-amount" type="number" placeholder="مثال: 25000">
+          <input id="tx-amount" type="text" inputmode="numeric" autocomplete="off">
         </label>
         <label style="margin-bottom:10px">ملاحظة (اختياري)
-          <input id="tx-note" type="text" placeholder="مثال: مسواك / دفعة">
+          <input id="tx-note" type="text">
         </label>
         <div class="acts">
           <button id="btn-tx-debt" type="button" class="btn danger">+ إضافة دين</button>
@@ -339,6 +437,7 @@
 
       <h4>سجل الحركات</h4>
       <div id="sc-txs"><div class="empty">لا توجد حركات لهذا الزبون</div></div>
+      <button id="sc-delete" type="button" class="btn danger" data-perm="delcust" style="margin-top:14px">حذف الزبون نهائياً</button>
     </div>
   </div>
 
@@ -348,7 +447,7 @@
       <h3>الدخول برقم الهاتف</h3>
       <small>سنرسل لك رمز تحقق من 6 أرقام عبر رسالة SMS</small>
       <label style="margin-top:14px">رقم الهاتف
-        <input id="ph-number" type="tel" inputmode="tel" placeholder="+964770xxxxxxx" autocomplete="tel">
+        <input id="ph-number" type="tel" inputmode="tel" autocomplete="tel">
       </label>
       <div id="recaptcha-container"></div>
       <button id="btn-ph-send" type="button" class="btn primary">إرسال الرمز</button>
@@ -367,6 +466,7 @@
     document.querySelectorAll('[data-eye]').forEach(function(b){b.addEventListener('click',function(){var i=document.getElementById(b.dataset.eye);i.type=i.type==='password'?'text':'password'})});
     var ps=document.getElementById('sheet-phone');
     document.getElementById('btn-goto-social').addEventListener('click',function(){document.getElementById('tab-reg').click()});
+    document.getElementById('btn-back-login').addEventListener('click',function(){document.getElementById('tab-login').click()});
     document.getElementById('btn-phone').addEventListener('click',function(){ps.classList.remove('hidden')});
     document.getElementById('btn-ph-close').addEventListener('click',function(){ps.classList.add('hidden')});
     var od=[].slice.call(document.querySelectorAll('.otp-digit'));
@@ -378,6 +478,6 @@
       if(ref&&document.getElementById('r-ref')){document.getElementById('r-ref').value=ref.toUpperCase();document.getElementById('tab-reg').click();}
     });
   </script>
-  <script type="module" src="./js/app.js?v=11"></script>
+  <script type="module" src="./js/app.js?v=12"></script>
 </body>
 </html>
