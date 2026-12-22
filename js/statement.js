@@ -7,7 +7,7 @@ import {
   where,
   getDocs
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { db, $, esc, fmt, toDate, APP_STORE_URL, PUBLIC_BASE, STATEMENT_API } from "./firebase-config.js?v=10";
+import { db, $, esc, fmt, toDate, APP_STORE_URL, PUBLIC_BASE, STATEMENT_API } from "./firebase-config.js?v=11";
 
 if ($("btn-get-app")) $("btn-get-app").href = APP_STORE_URL || PUBLIC_BASE;
 

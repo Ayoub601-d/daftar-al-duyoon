@@ -1,7 +1,7 @@
 import { initLang } from "./i18n.js?v=1";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { auth, db, $, apiPost, hasRealEmail, SEND_OTP_API, VERIFY_EMAIL_API, DELETE_SHOP_API } from "./firebase-config.js?v=10";
+import { auth, db, $, apiPost, hasRealEmail, SEND_OTP_API, VERIFY_EMAIL_API, DELETE_SHOP_API } from "./firebase-config.js?v=11";
 
 let currentLogoData = "";
 let currentUser = null;
@@ -194,3 +194,17 @@ $("btn-del-confirm")?.addEventListener("click", (e) => busy(e.currentTarget, asy
 }));
 
 initLang();
+
+/* رمز التحقق: نافذة منبثقة + تأكيد تلقائي عند اكتمال 6 أرقام */
+(() => {
+  const box = document.getElementById("sec-otp-box");
+  if (box && !box.querySelector(".otp-x")) {
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "otp-x"; x.setAttribute("aria-label", "إغلاق"); x.textContent = "×";
+    x.addEventListener("click", () => box.classList.add("hidden"));
+    box.prepend(x);
+  }
+  document.getElementById("sec-code")?.addEventListener("input", (e) => {
+    if (String(e.target.value).replace(/\D/g, "").length === 6) setTimeout(() => document.getElementById("btn-sec-send")?.click(), 120);
+  });
+})();

@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=12">
+  <link rel="stylesheet" href="./styles.css?v=13">
   <script>
     (function(){
       var t = localStorage.getItem("df_theme");
@@ -117,7 +117,6 @@
           <h1 id="shop-title">دفتر الديون</h1>
           <span id="sub-pill" class="pill trial-ok">نسخة تجريبية</span>
         </div>
-        <a href="./shop.html" class="btn sm ghost" style="color:#fff;border-color:rgba(255,255,255,.35);text-decoration:none;flex:none">ملف النشاط</a>
       </div>
     </header>
 
@@ -169,112 +168,66 @@
 
       <!-- التبويب 3: الإعدادات -->
       <section id="sec-set" class="hidden">
-        <div class="card">
-          <h3>ملف النشاط والمشاركة</h3>
-          <div style="text-align:center;padding:4px 0 10px">
-            <img id="set-logo-preview" src="./icon-192.png" alt="شعار النشاط" style="width:84px;height:84px;border-radius:20px;object-fit:cover;border:2px solid var(--line)">
-            <label class="btn sm ghost owner-only" style="display:inline-flex;cursor:pointer;margin:10px auto 0">
-              تغيير صورة النشاط / الشعار
-              <input id="set-logo-input" type="file" accept="image/*" style="display:none">
-            </label>
+        <div class="set-search"><input id="set-search" type="search" placeholder="ابحث في الإعدادات" autocomplete="off"></div>
+
+        <div class="card profile-card">
+          <div class="pc-photo"><img id="set-logo-preview" src="./icon-192.png" alt="شعار النشاط"></div>
+          <h2 id="set-shop-name" class="pc-name">دفتر الديون</h2>
+          <div class="chips">
+            <div class="chip"><span>معرّف النشاط</span><b id="my-df-id" dir="ltr">—</b><button id="btn-copy-df" type="button" class="btn sm ghost">نسخ</button></div>
+            <div class="chip"><span>رمز الإحالة (+15 يوم للطرفين)</span><b id="my-ref-code">—</b><button id="btn-share-ref" type="button" class="btn sm ghost">مشاركة التطبيق</button></div>
           </div>
-          <div class="row">
-            <span>بيانات النشاط والصورة / الشعار</span>
-            <a href="./shop.html" class="btn sm primary" style="text-decoration:none">فتح البروفايل</a>
-          </div>
-          <div class="row">
-            <span>أمان الحساب (بريد الاسترداد وحذف الحساب)</span>
-            <a href="./shop.html#security" class="btn sm ghost" style="text-decoration:none">فتح</a>
-          </div>
-          <div class="row">
-            <div>
-              <span>معرّف النشاط (للدعم الفني وتفعيل الاشتراك)</span>
-              <b id="my-df-id" style="display:block;letter-spacing:1px;direction:ltr;text-align:start;color:var(--accent)">—</b>
-            </div>
-            <button id="btn-copy-df" type="button" class="btn sm ghost">نسخ</button>
-          </div>
-          <div class="row">
-            <div>
-              <span>رمز الإحالة الخاص بك (+15 يوم للطرفين)</span>
-              <b id="my-ref-code" style="display:block;letter-spacing:1px;color:var(--accent)">—</b>
-            </div>
-            <button id="btn-share-ref" type="button" class="btn sm ghost">مشاركة التطبيق</button>
+          <a href="./shop.html" class="btn primary">فتح البروفايل</a>
+        </div>
+
+        <div class="card plan-card">
+          <div class="plan-top"><div><small>باقتك</small><b id="plan-name">—</b></div><span id="set-plan-days" class="pill trial-ok"></span></div>
+          <a href="./subscription.html" class="btn primary">ترقية أو تجديد الاشتراك</a>
+        </div>
+
+        <div class="set-group" data-title="الحساب">
+          <h4>الحساب</h4>
+          <div class="set-list">
+            <a class="set-row" href="./shop.html"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span><div class="tx"><b>الملف الشخصي</b><small>بيانات النشاط والصورة / الشعار</small></div><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+            <a class="set-row" href="./shop.html#security"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></span><div class="tx"><b>أمان الحساب</b><small>بريد الاسترداد وحذف الحساب</small></div><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+            <a class="set-row" href="./subscription.html"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg></span><div class="tx"><b>الاشتراكات</b><small>الباقات والتجديد وطرق الدفع</small></div><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
           </div>
         </div>
 
-        <div class="card">
-          <h3>المظهر والحماية</h3>
-          <div class="row" style="flex-direction:column;align-items:stretch;gap:8px">
-            <span>مظهر التطبيق</span>
-            <div class="seg" style="grid-template-columns:repeat(3,1fr);margin-bottom:0">
-              <button type="button" data-theme-set="auto">تلقائي</button>
-              <button type="button" data-theme-set="light">نهاري</button>
-              <button type="button" data-theme-set="dark">داكن</button>
-            </div>
-          </div>
-          <div class="row">
-            <div>
-              <span>الدخول السريع بالبصمة / الوجه</span>
-              <small id="bio-status" style="display:block">غير مفعّل</small>
-            </div>
-            <button id="btn-toggle-bio" type="button" class="btn sm ghost">تفعيل</button>
-          </div>
-          <div id="row-notif" class="row owner-only hidden">
-            <div>
-              <span>الإشعارات المهمة</span>
-              <small id="notif-status" style="display:block">مطفأة (الاشتراك والحد الائتماني)</small>
-            </div>
-            <button id="btn-toggle-notif" type="button" class="btn sm ghost">تشغيل</button>
-          </div>
-          <div class="row">
-            <div>
-              <span>رسالة واتساب تلقائية عند الدين/التسديد</span>
-              <small id="wa-auto-status" style="display:block">مطفأ</small>
-            </div>
-            <button id="btn-toggle-wa-auto" type="button" class="btn sm ghost">تشغيل</button>
+        <div class="set-group" data-title="المظهر والحماية">
+          <h4>المظهر والحماية</h4>
+          <div class="set-list">
+            <button type="button" class="set-row" id="btn-open-theme"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 100 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2a3 3 0 003-3c0-5-4-11-8-11z"/><circle cx="8" cy="11" r="1"/><circle cx="12" cy="7.5" r="1"/></svg></span><div class="tx"><b>مظهر التطبيق</b><small id="theme-label">تلقائي</small></div><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+            <div class="set-row"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></span><div class="tx"><b id="i18n-lang-label">لغة التطبيق</b></div>
+              <select id="lang-select" class="set-select">
+                <option id="i18n-opt-auto" value="auto">تلقائي (لغة الجهاز)</option>
+                <option value="ar">العربية</option>
+                <option value="ku">کوردی (سۆرانی)</option>
+                <option value="en">English</option>
+              </select></div>
+            <div class="set-row"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11a5 5 0 0110 0v3M12 11v6M9 21c-1-2-2-4-2-7M15 21c1-2 1.5-4 1.5-6"/></svg></span><div class="tx"><b>الدخول السريع بالبصمة / الوجه</b><small id="bio-status">غير مفعّل</small></div>
+              <button id="btn-toggle-bio" type="button" class="btn sm ghost">تفعيل</button></div>
+            <div id="row-notif" class="set-row owner-only hidden"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/></svg></span><div class="tx"><b>الإشعارات المهمة</b><small id="notif-status">مطفأة (الاشتراك والحد الائتماني)</small></div>
+              <button id="btn-toggle-notif" type="button" class="btn sm ghost">تشغيل</button></div>
+            <div class="set-row"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></span><div class="tx"><b>رسالة واتساب تلقائية عند الدين/التسديد</b><small id="wa-auto-status">مطفأ</small></div>
+              <button id="btn-toggle-wa-auto" type="button" class="btn sm ghost">تشغيل</button></div>
           </div>
         </div>
 
-
-        <div class="card">
-          <h3 id="i18n-lang-label">لغة التطبيق</h3>
-          <select id="lang-select" style="margin-top:0">
-            <option id="i18n-opt-auto" value="auto">تلقائي (لغة الجهاز)</option>
-            <option value="ar">العربية</option>
-            <option value="ku">کوردی (سۆرانی)</option>
-            <option value="en">English</option>
-          </select>
-        </div>
-
-        <div class="card owner-only" data-min-tier="pro">
-          <h3>توريث الحساب</h3>
-          <div class="info-box">اختر شخصاً موثوقاً يستلم نشاطك عند الضرورة. نتحقق من بريده برمز، وتنتقل الملكية عبر الدعم الفني فقط بوجود «رمز الوريث» ووثيقة رسمية.</div>
-          <div id="heir-view"></div>
-          <form id="form-heir">
-            <label>اسم الوريث<input id="h-name" type="text" required></label>
-            <label>صلة القرابة<input id="h-rel" type="text" required></label>
-            <label>رقم هاتفه<input id="h-phone" type="tel" required></label>
-            <label>بريده الإلكتروني<input id="h-email" type="email" required></label>
-            <div id="h-otp-box" class="hidden"><label>رمز التحقق المرسل لبريد الوريث<input id="h-code" type="text" inputmode="numeric" maxlength="6" autocomplete="off"></label></div>
-            <button id="btn-heir-send" type="submit" class="btn primary">إرسال رمز التحقق</button>
-          </form>
-          <button id="btn-heir-remove" type="button" class="btn ghost hidden">إلغاء الوريث</button>
-        </div>
-
-        <div class="card">
-          <h3>باقتك</h3>
-          <div class="row"><span>الباقة الحالية</span><b id="plan-name">—</b></div>
-          <a href="./subscription.html" class="btn ghost" style="text-decoration:none">ترقية أو تجديد الاشتراك</a>
-        </div>
-
-        <div class="card">
-          <h3>التطبيق والحساب</h3>
-          <div class="row">
-            <span>سياسة الخصوصية</span>
-            <a href="./privacy.html" class="btn sm ghost" style="text-decoration:none">عرض</a>
+        <div class="set-group owner-only" data-min-tier="pro" data-title="توريث الحساب">
+          <h4>الأمان العائلي</h4>
+          <div class="set-list">
+            <button type="button" class="set-row" id="btn-open-heir"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></span><div class="tx"><b>توريث الحساب</b><small>اختر شخصاً موثوقاً يستلم نشاطك</small></div><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
           </div>
-          <button id="btn-logout" type="button" class="btn danger" style="margin-top:16px">تسجيل الخروج</button>
         </div>
+
+        <div class="set-group" data-title="التطبيق والحساب">
+          <h4>التطبيق والحساب</h4>
+          <div class="set-list">
+            <a class="set-row" href="./privacy.html"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg></span><div class="tx"><b>سياسة الخصوصية</b><small>كيف نحمي بياناتك</small></div><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+          </div>
+        </div>
+        <button id="btn-logout" type="button" class="btn danger" style="margin-top:6px">تسجيل الخروج</button>
       </section>
 
       <!-- التبويب: المصاريف (بلاس فما فوق) -->
@@ -470,6 +423,36 @@
     </div>
   </div>
 
+  <div id="sheet-theme" class="sheet hidden">
+    <div>
+      <h3>مظهر التطبيق</h3>
+      <div class="opt-list">
+        <button type="button" class="opt" data-theme-set="auto"><b>تلقائي</b><small>يتبع إعدادات الجهاز</small><span class="tick">✓</span></button>
+        <button type="button" class="opt" data-theme-set="light"><b>نهاري</b><small>خلفية فاتحة</small><span class="tick">✓</span></button>
+        <button type="button" class="opt" data-theme-set="dark"><b>داكن</b><small>خلفية داكنة مريحة للعين</small><span class="tick">✓</span></button>
+      </div>
+      <button type="button" class="btn ghost" data-close-sheet="sheet-theme">إغلاق</button>
+    </div>
+  </div>
+
+  <div id="sheet-heir" class="sheet hidden owner-only" data-min-tier="pro">
+    <div class="page-sheet">
+      <div class="ps-head"><h3>توريث الحساب</h3><button type="button" class="btn sm ghost" data-close-sheet="sheet-heir">إغلاق</button></div>
+      
+          <div class="info-box">اختر شخصاً موثوقاً يستلم نشاطك عند الضرورة. نتحقق من بريده برمز، وتنتقل الملكية عبر الدعم الفني فقط بوجود «رمز الوريث» ووثيقة رسمية.</div>
+          <div id="heir-view"></div>
+          <form id="form-heir">
+            <label>اسم الوريث<input id="h-name" type="text" required></label>
+            <label>صلة القرابة<input id="h-rel" type="text" required></label>
+            <label>رقم هاتفه<input id="h-phone" type="tel" required></label>
+            <label>بريده الإلكتروني<input id="h-email" type="email" required></label>
+            <div id="h-otp-box" class="hidden otp-pop"><label>رمز التحقق المرسل لبريد الوريث<input id="h-code" type="text" inputmode="numeric" maxlength="6" autocomplete="off"></label></div>
+            <button id="btn-heir-send" type="submit" class="btn primary">إرسال رمز التحقق</button>
+          </form>
+          <button id="btn-heir-remove" type="button" class="btn ghost hidden">إلغاء الوريث</button>
+    </div>
+  </div>
+
   <script>
     document.querySelectorAll('[data-eye]').forEach(function(b){b.addEventListener('click',function(){var i=document.getElementById(b.dataset.eye);i.type=i.type==='password'?'text':'password'})});
     var ps=document.getElementById('sheet-phone');
@@ -486,6 +469,6 @@
       if(ref&&document.getElementById('r-ref')){document.getElementById('r-ref').value=ref.toUpperCase();document.getElementById('tab-reg').click();}
     });
   </script>
-  <script type="module" src="./js/app.js?v=15"></script>
+  <script type="module" src="./js/app.js?v=16"></script>
 </body>
 </html>

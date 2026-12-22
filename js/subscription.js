@@ -1,7 +1,7 @@
 import { initLang } from "./i18n.js?v=1";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { auth, db, $, esc, fmt, ADMIN_WA, PAY } from "./firebase-config.js?v=10";
+import { auth, db, $, esc, fmt, fmtDf, ADMIN_WA, PAY } from "./firebase-config.js?v=11";
 
 const CUSTOM_PLANS = [
   {
@@ -169,7 +169,7 @@ onAuthStateChanged(auth, async (user) => {
   try {
     const snap = await getDoc(doc(db, "shops", user.uid));
     if (snap.exists() && $("sub-shop")) {
-      shopDf = snap.data().dfId || "";
+      shopDf = snap.data().dfId ? fmtDf(snap.data().dfId) : "";
       $("sub-shop").value = snap.data().shopName || "";
       updateSummary();
     }

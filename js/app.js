@@ -51,13 +51,14 @@ import {
   IS_NATIVE,
   cap,
   genDfCode,
+  fmtDf,
   apiPost,
   hasRealEmail,
   SEND_OTP_API,
   SEND_RESET_API,
   RESET_PASSWORD_API,
   VERIFY_EMAIL_API
-} from "./firebase-config.js?v=10";
+} from "./firebase-config.js?v=11";
 import { initLang } from "./i18n.js?v=1";
 /* ================= الحالة العامة ================= */
 let state = {
@@ -204,7 +205,7 @@ const DEFAULT_PERMS = {
   worker: { addCustomer: true, addTx: true, expenses: false, delCustomer: false },
   accountant: { addCustomer: true, addTx: true, expenses: true, delCustomer: false }
 };
-const calcTier = (p) => (!p ? "starter" : p.plan === "trial" ? "pro" : TIER_RANK[p.tier] ? p.tier : "starter");
+const calcTier = (p) => (!p ? "starter" : p.plan === "trial" ? "starter" : TIER_RANK[p.tier] ? p.tier : "starter");
 const hasTier = (min) => TIER_RANK[state.tier] >= TIER_RANK[min];
 const canDo = (perm) => state.role === "owner" || !!state.perms?.[perm];
 
@@ -246,6 +247,58 @@ function initTheme() {
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-theme-set]");
     if (b) applyTheme(b.dataset.themeSet);
+  });
+}
+
+
+/* ================= واجهة الإعدادات الجديدة ================= */
+function initSettingsUI() {
+  const openSheet = (id) => $(id)?.classList.remove("hidden");
+  const closeSheet = (id) => $(id)?.classList.add("hidden");
+  $("btn-open-theme")?.addEventListener("click", () => openSheet("sheet-theme"));
+  $("btn-open-heir")?.addEventListener("click", () => openSheet("sheet-heir"));
+  document.addEventListener("click", (e) => {
+    const c = e.target.closest("[data-close-sheet]");
+    if (c) return closeSheet(c.dataset.closeSheet);
+    if (e.target.closest("[data-theme-set]")) return setTimeout(() => closeSheet("sheet-theme"), 180);
+    for (const id of ["sheet-theme", "sheet-heir"]) if (e.target === $(id)) closeSheet(id);
+  });
+  // بحث الإعدادات
+  $("set-search")?.addEventListener("input", (e) => {
+    const q = (e.target.value || "").trim().toLowerCase();
+    document.querySelectorAll("#sec-set .set-group").forEach((g) => {
+      let any = false;
+      g.querySelectorAll(".set-row").forEach((r) => {
+        const hit = !q || r.textContent.toLowerCase().includes(q);
+        r.classList.toggle("hidden-by-search", !hit);
+        any = any || hit;
+      });
+      g.classList.toggle("hidden-by-search", !any);
+    });
+  });
+  // ملخص الاشتراك داخل بطاقة الباقة
+  const sp = $("sub-pill"), sd = $("set-plan-days");
+  if (sp && sd) {
+    const sync = () => { sd.textContent = sp.textContent; sd.className = "pill " + [...sp.classList].filter((c) => c !== "pill").join(" "); };
+    new MutationObserver(sync).observe(sp, { childList: true, characterData: true, subtree: true, attributes: true });
+    sync();
+  }
+  // رموز التحقق: تأكيد تلقائي عند اكتمال 6 أرقام + زر إغلاق للنافذة المنبثقة
+  const auto = (id, fire) => $(id)?.addEventListener("input", (e) => {
+    const v = toLatin(e.target.value).replace(/\D/g, "");
+    if (v.length === 6) setTimeout(fire, 120);
+  });
+  auto("h-code", () => $("form-heir")?.requestSubmit?.());
+  document.querySelectorAll(".otp-digit").forEach((d) => d.addEventListener("input", () => {
+    const all = [...document.querySelectorAll(".otp-digit")];
+    if (all.every((x) => x.value)) setTimeout(() => $("btn-ph-verify")?.click(), 150);
+  }));
+  document.querySelectorAll(".otp-pop").forEach((box) => {
+    if (box.querySelector(".otp-x")) return;
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "otp-x"; x.setAttribute("aria-label", "إغلاق"); x.textContent = "×";
+    x.addEventListener("click", () => box.classList.add("hidden"));
+    box.prepend(x);
   });
 }
 
@@ -456,7 +509,7 @@ function initNativeBridge() {
   let lastBack = 0;
   App.addListener("backButton", () => {
     // 1) إغلاق أي نافذة مفتوحة
-    for (const id of ["sheet-reset", "sheet-payroll", "sheet-phone", "sheet-add-cust", "sheet-cust"]) {
+    for (const id of ["sheet-theme", "sheet-heir", "sheet-reset", "sheet-payroll", "sheet-phone", "sheet-add-cust", "sheet-cust"]) {
       const el = $(id);
       if (el && !el.classList.contains("hidden")) {
         if (id === "sheet-cust") state.activeCustId = null;
@@ -593,7 +646,7 @@ async function toggleNotifications() {
 
 /* ---------- معرّف النشاط DF ---------- */
 function showDfId() {
-  if ($("my-df-id")) $("my-df-id").textContent = state.profile?.dfId || "—";
+  if ($("my-df-id")) $("my-df-id").textContent = fmtDf(state.profile?.dfId);
 }
 
 async function ensureDfId() {
@@ -809,6 +862,7 @@ function updateHeaderInfo() {
   const p = state.profile;
   if (!p) return;
   if ($("shop-title")) $("shop-title").textContent = p.shopName || "دفتر الديون";
+  if ($("set-shop-name")) $("set-shop-name").textContent = p.shopName || "دفتر الديون";
   const pill = $("sub-pill");
   const expBanner = $("expired-banner");
   const expired = isSubExpired(p);
@@ -1154,7 +1208,7 @@ async function addTransaction(type) {
     currency: cur,
     note,
     by: state.user.uid,
-    byName: state.staffName,
+    byName: state.staffName || state.profile?.ownerName || "",
     createdAt: serverTimestamp()
   });
   batch.update(doc(db, "shops", state.shopId, "customers", c.id), {
@@ -1470,18 +1524,20 @@ function printStatement() {
     const cur = t.currency === "USD" ? "USD" : "IQD";
     run[cur] = Math.round((run[cur] + (debt ? a : -a)) * 100) / 100;
     const d = toDate(t.createdAt) || new Date();
-    return `<tr><td>${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}</td><td>${debt ? "دين" : "تسديد"}${t.note ? " - " + esc(t.note) : ""}</td><td>${debt ? money(a, cur) : ""}</td><td>${debt ? "" : money(a, cur)}</td><td>${money(run[cur], cur)}</td></tr>`;
+    return `<tr><td>${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}</td><td>${debt ? "دين" : "تسديد"}${t.note ? " - " + esc(t.note) : ""}</td><td>${debt ? money(a, cur) : ""}</td><td>${debt ? "" : money(a, cur)}</td><td>${money(run[cur], cur)}</td><td>${esc(t.byName || ownerName)}</td></tr>`;
   }).join("");
   const rawLogo = state.profile?.logoUrl || "";
   const safeLogo = /^(https?:\/\/|data:image\/(png|jpe?g|webp);base64,)/i.test(rawLogo) ? rawLogo : "";
   const logoSrc = esc(safeLogo || new URL("icon-192.png", location.href).href);
   const shopName = esc(state.profile?.shopName || "دفتر الديون");
+  const ownerName = state.profile?.ownerName || state.profile?.shopName || "";
   const today = new Date().toLocaleDateString("en-GB");
   const footerHtml = state.profile?.receiptFooter ? `<p style="margin-top:18px;color:#555;font-size:13px;text-align:center">${esc(state.profile.receiptFooter)}</p>` : "";
   const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب - ${esc(c.name)}</title>
   <style>
     @page{size:A4;margin:14mm}
     body{font-family:Tahoma,Arial,sans-serif;color:#111;margin:0}
+    .page{min-height:258mm;display:flex;flex-direction:column}
     .head{text-align:center;margin-bottom:12px}
     .head img{width:86px;height:86px;border-radius:16px;object-fit:cover}
     h1{margin:6px 0 2px;font-size:22px}
@@ -1490,17 +1546,18 @@ function printStatement() {
     th,td{border:1px solid #bbb;padding:7px;text-align:center;font-size:14px}
     th{background:#eee}
     .sum{margin-top:14px;font-size:17px;font-weight:700;text-align:center}
-    .sig{margin-top:44px;display:flex;flex-direction:row;direction:ltr;justify-content:space-between;align-items:flex-end;break-inside:avoid;page-break-inside:avoid}
-    .sig>div{width:42%;text-align:center;border-top:1.5px solid #333;padding-top:6px;font-size:14px;direction:rtl}
-    .sig b{display:block;font-size:15px}
+    .sig{margin-top:auto;padding-top:56px;display:flex;flex-direction:row;direction:ltr;justify-content:space-between;align-items:flex-start;break-inside:avoid;page-break-inside:avoid}
+    .sig>div{width:42%;text-align:center;font-size:13px;color:#444;direction:rtl;min-height:96px}
+    .sig b{display:block;font-size:15px;color:#111;margin-top:4px}
+    .sig i{display:block;font-style:normal;font-weight:700;color:#111;font-size:14px}
   </style></head>
-  <body>
+  <body><div class="page">
   <div class="head"><img src="${logoSrc}" alt=""><h1>${shopName}</h1></div>
   <div class="meta">كشف حساب الزبون: <b>${esc(c.name)}</b> ${c.phone ? "<small>(" + esc(c.phone) + ")</small>" : ""}</div>
-  <table><thead><tr><th>التاريخ</th><th>البيان</th><th>مدين (دين)</th><th>دائن (تسديد)</th><th>مجموع الدين</th></tr></thead><tbody>${rows || '<tr><td colspan="5">لا توجد حركات</td></tr>'}</tbody></table>
+  <table><thead><tr><th>التاريخ</th><th>البيان</th><th>مدين (دين)</th><th>دائن (تسديد)</th><th>مجموع الدين</th><th>بواسطة</th></tr></thead><tbody>${rows || '<tr><td colspan="6">لا توجد حركات</td></tr>'}</tbody></table>
   <div class="sum">مجموع الدين المتبقي: ${debtSummary(c.balance, c.balanceUsd)}</div>${footerHtml}
-  <div class="sig"><div><b>${esc(c.name)}</b>${today}</div><div><b>${shopName}</b>${today}</div></div>
-  </body></html>`;
+  <div class="sig"><div><i>توقيع الزبون</i><b>${esc(c.name)}</b>${today}</div><div><i>توقيع النشاط</i><b>${shopName}</b>${today}</div></div>
+  </div></body></html>`;
   const w = window.open("", "_blank");
   if (!w) return toast("اسمح للنوافذ المنبثقة ثم أعد المحاولة", "err");
   w.document.write(html);
@@ -1968,6 +2025,7 @@ onAuthStateChanged(auth, async (user) => {
 
 initTheme();
 initLang();
+initSettingsUI();
 initNetworkBanner();
 initInstallPrompt();
 initBiometricEvents();

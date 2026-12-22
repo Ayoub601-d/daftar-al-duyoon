@@ -20,7 +20,7 @@ import {
   esc,
   fmt,
   toDate
-} from "./firebase-config.js?v=10";
+} from "./firebase-config.js?v=11";
 
 let allShops = [];
 

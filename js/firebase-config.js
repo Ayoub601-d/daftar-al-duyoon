@@ -41,10 +41,11 @@ export const cap = (name) => { try { return window.Capacitor?.Plugins?.[name] ||
 
 // معرّف النشاط: DF + 6 رموز (بدون الرموز المتشابهة 0/O و1/I)
 export function genDfCode() {
-  const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const r = crypto.getRandomValues(new Uint8Array(6));
-  return "DF" + Array.from(r, (n) => A[n % A.length]).join("");
+  // DF + 6 أرقام (يُعرض: DF 123-456)
+  const r = crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000;
+  return "DF" + String(r);
 }
+export const fmtDf = (c) => (/^DF\d{6}$/.test(c || "") ? `DF ${c.slice(2, 5)}-${c.slice(5)}` : c || "—");
 
 export const ADMIN_WA = "9647700040083";
 export const DELETE_SHOP_API = "https://daftar-webhook.vercel.app/api/delete-shop";
