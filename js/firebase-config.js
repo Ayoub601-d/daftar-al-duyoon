@@ -17,7 +17,12 @@ export const firebaseConfig = {
 
 export const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
-auth.languageCode = localStorage.getItem("df_lang") || "ar";
+auth.languageCode = (() => {
+  const v = localStorage.getItem("df_lang");
+  if (v === "ar" || v === "ku" || v === "en") return v;
+  const n = String((navigator.languages && navigator.languages[0]) || navigator.language || "ar").toLowerCase();
+  return n.startsWith("en") ? "en" : n.startsWith("ku") || n.startsWith("ckb") ? "ckb" : "ar";
+})();
 
 let dbInstance;
 try {

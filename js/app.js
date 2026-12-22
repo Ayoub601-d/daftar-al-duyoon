@@ -58,7 +58,7 @@ import {
   RESET_PASSWORD_API,
   VERIFY_EMAIL_API
 } from "./firebase-config.js?v=10";
-import { initLang } from "./i18n.js?v=2";
+import { initLang } from "./i18n.js?v=1";
 /* ================= الحالة العامة ================= */
 let state = {
   user: null,
@@ -141,6 +141,50 @@ function bindMoney(id) {
   });
 }
 const showMoney = (n) => (Number(n) > 0 ? Number(n).toLocaleString("en-US") : "");
+
+/* ---------- العملات: الدينار (balance) والدولار (balanceUsd) ---------- */
+function parseUsd(v) {
+  const t = toLatin(v).replace(/[^\d.]/g, "");
+  const i = t.indexOf(".");
+  const clean = i < 0 ? t : t.slice(0, i + 1) + t.slice(i + 1).replace(/\./g, "");
+  return Math.round((Number(clean) || 0) * 100) / 100;
+}
+const fmtUsd = (n) => Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
+const money = (n, cur) => (cur === "USD" ? `${fmtUsd(n)} $` : `${fmt(n)} د.ع`);
+const near0 = (n) => Math.abs(Number(n || 0)) < 0.005;
+function debtSummary(iqd, usd) {
+  const parts = [];
+  if (!near0(iqd)) parts.push(money(iqd, "IQD"));
+  if (!near0(usd)) parts.push(money(usd, "USD"));
+  return parts.length ? parts.join(" + ") : money(0, "IQD");
+}
+function setTxCur(cur) {
+  state.txCur = cur === "USD" ? "USD" : "IQD";
+  document.querySelectorAll("#tx-cur button").forEach((b) => b.classList.toggle("on", b.dataset.cur === state.txCur));
+  const el = $("tx-amount");
+  if (el) { el.value = ""; el.setAttribute("inputmode", state.txCur === "USD" ? "decimal" : "numeric"); }
+}
+function bindTxAmount() {
+  const el = $("tx-amount");
+  if (!el || el.dataset.money) return;
+  el.dataset.money = "1";
+  el.addEventListener("input", () => {
+    if (state.txCur === "USD") {
+      const t = toLatin(el.value).replace(/[^\d.]/g, "");
+      const i = t.indexOf(".");
+      const intPart = (i < 0 ? t : t.slice(0, i)).replace(/^0+(?=\d)/, "");
+      const dec = i < 0 ? null : t.slice(i + 1).replace(/\./g, "").slice(0, 2);
+      el.value = (intPart ? Number(intPart).toLocaleString("en-US") : (dec !== null ? "0" : "")) + (dec !== null ? "." + dec : "");
+    } else {
+      const d = toLatin(el.value).replace(/[^\d]/g, "");
+      el.value = d ? Number(d).toLocaleString("en-US") : "";
+    }
+  });
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("#tx-cur button");
+  if (b) setTxCur(b.dataset.cur);
+});
 
 async function localNotify(title, body) {
   const LN = cap("LocalNotifications");
@@ -287,7 +331,7 @@ function updateBioUI() {
 }
 
 let bioBusy = false;
-let suppressUntil = 0;
+let suppressUntil = 0;   // يُستهلك عند أول رجوع للتطبيق (منتقي جهات اتصال، صلاحيات، اختيار صورة)
 let graceUntil = 0;
 const suppressLock = (ms = 60000) => { suppressUntil = Date.now() + ms; };
 
@@ -411,6 +455,7 @@ function initNativeBridge() {
 
   let lastBack = 0;
   App.addListener("backButton", () => {
+    // 1) إغلاق أي نافذة مفتوحة
     for (const id of ["sheet-reset", "sheet-payroll", "sheet-phone", "sheet-add-cust", "sheet-cust"]) {
       const el = $(id);
       if (el && !el.classList.contains("hidden")) {
@@ -420,19 +465,23 @@ function initNativeBridge() {
         return;
       }
     }
+    // 2) صفحة التسجيل -> رجوع للدخول
     if (!$("auth")?.classList.contains("hidden") && !$("form-register")?.classList.contains("hidden")) {
       $("tab-login")?.click();
       return;
     }
+    // 3) أي تبويب غير الرئيسية -> الرئيسية
     if (state.user && $("bio-lock")?.classList.contains("hidden") && state.tab !== "home") {
       showTab("home");
       return;
     }
+    // 4) الرئيسية: ضغطتين للخروج
     const now = Date.now();
     if (now - lastBack < 2000) App.exitApp();
     else { lastBack = now; toast("اضغط مرة ثانية للخروج"); }
   });
 
+  // قفل التطبيق بالبصمة كل ما يخرج المستخدم ويرجع
   let wentBackground = false;
   App.addListener("appStateChange", ({ isActive }) => {
     if (!isActive) { wentBackground = true; return; }
@@ -472,7 +521,7 @@ async function pickContact() {
     const dup = n && state.customers.find((x) => normPhone(x.phone || "") === n);
     if (dup) toast(`هذا الرقم مسجل مسبقاً للزبون «${dup.name}»`, "err");
   } catch (err) {
-    console.warn("pickContact:", err);
+    console.warn("pickContact:", err); // إلغاء الاختيار ليس خطأ
   }
 }
 
@@ -562,29 +611,6 @@ async function ensureDfId() {
     } catch (err) {
       if (err?.code !== "permission-denied") { console.warn("dfId:", err); return; }
     }
-  }
-}
-
-/* ---------- التأكد من وجود كود الإحالة للنشاط ---------- */
-async function ensureRefCode() {
-  if (state.role !== "owner" || !state.shopId) return;
-  const refCode = state.profile?.refCode || state.shopId.slice(0, 6).toUpperCase();
-  try {
-    if (!state.profile?.refCode) {
-      await updateDoc(doc(db, "shops", state.shopId), { refCode });
-      state.profile = { ...state.profile, refCode };
-    }
-    const rSnap = await getDoc(doc(db, "referrals", refCode));
-    if (!rSnap.exists()) {
-      await setDoc(doc(db, "referrals", refCode), {
-        shopId: state.shopId,
-        uses: 0,
-        createdAt: serverTimestamp()
-      });
-    }
-    if ($("my-ref-code")) $("my-ref-code").textContent = refCode;
-  } catch (err) {
-    console.warn("ensureRefCode:", err);
   }
 }
 
@@ -871,7 +897,7 @@ function subscribeShopData(shopId) {
           const al = ch.doc.data();
           if (ch.type === "added" && !ch.doc.metadata.hasPendingWrites && al.by !== state.user?.uid && al.read === false) {
             toast(`⚠ ${al.customerName} بلغ الحد الائتماني`, "err");
-            localNotify("تنبيه الحد الائتماني", `${al.customerName} بلغ الحد الائتماني (${fmt(al.limit)} د.ع). رصيده ${fmt(al.balance)} د.ع`);
+            localNotify("تنبيه الحد الائتماني", `${al.customerName} بلغ الحد الائتماني (${fmt(al.limit)} د.ع). مجموع دينه ${fmt(al.balance)} د.ع`);
           }
         });
       }
@@ -896,19 +922,24 @@ function renderDashboard() {
   let totalPaid = 0;
   let debtorsCount = 0;
 
+  let totalDebtUsd = 0;
   state.customers.forEach((c) => {
     const b = Number(c.balance || 0);
-    if (b > 0) {
-      totalDebt += b;
-      debtorsCount++;
-    }
+    const u = Number(c.balanceUsd || 0);
+    if (b > 0) totalDebt += b;
+    if (u > 0.005) totalDebtUsd += u;
+    if (b > 0 || u > 0.005) debtorsCount++;
   });
 
   state.transactions.forEach((t) => {
-    if (t.type === "pay") totalPaid += Number(t.amount || 0);
+    if (t.type === "pay" && t.currency !== "USD") totalPaid += Number(t.amount || 0);
   });
 
   if ($("hero-debt")) $("hero-debt").textContent = fmt(totalDebt);
+  if ($("hero-usd")) {
+    $("hero-usd").classList.toggle("hidden", !(totalDebtUsd > 0.005));
+    if ($("hero-debt-usd")) $("hero-debt-usd").textContent = fmtUsd(totalDebtUsd);
+  }
   if ($("mini-cust")) $("mini-cust").textContent = fmt(state.customers.length);
   if ($("mini-debtors")) $("mini-debtors").textContent = fmt(debtorsCount);
   if ($("mini-paid")) $("mini-paid").textContent = fmt(totalPaid);
@@ -932,7 +963,7 @@ function renderDashboard() {
           <div class="mute"><small>${esc(t.note || (isDebt ? "إضافة دين" : "تسديد دفعة"))}</small></div>
         </div>
         <div style="text-align:end">
-          <b class="${isDebt ? "debt" : "ok"}">${isDebt ? "+" : "-"}${fmt(t.amount)} د.ع</b>
+          <b class="${isDebt ? "debt" : "ok"}">${isDebt ? "+" : "-"}${money(t.amount, t.currency)}</b>
           <time style="display:block">${dateStr}</time>
         </div>
       </div>`;
@@ -956,6 +987,7 @@ function renderCustomers() {
 
   list.innerHTML = filtered.map((c) => {
     const bal = Number(c.balance || 0);
+    const usd = Number(c.balanceUsd || 0);
     const letter = (c.name || "ز").trim().charAt(0);
     return `
       <button class="cust" data-id="${esc(c.id)}">
@@ -964,9 +996,10 @@ function renderCustomers() {
           <b>${esc(c.name)}</b>
           <small>${esc(c.phone || "بدون رقم")}${Number(c.creditLimit) > 0 && bal >= Number(c.creditLimit) ? ' <i class="flag-limit">• بلغ الحد</i>' : ""}</small>
         </div>
-        <div class="bal ${bal > 0 ? "debt" : "ok"}">
+        <div class="bal ${bal > 0 || usd > 0.005 ? "debt" : "ok"}">
           ${fmt(bal)}
           <small>د.ع</small>
+          ${near0(usd) ? "" : `<span class="${usd > 0 ? "debt" : "ok"}">${fmtUsd(usd)} $</span>`}
         </div>
       </button>`;
   }).join("");
@@ -979,6 +1012,7 @@ function renderCustomers() {
 /* ================= نافذة تفاصيل الزبون والحركات ================= */
 function openCustomerSheet(id) {
   state.activeCustId = id;
+  setTxCur("IQD");
   renderCustomerSheet(id);
   $("sheet-cust")?.classList.remove("hidden");
 }
@@ -989,8 +1023,14 @@ function renderCustomerSheet(id) {
   if ($("sc-name")) $("sc-name").textContent = c.name || "";
   if ($("sc-phone")) $("sc-phone").textContent = c.phone || "بدون رقم";
   if ($("sc-bal")) {
-    $("sc-bal").textContent = `${fmt(c.balance || 0)} د.ع`;
+    $("sc-bal").textContent = money(c.balance || 0, "IQD");
     $("sc-bal").className = Number(c.balance || 0) > 0 ? "debt" : "ok";
+  }
+  if ($("sc-bal-usd")) {
+    const u = Number(c.balanceUsd || 0);
+    $("sc-bal-usd").classList.toggle("hidden", near0(u));
+    $("sc-bal-usd").textContent = money(u, "USD");
+    $("sc-bal-usd").className = (near0(u) ? "hidden " : "") + (u > 0 ? "debt" : "ok");
   }
 
   const lim = Number(c.creditLimit || 0);
@@ -1006,7 +1046,7 @@ function renderCustomerSheet(id) {
     const ph = normPhone(c.phone || "");
     const link = customerStatementUrl(c.id);
     const msg = encodeURIComponent(
-      `السلام عليكم ${c.name}،\nتحية طيبة من ${state.profile?.shopName || "النشاط"}.\nمجموع الذمة الحالية المسجلة لدينا هو: ${fmt(c.balance || 0)} دينار عراقي.\nلمشاهدة كشف الحساب الكامل:\n${link}\nشكراً لتعاملكم معنا.`
+      `السلام عليكم ${c.name}،\nتحية طيبة من ${state.profile?.shopName || "النشاط"}.\nمجموع الذمة الحالية المسجلة لدينا هو: ${debtSummary(c.balance, c.balanceUsd)}.\nلمشاهدة كشف الحساب الكامل:\n${link}\nشكراً لتعاملكم معنا.`
     );
     waBtn.onclick = () => {
       if (!ph) return toast("لا يوجد رقم هاتف مسجل لهذا الزبون", "err");
@@ -1032,7 +1072,7 @@ function renderCustomerSheet(id) {
           <div class="mute"><small>${esc(t.note || "—")}</small></div>
         </div>
         <div style="text-align:end">
-          <b class="${isDebt ? "debt" : "ok"}">${isDebt ? "+" : "-"}${fmt(t.amount)} د.ع</b>
+          <b class="${isDebt ? "debt" : "ok"}">${isDebt ? "+" : "-"}${money(t.amount, t.currency)}</b>
           <time style="display:block">${dateStr}</time>
         </div>
       </div>`;
@@ -1047,6 +1087,7 @@ async function addCustomer(e) {
   const phone = ($("new-c-phone")?.value || "").trim();
   if (!name) return toast("أدخل اسم الزبون", "err");
 
+  // منع تكرار نفس الرقم داخل النشاط نفسه (يسمح بتكراره في نشاط آخر)
   const normalized = normPhone(phone);
   if (normalized) {
     const dup = state.customers.find((c) => normPhone(c.phone || "") === normalized);
@@ -1065,6 +1106,7 @@ async function addCustomer(e) {
       creditLimit: state.role === "owner" ? parseMoney($("new-c-limit")?.value) : 0,
       createdAt: serverTimestamp()
     });
+    // سجل فهرس الأرقام: قواعد Firestore تمنع إنشاء نفس الرقم مرتين داخل المحل (حماية من السيرفر)
     if (normalized) {
       batch.set(doc(db, "shops", state.shopId, "customerPhones", normalized), {
         customerId: custRef.id,
@@ -1086,17 +1128,22 @@ async function addCustomer(e) {
 
 async function addTransaction(type) {
   if (!state.shopId || !state.activeCustId || !requireActive() || !canDo("addTx")) return;
-  const amt = parseMoney($("tx-amount")?.value);
+  const cur = state.txCur === "USD" ? "USD" : "IQD";
+  const amt = cur === "USD" ? parseUsd($("tx-amount")?.value) : parseMoney($("tx-amount")?.value);
   const note = ($("tx-note")?.value || "").trim();
   if (!(amt > 0)) return toast("أدخل مبلغاً صحيحاً", "err");
 
   const c = state.customers.find((x) => x.id === state.activeCustId);
   if (!c) return;
 
-  const prevBal = Number(c.balance || 0);
-  const newBal = prevBal + (type === "debt" ? amt : -amt);
+  const balField = cur === "USD" ? "balanceUsd" : "balance";
+  const delta = type === "debt" ? amt : -amt;
+  const prevBal = Number(c[balField] || 0);
+  const newBal = Math.round((prevBal + delta) * 100) / 100;
+  const afterIqd = cur === "IQD" ? newBal : Number(c.balance || 0);
+  const afterUsd = cur === "USD" ? newBal : Number(c.balanceUsd || 0);
   const limit = Number(c.creditLimit || 0);
-  const hitLimit = type === "debt" && limit > 0 && newBal >= limit && prevBal < limit;
+  const hitLimit = cur === "IQD" && type === "debt" && limit > 0 && newBal >= limit && prevBal < limit;
 
   const batch = writeBatch(db);
   batch.set(doc(collection(db, "shops", state.shopId, "transactions")), {
@@ -1104,13 +1151,14 @@ async function addTransaction(type) {
     customerName: c.name,
     type,
     amount: amt,
+    currency: cur,
     note,
     by: state.user.uid,
     byName: state.staffName,
     createdAt: serverTimestamp()
   });
   batch.update(doc(db, "shops", state.shopId, "customers", c.id), {
-    balance: increment(type === "debt" ? amt : -amt),
+    [balField]: increment(delta),
     updatedAt: serverTimestamp()
   });
   if (hitLimit) {
@@ -1140,6 +1188,7 @@ async function addTransaction(type) {
       if (state.role === "owner") localNotify("تنبيه الحد الائتماني", `${c.name} بلغ الحد الائتماني (${fmt(limit)} د.ع)`);
     }
 
+    // رسالة واتساب للزبون: تلقائية إذا الخيار مفعّل، وإذا بلغ الحد نضيف له تنبيه (أو نسأل عن إرسالها)
     const ph = c.phone ? normPhone(c.phone) : "";
     if (ph) {
       const link = customerStatementUrl(c.id);
@@ -1148,8 +1197,8 @@ async function addTransaction(type) {
         : "";
       const text = encodeURIComponent(
         `السلام عليكم ${c.name}،\n` +
-        `تم تسجيل ${type === "debt" ? "دين جديد" : "تسديد دفعة"} بمبلغ: ${fmt(amt)} د.ع\n` +
-        `الرصيد الحالي: ${fmt(newBal)} د.ع\n` +
+        `تم تسجيل ${type === "debt" ? "دين جديد" : "تسديد دفعة"} بمبلغ: ${money(amt, cur)}\n` +
+        `مجموع الدين الحالي: ${debtSummary(afterIqd, afterUsd)}\n` +
         `بواسطة: ${state.staffName || state.profile?.shopName || "النشاط"}` +
         limitNote +
         `\nلمشاهدة كشف الحساب الكامل:\n${link}`
@@ -1180,16 +1229,18 @@ async function saveCreditLimit() {
   } catch (err) { console.error(err); toast("تعذر حفظ الحد الائتماني", "err"); }
 }
 
-/* ---------- حذف زبون ---------- */
+/* ---------- حذف زبون (للمالك، أو للموظف إذا مُنح الصلاحية) ---------- */
 async function deleteCustomer() {
   const c = state.customers.find((x) => x.id === state.activeCustId);
   if (!c || !canDo("delCustomer") || !requireActive()) return;
   if (!confirm(`حذف الزبون «${c.name}» نهائياً مع كل حركاته؟ لا يمكن التراجع.`)) return;
   const bal = Number(c.balance || 0);
-  if (bal !== 0 && !confirm(`تنبيه: رصيد هذا الزبون ${fmt(bal)} د.ع وليس صفراً. هل أنت متأكد من حذفه؟`)) return;
+  const balU = Number(c.balanceUsd || 0);
+  if ((bal !== 0 || !near0(balU)) && !confirm(`تنبيه: مجموع دين هذا الزبون ${debtSummary(bal, balU)} وليس صفراً. هل أنت متأكد من حذفه؟`)) return;
   const txs = state.transactions.filter((t) => t.customerId === c.id);
   const n = normPhone(c.phone || "");
   try {
+    // الدفعة الأولى تحذف الزبون (القواعد تسمح بحذف حركاته ورقمه فقط بعد حذفه)
     const first = writeBatch(db);
     first.delete(doc(db, "shops", state.shopId, "customers", c.id));
     if (n) first.delete(doc(db, "shops", state.shopId, "customerPhones", n));
@@ -1209,7 +1260,7 @@ async function deleteCustomer() {
   }
 }
 
-/* ---------- تنبيهات الحد الائتماني ---------- */
+/* ---------- تنبيهات الحد الائتماني (لصاحب النشاط) ---------- */
 function renderAlerts() {
   const box = $("alerts-card");
   if (!box) return;
@@ -1217,7 +1268,7 @@ function renderAlerts() {
   box.classList.toggle("hidden", !unread.length);
   box.innerHTML = unread.map((x) => `
     <div class="alert-box"><b>⚠ ${esc(x.customerName)} بلغ الحد الائتماني</b>
-      الرصيد ${fmt(x.balance)} د.ع من حد ${fmt(x.limit)} د.ع${x.byName ? " • بواسطة " + esc(x.byName) : ""}
+      مجموع الدين ${fmt(x.balance)} د.ع من حد ${fmt(x.limit)} د.ع${x.byName ? " • بواسطة " + esc(x.byName) : ""}
       <button type="button" class="btn sm ghost" style="margin-top:8px" data-al="${esc(x.id)}">تمت المراجعة</button>
     </div>`).join("");
   box.querySelectorAll("[data-al]").forEach((b) => b.addEventListener("click", () => {
@@ -1245,6 +1296,7 @@ const AUTH_ERRORS = {
 };
 const authErrMsg = (err) => AUTH_ERRORS[err?.code] || "حدث خطأ غير متوقع، حاول مرة ثانية";
 
+// ينتظر السيرفر 6 ثواني فقط؛ إذا ما رد (نت ضعيف/مقطوع) نعتبر العملية محفوظة محلياً وتُرفع تلقائياً لاحقاً
 function commitSmart(p, ms = 6000) {
   return new Promise((resolve, reject) => {
     let done = false;
@@ -1262,7 +1314,7 @@ function requireActive() {
   return true;
 }
 
-// ينشئ ملف النشاط تلقائياً (30 يوم تجربة) + رمز الإحالة (صالح 3 مرات) + 15 يوم إضافية للطرفين
+// ينشئ ملف النشاط تلقائياً + رمز الإحالة + 15 يوم إضافية عند وجود رمز إحالة صحيح
 async function ensureShop(user, extra = {}) {
   const ref = doc(db, "shops", user.uid);
   const snap = await getDoc(ref);
@@ -1271,21 +1323,13 @@ async function ensureShop(user, extra = {}) {
   const refCode = user.uid.slice(0, 6).toUpperCase();
   let trialDays = 30;
   let validRefBy = "";
-  let referrerShopId = "";
 
-  // التحقق من كود الإحالة: صالح للاستخدام 3 مرات فقط + منع استخدام الشخص لكوده نفسه
   if (extra.refBy && extra.refBy !== refCode) {
     try {
       const rSnap = await getDoc(doc(db, "referrals", extra.refBy));
-      const claimSnap = await getDoc(doc(db, "referralClaims", user.uid));
-      if (rSnap.exists() && !claimSnap.exists()) {
-        const rData = rSnap.data();
-        const uses = Number(rData.uses || 0);
-        if (uses < 3 && rData.shopId && rData.shopId !== user.uid) {
-          validRefBy = extra.refBy;
-          referrerShopId = rData.shopId;
-          trialDays = 45; // 30 + 15 يوم مجانية للشخص الجديد
-        }
+      if (rSnap.exists()) {
+        validRefBy = extra.refBy;
+        trialDays = 45; // 30 + 15 يوم مجانية
       }
     } catch (_) {}
   }
@@ -1303,44 +1347,19 @@ async function ensureShop(user, extra = {}) {
   };
 
   await setDoc(ref, data);
-
-  // إنشاء كود الإحالة الخاص بالنشاط الجديد (بداية العداد = 0 من أصل 3)
-  await setDoc(doc(db, "referrals", refCode), {
-    shopId: user.uid,
-    uses: 0,
-    createdAt: serverTimestamp()
-  }).catch(() => {});
-
+  await setDoc(doc(db, "referrals", refCode), { shopId: user.uid, createdAt: serverTimestamp() }).catch(() => {});
   await setDoc(doc(db, "shops", user.uid, "publicProfile", "info"), {
     shopName: data.shopName,
     phone: data.phone,
     logoUrl: ""
   }, { merge: true }).catch(() => {});
 
-  // إذا كان الكود صحيح: نرفع عداد الاستخدام (+1) ونزيد مدة صاحب الكود +15 يوم
-  if (validRefBy && referrerShopId) {
-    try {
-      await setDoc(doc(db, "referralClaims", user.uid), {
-        newShopId: user.uid,
-        refCode: validRefBy,
-        createdAt: serverTimestamp()
-      });
-      await updateDoc(doc(db, "referrals", validRefBy), { uses: increment(1) });
-
-      // زيادة 15 يوم لصاحب الكود (سواء كان فترة تجريبية أو اشتراك فعّال)
-      const refShopDoc = await getDoc(doc(db, "shops", referrerShopId));
-      if (refShopDoc.exists()) {
-        const rs = refShopDoc.data();
-        const isPaid = rs.plan && rs.plan !== "trial" && rs.subEnd;
-        const field = isPaid ? "subEnd" : "trialEnd";
-        const currentEnd = toDate(rs[field]) || new Date();
-        const baseTime = Math.max(currentEnd.getTime(), Date.now());
-        const newEnd = new Date(baseTime + 15 * 86400000);
-        await updateDoc(doc(db, "shops", referrerShopId), { [field]: newEnd });
-      }
-    } catch (e) {
-      console.warn("referral reward error:", e);
-    }
+  if (validRefBy) {
+    await setDoc(doc(db, "referralClaims", user.uid), {
+      newShopId: user.uid,
+      refCode: validRefBy,
+      createdAt: serverTimestamp()
+    }).catch(() => {});
   }
 
   return data;
@@ -1355,7 +1374,7 @@ function renderFinance() {
   const inMonth = (v) => { const d = toDate(v) || now; return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); };
   const exp = state.expenses.filter((e) => inMonth(e.createdAt));
   const totalExp = exp.reduce((a, e) => a + Number(e.amount || 0), 0);
-  const income = state.transactions.filter((t) => t.type === "pay" && inMonth(t.createdAt)).reduce((a, t) => a + Number(t.amount || 0), 0);
+  const income = state.transactions.filter((t) => t.type === "pay" && t.currency !== "USD" && inMonth(t.createdAt)).reduce((a, t) => a + Number(t.amount || 0), 0);
   const net = income - totalExp;
   $("ex-total").textContent = fmt(totalExp);
   $("ex-income").textContent = fmt(income);
@@ -1445,12 +1464,13 @@ async function onLogoPicked(e) {
 function printStatement() {
   const c = state.customers.find((x) => x.id === state.activeCustId);
   if (!c || !hasTier("growth")) return;
-  let run = 0;
+  const run = { IQD: 0, USD: 0 };
   const rows = state.transactions.filter((t) => t.customerId === c.id).slice().reverse().map((t) => {
     const a = Number(t.amount || 0), debt = t.type === "debt";
-    run += debt ? a : -a;
+    const cur = t.currency === "USD" ? "USD" : "IQD";
+    run[cur] = Math.round((run[cur] + (debt ? a : -a)) * 100) / 100;
     const d = toDate(t.createdAt) || new Date();
-    return `<tr><td>${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}</td><td>${debt ? "دين" : "تسديد"}${t.note ? " - " + esc(t.note) : ""}</td><td>${debt ? fmt(a) : ""}</td><td>${debt ? "" : fmt(a)}</td><td>${fmt(run)}</td></tr>`;
+    return `<tr><td>${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}</td><td>${debt ? "دين" : "تسديد"}${t.note ? " - " + esc(t.note) : ""}</td><td>${debt ? money(a, cur) : ""}</td><td>${debt ? "" : money(a, cur)}</td><td>${money(run[cur], cur)}</td></tr>`;
   }).join("");
   const rawLogo = state.profile?.logoUrl || "";
   const safeLogo = /^(https?:\/\/|data:image\/(png|jpe?g|webp);base64,)/i.test(rawLogo) ? rawLogo : "";
@@ -1460,7 +1480,7 @@ function printStatement() {
   const footerHtml = state.profile?.receiptFooter ? `<p style="margin-top:18px;color:#555;font-size:13px;text-align:center">${esc(state.profile.receiptFooter)}</p>` : "";
   const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب - ${esc(c.name)}</title>
   <style>
-    @page{size:A4;margin:14mm 14mm 38mm}
+    @page{size:A4;margin:14mm}
     body{font-family:Tahoma,Arial,sans-serif;color:#111;margin:0}
     .head{text-align:center;margin-bottom:12px}
     .head img{width:86px;height:86px;border-radius:16px;object-fit:cover}
@@ -1470,15 +1490,15 @@ function printStatement() {
     th,td{border:1px solid #bbb;padding:7px;text-align:center;font-size:14px}
     th{background:#eee}
     .sum{margin-top:14px;font-size:17px;font-weight:700;text-align:center}
-    .sig{position:fixed;left:0;right:0;bottom:-30mm;display:flex;flex-direction:row;direction:ltr;justify-content:space-between;align-items:flex-end}
+    .sig{margin-top:44px;display:flex;flex-direction:row;direction:ltr;justify-content:space-between;align-items:flex-end;break-inside:avoid;page-break-inside:avoid}
     .sig>div{width:42%;text-align:center;border-top:1.5px solid #333;padding-top:6px;font-size:14px;direction:rtl}
     .sig b{display:block;font-size:15px}
   </style></head>
   <body>
   <div class="head"><img src="${logoSrc}" alt=""><h1>${shopName}</h1></div>
   <div class="meta">كشف حساب الزبون: <b>${esc(c.name)}</b> ${c.phone ? "<small>(" + esc(c.phone) + ")</small>" : ""}</div>
-  <table><thead><tr><th>التاريخ</th><th>البيان</th><th>مدين (دين)</th><th>دائن (تسديد)</th><th>الرصيد</th></tr></thead><tbody>${rows || '<tr><td colspan="5">لا توجد حركات</td></tr>'}</tbody></table>
-  <div class="sum">الرصيد المتبقي: ${fmt(c.balance || 0)} د.ع</div>${footerHtml}
+  <table><thead><tr><th>التاريخ</th><th>البيان</th><th>مدين (دين)</th><th>دائن (تسديد)</th><th>مجموع الدين</th></tr></thead><tbody>${rows || '<tr><td colspan="5">لا توجد حركات</td></tr>'}</tbody></table>
+  <div class="sum">مجموع الدين المتبقي: ${debtSummary(c.balance, c.balanceUsd)}</div>${footerHtml}
   <div class="sig"><div><b>${esc(c.name)}</b>${today}</div><div><b>${shopName}</b>${today}</div></div>
   </body></html>`;
   const w = window.open("", "_blank");
@@ -1754,7 +1774,7 @@ async function verifyPhoneCode() {
   }
 }
 
-/* ---------- نسيت كلمة المرور ---------- */
+/* ---------- نسيت كلمة المرور: رابط يُرسل لإيميلك أو لبريد الاسترداد المربوط بحسابك ---------- */
 async function handleForgot() {
   const id = ($("l-id")?.value || "").trim();
   if (!id) return toast("اكتب رقم هاتفك أو إيميلك أعلاه ثم اضغط «نسيت كلمة المرور»", "err");
@@ -1766,7 +1786,7 @@ async function handleForgot() {
   }
 }
 
-/* ---------- تعيين كلمة مرور جديدة ---------- */
+/* ---------- صفحة تعيين كلمة مرور جديدة (من الرابط المرسل بالإيميل) ---------- */
 let resetToken = "";
 function checkResetLink() {
   const m = location.hash.match(/^#reset-pass\?(.*)$/);
@@ -1792,7 +1812,8 @@ async function submitReset(e) {
 /* ================= التهيئة وربط الأحداث ================= */
 function bindEvents() {
   updateWaAutoUI();
-  ["tx-amount", "ex-amount", "new-c-limit", "sc-limit", "pr-base", "pr-bonus", "pr-ded"].forEach(bindMoney);
+  ["ex-amount", "new-c-limit", "sc-limit", "pr-base", "pr-bonus", "pr-ded"].forEach(bindMoney);
+bindTxAmount();
   ["pr-base", "pr-bonus", "pr-ded"].forEach((id) => $(id)?.addEventListener("input", calcPayrollNet));
   $("btn-save-limit")?.addEventListener("click", (e) => withBusy(e.currentTarget, saveCreditLimit));
   $("sc-delete")?.addEventListener("click", (e) => withBusy(e.currentTarget, deleteCustomer));
@@ -1832,7 +1853,7 @@ function bindEvents() {
   $("form-staff")?.addEventListener("submit", addStaff);
   $("st-role")?.addEventListener("change", syncPermBoxes);
   $("sc-print")?.addEventListener("click", (e) => withBusy(e.currentTarget, async () => printStatement()));
-  if ($("ex-cat")) $("ex-cat").innerHTML = EXP_CATS.map((c) => `<option>${c}</option>`).join("");
+  if ($("ex-cat")) $("ex-cat").innerHTML = EXP_CATS.map((c) => `<option value="${c}">${c}</option>`).join("");
 
   $("set-logo-input")?.addEventListener("click", () => suppressLock());
   $("set-logo-input")?.addEventListener("change", onLogoPicked);
@@ -1942,7 +1963,6 @@ onAuthStateChanged(auth, async (user) => {
   subscribeShopData(shopId);
   showDfId();
   ensureDfId();
-  ensureRefCode();
   syncNotifications();
 });
 

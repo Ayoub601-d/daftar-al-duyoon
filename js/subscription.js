@@ -1,3 +1,4 @@
+import { initLang } from "./i18n.js?v=1";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { auth, db, $, esc, fmt, ADMIN_WA, PAY } from "./firebase-config.js?v=10";
@@ -178,3 +179,5 @@ onAuthStateChanged(auth, async (user) => {
 renderPlans();
 renderPayMethods();
 updateSummary();
+
+initLang();

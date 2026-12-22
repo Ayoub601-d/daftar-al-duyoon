@@ -3,7 +3,7 @@
 :root[data-theme="dark"]{--bg:#0A1316;--card:#112126;--ink:#EAF1F0;--mute:#93A7AA;--line:#22373B;--brand:#0A2A30;--brand2:#0D4743;--accent:#3CB39C;--debt:#F08074;--soft:#16302F;--shadow:0 8px 24px rgba(0,0,0,.35)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;line-height:1.65;padding-bottom:calc(88px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic','Noto Sans Arabic','Segoe UI',Tahoma,system-ui,sans-serif;line-height:1.65;padding-bottom:calc(88px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
 .hidden{display:none!important}
 body:not(.is-owner) .owner-only{display:none!important}
 body.is-owner .staff-only{display:none!important}
@@ -146,3 +146,52 @@ body:not(.perm-delcust) [data-perm="delcust"],body:not(.perm-exp) [data-perm="ex
 .sec-banner{display:block;background:rgba(180,53,42,.1);border:1.5px solid var(--debt);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:.88rem;color:var(--ink);text-decoration:none}
 .sec-banner b{display:block;color:var(--debt)}
 .flag-limit{color:var(--debt);font-weight:700}
+
+/* ===== الستايل الجديد v12: داكن عميق + فيروزي، نوافذ سفلية، شريط عائم ===== */
+:root{--bg:#F2F6F6;--card:#fff;--field:#F2F6F6;--ink:#0C1E22;--mute:#5E7276;--line:#DCE6E6;--brand:#00496A;--brand2:#007E78;--accent:#0A9C84;--soft:#E3F1EF;--shadow:0 1px 2px rgba(0,60,80,.05),0 10px 28px rgba(0,60,80,.08);--r:22px;--ease:cubic-bezier(.2,.9,.25,1)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#050909;--card:#0F1516;--field:#151D1F;--ink:#F2F6F6;--mute:#8C9C9E;--line:#1D2A2C;--brand:#00405C;--brand2:#00857D;--accent:#14B8A0;--soft:#0F2B2C;--shadow:none}}
+:root[data-theme="dark"]{--bg:#050909;--card:#0F1516;--field:#151D1F;--ink:#F2F6F6;--mute:#8C9C9E;--line:#1D2A2C;--brand:#00405C;--brand2:#00857D;--accent:#14B8A0;--soft:#0F2B2C;--shadow:none}
+body{background:var(--bg)}
+.card{border-radius:var(--r);padding:20px}
+input,select{background:var(--field);border-radius:16px;min-height:52px}
+.btn{border-radius:18px;min-height:54px}
+.btn.primary{background:linear-gradient(90deg,var(--brand),var(--accent));box-shadow:0 8px 22px color-mix(in srgb,var(--accent) 28%,transparent)}
+.btn.ghost{background:var(--field)}
+.top{background:linear-gradient(160deg,var(--brand),color-mix(in srgb,var(--brand2) 70%,#000));border-radius:0 0 30px 30px}
+.hero{background:linear-gradient(135deg,var(--brand),var(--brand2));border-radius:28px}
+.hero::after{background:rgba(20,184,160,.16)}
+.mini div{background:rgba(255,255,255,.08);border-radius:16px}
+.cust{border-radius:20px;padding:14px;background:var(--card)}
+.av{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+.stats div{border-radius:18px}
+.seg{border-radius:18px;background:var(--field)}
+.seg button{border-radius:14px}
+.seg button.on{background:linear-gradient(90deg,var(--brand),var(--accent));color:#fff;box-shadow:none}
+.lang-bar button.on{background:linear-gradient(90deg,var(--brand),var(--accent));border-color:transparent}
+/* الشريط السفلي العائم */
+.tabbar{border-radius:32px;padding:6px;background:color-mix(in srgb,var(--card) 74%,transparent);backdrop-filter:blur(24px) saturate(1.4);-webkit-backdrop-filter:blur(24px) saturate(1.4);border:1px solid color-mix(in srgb,var(--accent) 22%,var(--line));box-shadow:0 14px 36px rgba(0,0,0,.28)}
+.tabbar button,.tabbar a{border-radius:26px;padding:9px 0 7px;transition:background .3s var(--ease),color .25s,transform .2s var(--ease)}
+.tabbar button.on,.tabbar a.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent)}
+.tabbar svg{transition:transform .3s var(--ease)}
+.tabbar button.on svg,.tabbar a.on svg{transform:translateY(-2px) scale(1.12)}
+.tabbar button:active,.tabbar a:active{transform:scale(.92)}
+/* النوافذ السفلية */
+.sheet{background:rgba(0,0,0,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.sheet>div{border-radius:32px 32px 0 0;animation:sheetUp .38s var(--ease)}
+.sheet>div::before{width:46px;height:5px}
+/* الانتقالات */
+@keyframes pageFade{from{opacity:0;transform:translateY(14px) scale(.99)}to{opacity:1;transform:none}}
+#app>div>section:not(.hidden),#auth>div.card:not(.hidden){animation:pageFade .38s var(--ease)}
+@keyframes itemIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.cust,.txi{animation:itemIn .4s var(--ease) backwards}
+.cust:nth-child(2){animation-delay:.04s}.cust:nth-child(3){animation-delay:.08s}.cust:nth-child(4){animation-delay:.12s}.cust:nth-child(5){animation-delay:.16s}.cust:nth-child(n+6){animation-delay:.2s}
+.toast{border-radius:18px;animation:itemIn .3s var(--ease)}
+
+.hero-usd{position:relative;z-index:1;margin:-10px 0 14px;font-size:1.25rem;font-weight:700}
+.hero-usd small{font-weight:500;color:#A9C4C1}
+.bal span{display:block;font-weight:700;font-size:.9rem}
+
+/* اللغة الإنكليزية (اتجاه من اليسار لليمين) */
+html[dir="ltr"] .bal{text-align:end}
+html[dir="ltr"] input[type=tel],html[dir="ltr"] input[type=email],html[dir="ltr"] #l-id,html[dir="ltr"] #r-id{text-align:left}
+html[dir="ltr"] .tabbar button,html[dir="ltr"] .tabbar a{font-size:.68rem}

@@ -1,5 +1,6 @@
+import { initLang } from "./i18n.js?v=1";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { doc, getDoc, setDoc, Timestamp, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { doc, getDoc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { auth, db, $, apiPost, hasRealEmail, SEND_OTP_API, VERIFY_EMAIL_API, DELETE_SHOP_API } from "./firebase-config.js?v=10";
 
 let currentLogoData = "";
@@ -66,24 +67,9 @@ onAuthStateChanged(auth, async (user) => {
   }
   currentUser = user;
   try {
-    // 1. فحص إذا كان المستخدم موظفاً -> يُمنع من فتح صفحة البروفايل ويُرجع للرئيسية
-    const staffSnap = await getDoc(doc(db, "staffIndex", user.uid));
-    if (staffSnap.exists() && staffSnap.data().active === true) {
-      toast("هذه الصفحة مخصصة لمالك النشاط فقط", "err");
-      setTimeout(() => (location.href = "./index.html"), 800);
-      return;
-    }
-
     const snap = await getDoc(doc(db, "shops", user.uid));
     if (snap.exists()) {
       const d = snap.data();
-      // 2. تأكيد إضافي: إذا لم يكن هو المالك الحقيقي للنشاط
-      if (d.ownerId && d.ownerId !== user.uid) {
-        toast("هذه الصفحة مخصصة لمالك النشاط فقط", "err");
-        setTimeout(() => (location.href = "./index.html"), 800);
-        return;
-      }
-
       shopData = d;
       renderSecurity();
       if ($("sp-owner")) $("sp-owner").value = d.ownerName || "";
@@ -106,8 +92,6 @@ $("form-shop-profile")?.addEventListener("submit", async (e) => {
   if (!currentUser) return;
   const btn = $("btn-save-shop");
   btn.disabled = true;
-
-  const refCode = currentUser.uid.slice(0, 6).toUpperCase();
   const payload = {
     ownerName: ($("sp-owner").value || "").trim(),
     shopName: ($("sp-name").value || "").trim(),
@@ -116,55 +100,13 @@ $("form-shop-profile")?.addEventListener("submit", async (e) => {
     receiptFooter: ($("sp-footer").value || "").trim(),
     logoUrl: currentLogoData || ""
   };
-
   try {
-    const shopRef = doc(db, "shops", currentUser.uid);
-    const snap = await getDoc(shopRef);
-
-    if (snap.exists()) {
-      // المستند موجود: نحدّث البيانات ونضمن وجود refCode إذا كان ناقصاً
-      const existingRef = snap.data().refCode || refCode;
-      const updateData = snap.data().refCode ? payload : { ...payload, refCode: existingRef };
-      await setDoc(shopRef, updateData, { merge: true });
-      shopData = { ...(shopData || {}), ...updateData };
-
-      // التأكد من تسجيل كود الإحالة في مجموعة referrals بعدّاد 0 (صالح 3 مرات)
-      const rSnap = await getDoc(doc(db, "referrals", existingRef));
-      if (!rSnap.exists()) {
-        await setDoc(doc(db, "referrals", existingRef), {
-          shopId: currentUser.uid,
-          uses: 0,
-          createdAt: serverTimestamp()
-        }).catch(() => {});
-      }
-    } else {
-      // المستند غير موجود (حساب جديد): ننشئه بـ 30 يوم تجربة + كود إحالة صالح 3 مرات
-      const newShop = {
-        ...payload,
-        refCode,
-        referredBy: "",
-        ownerId: currentUser.uid,
-        plan: "trial",
-        trialEnd: Timestamp.fromMillis(Date.now() + 30 * 24 * 60 * 60 * 1000),
-        createdAt: Timestamp.now()
-      };
-      await setDoc(shopRef, newShop);
-      await setDoc(doc(db, "referrals", refCode), {
-        shopId: currentUser.uid,
-        uses: 0,
-        createdAt: serverTimestamp()
-      }).catch(() => {});
-      shopData = newShop;
-      renderSecurity();
-    }
-    console.log("1. تم حفظ shops بنجاح!");
-
+    await updateDoc(doc(db, "shops", currentUser.uid), payload);
+    // تحديث النسخة العامة للقراءة فقط في صفحة كشف حساب الزبون
     await setDoc(doc(db, "shops", currentUser.uid, "publicProfile", "info"), payload, { merge: true });
-    console.log("2. تم حفظ publicProfile بنجاح!");
-
     toast("تم حفظ ملف النشاط بنجاح!");
   } catch (err) {
-    console.error("فشل عند الخطوة:", err.code, err.message);
+    console.error(err);
     toast("حدث خطأ أثناء الحفظ", "err");
   } finally {
     btn.disabled = false;
@@ -250,3 +192,5 @@ $("btn-del-confirm")?.addEventListener("click", (e) => busy(e.currentTarget, asy
     setTimeout(() => (location.href = "./index.html"), 1200);
   } catch (err) { toast(err.message || "تعذر حذف الحساب", "err"); }
 }));
+
+initLang();

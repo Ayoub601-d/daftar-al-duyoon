@@ -3,9 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#0A2A30">
+  <meta name="theme-color" content="#00405C">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="دفتر الديون">
   <title>دفتر الديون</title>
@@ -16,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=11">
+  <link rel="stylesheet" href="./styles.css?v=12">
   <script>
     (function(){
       var t = localStorage.getItem("df_theme");
@@ -134,6 +133,7 @@
         <div class="hero">
           <small>مجموع الديون الحالية</small>
           <div class="big"><span id="hero-debt">0</span><i>د.ع</i></div>
+          <div id="hero-usd" class="hero-usd hidden">+ <b id="hero-debt-usd">0</b> $ <small>(دولار)</small></div>
           <div class="mini">
             <div><small>الزبائن</small><b id="mini-cust">0</b></div>
             <div><small>المدينين</small><b id="mini-debtors">0</b></div>
@@ -234,6 +234,7 @@
             <button id="btn-toggle-wa-auto" type="button" class="btn sm ghost">تشغيل</button>
           </div>
         </div>
+
 
         <div class="card">
           <h3 id="i18n-lang-label">لغة التطبيق</h3>
@@ -408,8 +409,11 @@
       </div>
 
       <div class="info-box" style="display:flex;justify-content:space-between;align-items:center">
-        <span>الرصيد الحالي:</span>
-        <b id="sc-bal" style="font-size:1.2rem">0 د.ع</b>
+        <span>مجموع الدين:</span>
+        <div style="text-align:end">
+          <b id="sc-bal" style="font-size:1.2rem;display:block">0 د.ع</b>
+          <b id="sc-bal-usd" class="hidden" style="font-size:1.2rem;display:block">0 $</b>
+        </div>
       </div>
 
       <div id="sc-limit-view" class="mute hidden" style="margin:-4px 0 10px"><small></small></div>
@@ -423,7 +427,11 @@
       <button id="sc-print" type="button" class="btn ghost" data-min-tier="growth" style="margin-bottom:12px">طباعة كشف الحساب</button>
 
       <div class="card" data-perm="addtx" style="padding:12px;margin-bottom:12px">
-        <label style="margin-bottom:8px">المبلغ (د.ع)
+        <div id="tx-cur" class="seg" style="margin-bottom:12px">
+          <button type="button" data-cur="IQD" class="on">دينار (د.ع)</button>
+          <button type="button" data-cur="USD">دولار ($)</button>
+        </div>
+        <label style="margin-bottom:8px">المبلغ
           <input id="tx-amount" type="text" inputmode="numeric" autocomplete="off">
         </label>
         <label style="margin-bottom:10px">ملاحظة (اختياري)
@@ -478,6 +486,6 @@
       if(ref&&document.getElementById('r-ref')){document.getElementById('r-ref').value=ref.toUpperCase();document.getElementById('tab-reg').click();}
     });
   </script>
-  <script type="module" src="./js/app.js?v=13"></script>
+  <script type="module" src="./js/app.js?v=15"></script>
 </body>
 </html>

@@ -1,3 +1,4 @@
+import { initLang } from "./i18n.js?v=1";
 import {
   doc,
   getDoc,
@@ -14,6 +15,19 @@ const params = new URLSearchParams(location.search);
 const shopId = params.get("s");
 const custId = params.get("c");
 
+const fmtUsd = (n) => Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
+const money = (n, cur) => (cur === "USD" ? `${fmtUsd(n)} $` : `${fmt(n)} د.ع`);
+function showBalances(iqd, usd) {
+  const a = Number(iqd || 0), u = Number(usd || 0);
+  $("st-cust-bal").textContent = money(a, "IQD");
+  $("st-cust-bal").className = a > 0 ? "debt" : "ok";
+  const el = $("st-cust-bal-usd");
+  if (el) {
+    const zero = Math.abs(u) < 0.005;
+    el.textContent = money(u, "USD");
+    el.className = zero ? "hidden" : (u > 0 ? "debt" : "ok");
+  }
+}
 async function loadStatement() {
   const list = $("st-tx-list");
   if (!shopId || !custId) {
@@ -42,9 +56,7 @@ async function loadStatement() {
     }
     const c = cSnap.data();
     $("st-cust-name").textContent = c.name || "زبون";
-    const bal = Number(c.balance || 0);
-    $("st-cust-bal").textContent = `${fmt(bal)} د.ع`;
-    $("st-cust-bal").className = bal > 0 ? "debt" : "ok";
+    showBalances(c.balance, c.balanceUsd);
 
     // 3. جلب الحركات المالية الخاصة بالزبون فقط
     const q = query(
@@ -78,7 +90,7 @@ async function loadStatement() {
             <div class="mute"><small>بواسطة: ${esc(t.byName || "المحل")}</small></div>
           </div>
           <div style="text-align:end">
-            <b class="${isDebt ? "debt" : "ok"}">${isDebt ? "+" : "-"}${fmt(t.amount)} د.ع</b>
+            <b class="${isDebt ? "debt" : "ok"}">${isDebt ? "+" : "-"}${money(t.amount, t.currency)}</b>
             <time style="display:block">${dateStr} ${timeStr}</time>
           </div>
         </div>`;
@@ -99,7 +111,7 @@ function renderTxs(list, txs) {
     const dateStr = d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : "—";
     const isDebt = t.type === "debt";
     return `<div class="txi"><div><b>${isDebt ? "إضافة دين" : "تسديد دفعة"}</b><div class="mute"><small>${esc(t.note || "—")}</small></div></div>
-      <div style="text-align:end"><b class="${isDebt ? "debt" : "ok"}">${isDebt ? "+" : "-"}${fmt(t.amount)} د.ع</b><time style="display:block">${dateStr}</time></div></div>`;
+      <div style="text-align:end"><b class="${isDebt ? "debt" : "ok"}">${isDebt ? "+" : "-"}${money(t.amount, t.currency)}</b><time style="display:block">${dateStr}</time></div></div>`;
   }).join("");
 }
 
@@ -112,10 +124,10 @@ async function loadViaApi(list) {
   if ($("st-footer-note")) $("st-footer-note").textContent = d.shop?.receiptFooter || "";
   if (d.shop?.logoUrl && $("st-logo")) $("st-logo").src = d.shop.logoUrl;
   $("st-cust-name").textContent = d.customer?.name || "زبون";
-  const bal = Number(d.customer?.balance || 0);
-  $("st-cust-bal").textContent = `${fmt(bal)} د.ع`;
-  $("st-cust-bal").className = bal > 0 ? "debt" : "ok";
+  showBalances(d.customer?.balance, d.customer?.balanceUsd);
   renderTxs(list, d.txs || []);
 }
 
 loadStatement();
+
+initLang();
