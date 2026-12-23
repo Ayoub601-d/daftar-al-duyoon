@@ -7,6 +7,18 @@ export default async function handler(req, res) {
     const s = String(req.query.s || ""), c = String(req.query.c || "");
     if (!/^[\w-]{6,128}$/.test(s) || !/^[\w-]{6,128}$/.test(c)) return res.status(400).json({ ok: false, error: "رابط غير صحيح" });
     const db = getAdmin().firestore();
+    if (req.query.only === "rating") {
+      const [agg, mine] = await Promise.all([
+        db.doc(`shops/${s}/publicProfile/rating`).get(),
+        db.doc(`shops/${s}/ratings/${c}`).get(),
+      ]);
+      const g = agg.data() || {}, m = mine.data();
+      return res.status(200).json({
+        ok: true,
+        rating: { count: g.count || 0, avg: g.count ? g.sum / g.count : 0 },
+        mine: m ? { stars: m.stars, comment: m.comment || "" } : null,
+      });
+    }
     const [pub, cust, txs] = await Promise.all([
       db.doc(`shops/${s}/publicProfile/info`).get(),
       db.doc(`shops/${s}/customers/${c}`).get(),
