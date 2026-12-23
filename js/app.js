@@ -201,16 +201,8 @@ async function localNotify(title, body) {
 /* ================= الباقات والصلاحيات ================= */
 const TIER_RANK = { starter: 1, growth: 2, pro: 3 };
 const TIER_NAMES = { starter: "الاقتصادية", growth: "بلاس", pro: "الشاملة" };
-const TIER_MAX_STAFF = { starter: 1, growth: 2, pro: Infinity };
+const TIER_MAX_STAFF = { starter: 1, growth: 2, pro: 5 };
 const SLOTS = ["s1", "s2", "s3", "s4", "s5"];
-function nextStaffSlot(staffList, isUnlimited) {
-  const used = new Set(staffList.map((m) => m.id));
-  if (!isUnlimited) return SLOTS.find((x) => !used.has(x)) || null;
-  for (let i = 1; ; i++) {
-    const id = `s${i}`;
-    if (!used.has(id)) return id;
-  }
-}
 const ROLE_NAMES = { worker: "عامل", accountant: "محاسب" };
 const DEFAULT_PERMS = {
   worker: { addCustomer: true, addTx: true, expenses: false, delCustomer: false },
@@ -1692,44 +1684,19 @@ async function onLogoPicked(e) {
   }
 }
 
-/* ================= فتح الروابط الخارجية (ويب + أندرويد + آيفون) ================= */
-function openExternal(url) {
-  if (!url) return toast("الرابط غير متوفر", "err");
-  if (IS_NATIVE) {
-    const Browser = cap("Browser");
-    if (Browser?.open && /^https?:\/\//i.test(url)) {
-      Browser.open({ url, presentationStyle: "popover" })
-        .catch(() => window.open(url, "_system"));
-      return;
-    }
-    window.open(url, "_system");
-    return;
-  }
-  window.open(url, "_blank");
+/* ================= كشف الحساب للطباعة (بلاس فما فوق) ================= */
+/* صورة محلية -> data URL حتى تظهر داخل طباعة الأندرويد */
+async function toDataUrl(url) {
+  try {
+    const blob = await (await fetch(url)).blob();
+    return await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(""); r.readAsDataURL(blob); });
+  } catch (_) { return ""; }
 }
 
-/* ================= كشف الحساب للطباعة (مصلّح للويب والأندرويد والآيفون) ================= */
-function printStatement() {
+async function printStatement() {
   const c = state.customers.find((x) => x.id === state.activeCustId);
   if (!c) return;
-  if (!hasTier("growth")) {
-    return toast("طباعة كشف الحساب متوفرة من باقة «بلاس» فما فوق", "err");
-  }
-
-  // داخل تطبيق الأندرويد/الآيفون: نفتح رابط كشف الحساب العام في المتصفح حتى ينطبع أو ينحفظ PDF بسهولة
-  if (IS_NATIVE) {
-    const url = customerStatementUrl(c.id);
-    if (!/^https?:\/\//i.test(url)) {
-      return toast("رابط كشف الحساب غير صحيح، تحقق من PUBLIC_BASE", "err");
-    }
-    toast("جاري فتح كشف الحساب للطباعة أو الحفظ PDF...");
-    openExternal(url);
-    return;
-  }
-
-  // على الويب: نفس الطباعة المباشرة مع إصلاح ترتيب تعريف ownerName
-  const shopName = esc(state.profile?.shopName || "دفتر الديون");
-  const ownerName = state.profile?.ownerName || state.profile?.shopName || "";
+  if (!hasTier("growth")) return toast("طباعة كشف الحساب متوفرة من باقة «بلاس» فما فوق", "err");
   const run = { IQD: 0, USD: 0 };
   const rows = state.transactions.filter((t) => t.customerId === c.id).slice().reverse().map((t) => {
     const a = Number(t.amount || 0), debt = t.type === "debt";
@@ -1738,10 +1705,12 @@ function printStatement() {
     const d = toDate(t.createdAt) || new Date();
     return `<tr><td>${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}</td><td>${debt ? "دين" : "تسديد"}${t.note ? " - " + esc(t.note) : ""}</td><td>${debt ? money(a, cur) : ""}</td><td>${debt ? "" : money(a, cur)}</td><td>${money(run[cur], cur)}</td><td>${esc(t.byName || ownerName)}</td></tr>`;
   }).join("");
-
   const rawLogo = state.profile?.logoUrl || "";
   const safeLogo = /^(https?:\/\/|data:image\/(png|jpe?g|webp);base64,)/i.test(rawLogo) ? rawLogo : "";
-  const logoSrc = esc(safeLogo || new URL("icon-192.png", location.href).href);
+  const defaultLogo = new URL("icon-192.png", location.href).href;
+  const logoSrc = esc(safeLogo || (IS_NATIVE ? await toDataUrl(defaultLogo) : defaultLogo));
+  const shopName = esc(state.profile?.shopName || "دفتر الديون");
+  const ownerName = state.profile?.ownerName || state.profile?.shopName || "";
   const today = new Date().toLocaleDateString("en-GB");
   const footerHtml = state.profile?.receiptFooter ? `<p style="margin-top:18px;color:#555;font-size:13px;text-align:center">${esc(state.profile.receiptFooter)}</p>` : "";
   const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب - ${esc(c.name)}</title>
@@ -1769,6 +1738,19 @@ function printStatement() {
   <div class="sum">مجموع الدين المتبقي: ${debtSummary(c.balance, c.balanceUsd)}</div>${footerHtml}
   <div class="sig"><div><i>توقيع الزبون</i><b>${esc(c.name)}</b>${today}</div><div><i>توقيع النشاط</i><b>${shopName}</b>${today}</div></div>
   </div></body></html>`;
+  // الأندرويد: window.print لا يعمل داخل التطبيق، نستخدم نافذة الطباعة الأصلية (طابعة أو حفظ PDF)
+  if (IS_NATIVE) {
+    const Printer = cap("Printer");
+    if (!Printer) return toast("الطباعة تحتاج تحديث التطبيق", "err");
+    suppressLock();
+    try {
+      await Printer.printHtml({ name: `كشف حساب - ${c.name}`, html });
+    } catch (err) {
+      console.error("print:", err);
+      toast("تعذر فتح الطباعة", "err");
+    }
+    return;
+  }
   const w = window.open("", "_blank");
   if (!w) return toast("اسمح للنوافذ المنبثقة ثم أعد المحاولة", "err");
   w.document.write(html);
@@ -1795,9 +1777,8 @@ function renderTeam() {
   const list = $("team-list");
   if (!list) return;
   const max = TIER_MAX_STAFF[state.tier];
-  const isUnlimited = !Number.isFinite(max);
   const used = state.staff.length;
-  $("team-quota").textContent = isUnlimited ? `${used} / غير محدود` : `${used} / ${max}`;
+  $("team-quota").textContent = `${used} / ${max}`;
   list.innerHTML = used ? state.staff.sort((a, b) => a.id.localeCompare(b.id)).map((m) => `
     <div class="staff-item"><div><b>${esc(m.name)}</b> <span class="pill" style="margin:0">${esc(ROLE_NAMES[m.role] || m.role)}</span>
       <div class="mute"><small style="direction:ltr;display:inline-block">${esc(m.loginId || "")}</small> ${m.active ? "" : "<small class='debt'>• موقوف</small>"}</div></div>
@@ -1806,7 +1787,7 @@ function renderTeam() {
     : `<div class="empty">لم تضف موظفين بعد</div>`;
   list.querySelectorAll("[data-st]").forEach((b) => b.addEventListener("click", () => staffAction(b)));
 
-  const full = !isUnlimited && used >= max;
+  const full = used >= max;
   $("team-form-wrap")?.classList.toggle("hidden", full);
   $("team-full")?.classList.toggle("hidden", !full);
   const sel = $("st-role");
@@ -1834,15 +1815,13 @@ async function addStaff(e) {
   const pw = $("st-pw")?.value || "";
   const role = $("st-role")?.value;
   const email = authEmail(loginId);
-  const max = TIER_MAX_STAFF[state.tier];
-  const isUnlimited = !Number.isFinite(max);
-  const slot = nextStaffSlot(state.staff, isUnlimited);
+  const slot = SLOTS.find((x) => !state.staff.some((m) => m.id === x));
 
   if (!name) return toast("أدخل اسم الموظف", "err");
   if (!email) return toast("أدخل رقم هاتف عراقي صحيح (11 رقم مثل 0770xxxxxxx) أو إيميل صحيح", "err");
   if (pw.length < 6) return toast("كلمة المرور يجب أن تكون 6 أحرف على الأقل", "err");
   if (!role) return toast("اختر وظيفة الموظف", "err");
-  if (!slot || (!isUnlimited && state.staff.length >= max)) return toast("وصلت للحد الأقصى لعدد الموظفين في باقتك", "err");
+  if (!slot || state.staff.length >= TIER_MAX_STAFF[state.tier]) return toast("وصلت للحد الأقصى لعدد الموظفين في باقتك", "err");
 
   const perms = hasTier("pro")
     ? { addCustomer: $("sp-cust").checked, addTx: $("sp-tx").checked, expenses: $("sp-exp").checked && true, delCustomer: !!$("sp-del")?.checked }
@@ -2107,23 +2086,6 @@ bindTxAmount();
     const code = ($("my-ref-code")?.textContent || "").trim();
     const url = `${PUBLIC_BASE}?ref=${code}`;
     const text = `سجّل في تطبيق دفتر الديون لإدارة ديون نشاطك، واستخدم رمز الإحالة (${code}) حتى تحصل أنت وأنا على 15 يوم مجاناً!\n${url}`;
-
-    const Share = cap("Share");
-    if (IS_NATIVE && Share) {
-      try {
-        await Share.share({
-          title: "دفتر الديون",
-          text: text,
-          url: url,
-          dialogTitle: "مشاركة تطبيق دفتر الديون"
-        });
-        return;
-      } catch (err) {
-        if (/cancel|dismiss/i.test(String(err?.message || err))) return;
-        console.warn("native share:", err);
-      }
-    }
-
     if (navigator.share) {
       await navigator.share({ title: "دفتر الديون", text, url }).catch(() => {});
     } else {
