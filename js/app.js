@@ -1694,11 +1694,12 @@ async function onLogoPicked(e) {
 
 /* ================= فتح الروابط الخارجية (ويب + أندرويد + آيفون) ================= */
 function openExternal(url) {
-  if (!url) return;
+  if (!url) return toast("الرابط غير متوفر", "err");
   if (IS_NATIVE) {
     const Browser = cap("Browser");
     if (Browser?.open && /^https?:\/\//i.test(url)) {
-      Browser.open({ url }).catch(() => window.open(url, "_system"));
+      Browser.open({ url, presentationStyle: "popover" })
+        .catch(() => window.open(url, "_system"));
       return;
     }
     window.open(url, "_system");
@@ -1710,11 +1711,17 @@ function openExternal(url) {
 /* ================= كشف الحساب للطباعة (مصلّح للويب والأندرويد والآيفون) ================= */
 function printStatement() {
   const c = state.customers.find((x) => x.id === state.activeCustId);
-  if (!c || !hasTier("growth")) return;
+  if (!c) return;
+  if (!hasTier("growth")) {
+    return toast("طباعة كشف الحساب متوفرة من باقة «بلاس» فما فوق", "err");
+  }
 
   // داخل تطبيق الأندرويد/الآيفون: نفتح رابط كشف الحساب العام في المتصفح حتى ينطبع أو ينحفظ PDF بسهولة
   if (IS_NATIVE) {
     const url = customerStatementUrl(c.id);
+    if (!/^https?:\/\//i.test(url)) {
+      return toast("رابط كشف الحساب غير صحيح، تحقق من PUBLIC_BASE", "err");
+    }
     toast("جاري فتح كشف الحساب للطباعة أو الحفظ PDF...");
     openExternal(url);
     return;
