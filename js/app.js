@@ -201,8 +201,16 @@ async function localNotify(title, body) {
 /* ================= الباقات والصلاحيات ================= */
 const TIER_RANK = { starter: 1, growth: 2, pro: 3 };
 const TIER_NAMES = { starter: "الاقتصادية", growth: "بلاس", pro: "الشاملة" };
-const TIER_MAX_STAFF = { starter: 1, growth: 2, pro: 5 };
+const TIER_MAX_STAFF = { starter: 1, growth: 2, pro: Infinity };
 const SLOTS = ["s1", "s2", "s3", "s4", "s5"];
+function nextStaffSlot(staffList, isUnlimited) {
+  const used = new Set(staffList.map((m) => m.id));
+  if (!isUnlimited) return SLOTS.find((x) => !used.has(x)) || null;
+  for (let i = 1; ; i++) {
+    const id = `s${i}`;
+    if (!used.has(id)) return id;
+  }
+}
 const ROLE_NAMES = { worker: "عامل", accountant: "محاسب" };
 const DEFAULT_PERMS = {
   worker: { addCustomer: true, addTx: true, expenses: false, delCustomer: false },
@@ -1754,8 +1762,9 @@ function renderTeam() {
   const list = $("team-list");
   if (!list) return;
   const max = TIER_MAX_STAFF[state.tier];
+  const isUnlimited = !Number.isFinite(max);
   const used = state.staff.length;
-  $("team-quota").textContent = `${used} / ${max}`;
+  $("team-quota").textContent = isUnlimited ? `${used} / غير محدود` : `${used} / ${max}`;
   list.innerHTML = used ? state.staff.sort((a, b) => a.id.localeCompare(b.id)).map((m) => `
     <div class="staff-item"><div><b>${esc(m.name)}</b> <span class="pill" style="margin:0">${esc(ROLE_NAMES[m.role] || m.role)}</span>
       <div class="mute"><small style="direction:ltr;display:inline-block">${esc(m.loginId || "")}</small> ${m.active ? "" : "<small class='debt'>• موقوف</small>"}</div></div>
@@ -1764,7 +1773,7 @@ function renderTeam() {
     : `<div class="empty">لم تضف موظفين بعد</div>`;
   list.querySelectorAll("[data-st]").forEach((b) => b.addEventListener("click", () => staffAction(b)));
 
-  const full = used >= max;
+  const full = !isUnlimited && used >= max;
   $("team-form-wrap")?.classList.toggle("hidden", full);
   $("team-full")?.classList.toggle("hidden", !full);
   const sel = $("st-role");
@@ -1792,13 +1801,15 @@ async function addStaff(e) {
   const pw = $("st-pw")?.value || "";
   const role = $("st-role")?.value;
   const email = authEmail(loginId);
-  const slot = SLOTS.find((x) => !state.staff.some((m) => m.id === x));
+  const max = TIER_MAX_STAFF[state.tier];
+  const isUnlimited = !Number.isFinite(max);
+  const slot = nextStaffSlot(state.staff, isUnlimited);
 
   if (!name) return toast("أدخل اسم الموظف", "err");
   if (!email) return toast("أدخل رقم هاتف عراقي صحيح (11 رقم مثل 0770xxxxxxx) أو إيميل صحيح", "err");
   if (pw.length < 6) return toast("كلمة المرور يجب أن تكون 6 أحرف على الأقل", "err");
   if (!role) return toast("اختر وظيفة الموظف", "err");
-  if (!slot || state.staff.length >= TIER_MAX_STAFF[state.tier]) return toast("وصلت للحد الأقصى لعدد الموظفين في باقتك", "err");
+  if (!slot || (!isUnlimited && state.staff.length >= max)) return toast("وصلت للحد الأقصى لعدد الموظفين في باقتك", "err");
 
   const perms = hasTier("pro")
     ? { addCustomer: $("sp-cust").checked, addTx: $("sp-tx").checked, expenses: $("sp-exp").checked && true, delCustomer: !!$("sp-del")?.checked }
