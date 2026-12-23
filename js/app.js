@@ -63,6 +63,7 @@ import {
   NEWS_API
 } from "./firebase-config.js?v=12";
 import { initLang } from "./i18n.js?v=3";
+
 /* ================= الحالة العامة ================= */
 let state = {
   user: null,
@@ -155,7 +156,7 @@ async function openExternal(url) {
 /* ================= المبالغ بفواصل ================= */
 const toLatin = (s) => String(s ?? "")
   .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
-  .replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+  .replace(/[۰-۹]/g, (d) => "۰۱۲۳۴٥٦٧٨٩".indexOf(d));
 function parseMoney(v) { return Number(toLatin(v).replace(/[^\d]/g, "")) || 0; }
 function bindMoney(id) {
   const el = $(id);
@@ -307,7 +308,6 @@ function startLive() {
   if (localStorage.getItem("df_notif") === "1") initPush();
 }
 
-/* إشعارات FCM (تعمل فقط عند تثبيت @capacitor/push-notifications) */
 let pushReady = false;
 async function initPush() {
   const PN = cap("PushNotifications");
@@ -454,7 +454,6 @@ function initSettingsUI() {
     if (e.target.closest("[data-theme-set]")) return setTimeout(() => closeSheet("sheet-theme"), 180);
     for (const id of ["sheet-theme", "sheet-heir", "sheet-rem", "sheet-ratings"]) if (e.target === $(id)) closeSheet(id);
   });
-  // بحث الإعدادات
   $("set-search")?.addEventListener("input", (e) => {
     const q = (e.target.value || "").trim().toLowerCase();
     document.querySelectorAll("#sec-set .set-group").forEach((g) => {
@@ -467,14 +466,12 @@ function initSettingsUI() {
       g.classList.toggle("hidden-by-search", !any);
     });
   });
-  // ملخص الاشتراك داخل بطاقة الباقة
   const sp = $("sub-pill"), sd = $("set-plan-days");
   if (sp && sd) {
     const sync = () => { sd.textContent = sp.textContent; sd.className = "pill " + [...sp.classList].filter((c) => c !== "pill").join(" "); };
     new MutationObserver(sync).observe(sp, { childList: true, characterData: true, subtree: true, attributes: true });
     sync();
   }
-  // رموز التحقق: تأكيد تلقائي عند اكتمال 6 أرقام + زر إغلاق للنافذة المنبثقة
   const auto = (id, fire) => $(id)?.addEventListener("input", (e) => {
     const v = toLatin(e.target.value).replace(/\D/g, "");
     if (v.length === 6) setTimeout(fire, 120);
@@ -575,7 +572,7 @@ function updateBioUI() {
 }
 
 let bioBusy = false;
-let suppressUntil = 0;   // يُستهلك عند أول رجوع للتطبيق (منتقي جهات اتصال، صلاحيات، اختيار صورة)
+let suppressUntil = 0;
 let graceUntil = 0;
 const suppressLock = (ms = 60000) => { suppressUntil = Date.now() + ms; };
 
@@ -699,7 +696,6 @@ function initNativeBridge() {
 
   let lastBack = 0;
   App.addListener("backButton", () => {
-    // 1) إغلاق أي نافذة مفتوحة
     for (const id of ["sheet-rem", "sheet-ratings", "sheet-theme", "sheet-heir", "sheet-reset", "sheet-payroll", "sheet-phone", "sheet-add-cust", "sheet-cust"]) {
       const el = $(id);
       if (el && !el.classList.contains("hidden")) {
@@ -709,23 +705,19 @@ function initNativeBridge() {
         return;
       }
     }
-    // 2) صفحة التسجيل -> رجوع للدخول
     if (!$("auth")?.classList.contains("hidden") && !$("form-register")?.classList.contains("hidden")) {
       $("tab-login")?.click();
       return;
     }
-    // 3) أي تبويب غير الرئيسية -> الرئيسية
     if (state.user && $("bio-lock")?.classList.contains("hidden") && state.tab !== "home") {
       showTab("home");
       return;
     }
-    // 4) الرئيسية: ضغطتين للخروج
     const now = Date.now();
     if (now - lastBack < 2000) App.exitApp();
     else { lastBack = now; toast("اضغط مرة ثانية للخروج"); }
   });
 
-  // قفل التطبيق بالبصمة كل ما يخرج المستخدم ويرجع
   let wentBackground = false;
   App.addListener("appStateChange", ({ isActive }) => {
     if (!isActive) { wentBackground = true; return; }
@@ -765,7 +757,7 @@ async function pickContact() {
     const dup = n && state.customers.find((x) => normPhone(x.phone || "") === n);
     if (dup) toast(`هذا الرقم مسجل مسبقاً للزبون «${dup.name}»`, "err");
   } catch (err) {
-    console.warn("pickContact:", err); // إلغاء الاختيار ليس خطأ
+    console.warn("pickContact:", err);
   }
 }
 
@@ -777,7 +769,7 @@ function initContactsButton() {
   btn.addEventListener("click", pickContact);
 }
 
-/* ---------- الإشعارات المهمة (تنبيه قبل انتهاء الاشتراك / التجربة) ---------- */
+/* ---------- الإشعارات المهمة ---------- */
 const NOTIF_IDS = [9001, 9002, 9003];
 
 function updateNotifUI() {
@@ -858,7 +850,7 @@ async function ensureDfId() {
   }
 }
 
-/* ================= أمان الحساب (بريد الاسترداد) ================= */
+/* ================= أمان الحساب ================= */
 async function refreshProfile() {
   if (!state.shopId) return;
   try {
@@ -873,7 +865,7 @@ function updateSecurityUI() {
   $("set-dot")?.classList.toggle("hidden", !need);
 }
 
-/* ================= الرواتب والعلاوات (الباقة الشاملة) ================= */
+/* ================= الرواتب والعلاوات ================= */
 const ymNow = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
 let prSlot = null;
 
@@ -971,7 +963,7 @@ function sendPayslip(payId) {
   else navigator.clipboard?.writeText(text).then(() => toast("تم نسخ نص الإيصال")).catch(() => {});
 }
 
-/* ================= توريث الحساب (الباقة الشاملة) ================= */
+/* ================= توريث الحساب ================= */
 let heirToken = "";
 function renderHeir() {
   const h = state.profile?.heir;
@@ -1085,7 +1077,6 @@ function updateHeaderInfo() {
   }
   if (expBanner) expBanner.classList.toggle("hidden", !expired);
 
-  // تحديث رمز الإحالة في الإعدادات
   const refCode = p.refCode || (state.shopId ? state.shopId.slice(0, 6).toUpperCase() : "");
   if ($("my-ref-code") && refCode) $("my-ref-code").textContent = refCode;
 
@@ -1097,7 +1088,7 @@ function updateHeaderInfo() {
   renderHeir();
 }
 
-/* ================= الاستماع للبيانات (Firestore) ================= */
+/* ================= الاستماع للبيانات ================= */
 function clearListeners() {
   if (state.unsubCust) state.unsubCust();
   if (state.unsubTx) state.unsubTx();
@@ -1167,8 +1158,8 @@ function renderDashboard() {
   let totalDebt = 0;
   let totalPaid = 0;
   let debtorsCount = 0;
-
   let totalDebtUsd = 0;
+
   state.customers.forEach((c) => {
     const b = Number(c.balance || 0);
     const u = Number(c.balanceUsd || 0);
@@ -1290,7 +1281,6 @@ function renderCustomerSheet(id) {
   const waBtn = $("sc-wa");
   if (waBtn) {
     const ph = normPhone(c.phone || "");
-    const link = customerStatementUrl(c.id);
     const msg = encodeURIComponent(reminderText(c));
     waBtn.onclick = () => {
       if (!ph) return toast("لا يوجد رقم هاتف مسجل لهذا الزبون", "err");
@@ -1331,7 +1321,6 @@ async function addCustomer(e) {
   const phone = ($("new-c-phone")?.value || "").trim();
   if (!name) return toast("أدخل اسم الزبون", "err");
 
-  // منع تكرار نفس الرقم داخل النشاط نفسه (يسمح بتكراره في نشاط آخر)
   const normalized = normPhone(phone);
   if (normalized) {
     const dup = state.customers.find((c) => normPhone(c.phone || "") === normalized);
@@ -1350,7 +1339,6 @@ async function addCustomer(e) {
       creditLimit: state.role === "owner" ? parseMoney($("new-c-limit")?.value) : 0,
       createdAt: serverTimestamp()
     });
-    // سجل فهرس الأرقام: قواعد Firestore تمنع إنشاء نفس الرقم مرتين داخل المحل (حماية من السيرفر)
     if (normalized) {
       batch.set(doc(db, "shops", state.shopId, "customerPhones", normalized), {
         customerId: custRef.id,
@@ -1432,7 +1420,6 @@ async function addTransaction(type) {
       if (state.role === "owner") localNotify("تنبيه الحد الائتماني", `${c.name} بلغ الحد الائتماني (${fmt(limit)} د.ع)`);
     }
 
-    // رسالة واتساب للزبون: تلقائية إذا الخيار مفعّل، وإذا بلغ الحد نضيف له تنبيه (أو نسأل عن إرسالها)
     const ph = c.phone ? normPhone(c.phone) : "";
     if (ph) {
       const link = customerStatementUrl(c.id);
@@ -1473,7 +1460,6 @@ async function saveCreditLimit() {
   } catch (err) { console.error(err); toast("تعذر حفظ الحد الائتماني", "err"); }
 }
 
-/* ---------- حذف زبون (للمالك، أو للموظف إذا مُنح الصلاحية) ---------- */
 async function deleteCustomer() {
   const c = state.customers.find((x) => x.id === state.activeCustId);
   if (!c || !canDo("delCustomer") || !requireActive()) return;
@@ -1484,7 +1470,6 @@ async function deleteCustomer() {
   const txs = state.transactions.filter((t) => t.customerId === c.id);
   const n = normPhone(c.phone || "");
   try {
-    // الدفعة الأولى تحذف الزبون (القواعد تسمح بحذف حركاته ورقمه فقط بعد حذفه)
     const first = writeBatch(db);
     first.delete(doc(db, "shops", state.shopId, "customers", c.id));
     if (n) first.delete(doc(db, "shops", state.shopId, "customerPhones", n));
@@ -1504,7 +1489,6 @@ async function deleteCustomer() {
   }
 }
 
-/* ---------- تنبيهات الحد الائتماني (لصاحب النشاط) ---------- */
 function renderAlerts() {
   const box = $("alerts-card");
   if (!box) return;
@@ -1540,7 +1524,6 @@ const AUTH_ERRORS = {
 };
 const authErrMsg = (err) => AUTH_ERRORS[err?.code] || "حدث خطأ غير متوقع، حاول مرة ثانية";
 
-// ينتظر السيرفر 6 ثواني فقط؛ إذا ما رد (نت ضعيف/مقطوع) نعتبر العملية محفوظة محلياً وتُرفع تلقائياً لاحقاً
 function commitSmart(p, ms = 6000) {
   return new Promise((resolve, reject) => {
     let done = false;
@@ -1558,7 +1541,6 @@ function requireActive() {
   return true;
 }
 
-// ينشئ ملف النشاط تلقائياً + رمز الإحالة + 15 يوم إضافية عند وجود رمز إحالة صحيح
 async function ensureShop(user, extra = {}) {
   const ref = doc(db, "shops", user.uid);
   const snap = await getDoc(ref);
@@ -1573,7 +1555,7 @@ async function ensureShop(user, extra = {}) {
       const rSnap = await getDoc(doc(db, "referrals", extra.refBy));
       if (rSnap.exists()) {
         validRefBy = extra.refBy;
-        trialDays = 45; // 30 + 15 يوم مجانية
+        trialDays = 45;
       }
     } catch (_) {}
   }
@@ -1609,7 +1591,7 @@ async function ensureShop(user, extra = {}) {
   return data;
 }
 
-/* ================= المصاريف والتقارير (بلاس فما فوق) ================= */
+/* ================= المصاريف والتقارير ================= */
 const EXP_CATS = ["إيجار", "رواتب وأجور", "كهرباء ومولدة", "نقل", "بضاعة", "أخرى"];
 
 function renderFinance() {
@@ -1663,7 +1645,7 @@ async function addExpense(e) {
   });
 }
 
-/* ================= صورة / شعار النشاط من الإعدادات ================= */
+/* ================= صورة / شعار النشاط ================= */
 function compressImage(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -1704,8 +1686,7 @@ async function onLogoPicked(e) {
   }
 }
 
-/* ================= كشف الحساب للطباعة (بلاس فما فوق) ================= */
-/* صورة محلية -> data URL حتى تظهر داخل طباعة الأندرويد */
+/* ================= كشف الحساب للطباعة ومشاركة PDF ================= */
 async function toDataUrl(url) {
   try {
     const blob = await (await fetch(url)).blob();
@@ -1713,10 +1694,7 @@ async function toDataUrl(url) {
   } catch (_) { return ""; }
 }
 
-async function printStatement() {
-  const c = state.customers.find((x) => x.id === state.activeCustId);
-  if (!c) return;
-  if (!hasTier("growth")) return toast("طباعة كشف الحساب متوفرة من باقة «بلاس» فما فوق", "err");
+function buildStatementHtml(c) {
   const ownerName = state.profile?.ownerName || state.profile?.shopName || "";
   const run = { IQD: 0, USD: 0 };
   const rows = state.transactions.filter((t) => t.customerId === c.id).slice().reverse().map((t) => {
@@ -1729,60 +1707,141 @@ async function printStatement() {
   const rawLogo = state.profile?.logoUrl || "";
   const safeLogo = /^(https?:\/\/|data:image\/(png|jpe?g|webp);base64,)/i.test(rawLogo) ? rawLogo : "";
   const defaultLogo = new URL("icon-192.png", location.href).href;
-  const logoSrc = esc(safeLogo || (IS_NATIVE ? await toDataUrl(defaultLogo) : defaultLogo));
   const shopName = esc(state.profile?.shopName || "دفتر الديون");
   const today = new Date().toLocaleDateString("en-GB");
   const footerHtml = state.profile?.receiptFooter ? `<p style="margin-top:18px;color:#555;font-size:13px;text-align:center">${esc(state.profile.receiptFooter)}</p>` : "";
-  const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب - ${esc(c.name)}</title>
-  <style>
-    @page{size:A4;margin:14mm}
-    body{font-family:Tahoma,Arial,sans-serif;color:#111;margin:0}
-    .page{min-height:258mm;display:flex;flex-direction:column}
-    .head{text-align:center;margin-bottom:12px}
-    .head img{width:86px;height:86px;border-radius:16px;object-fit:cover}
-    h1{margin:6px 0 2px;font-size:22px}
-    .meta{text-align:center;margin-bottom:6px}
-    table{width:100%;border-collapse:collapse;margin-top:14px}
-    th,td{border:1px solid #bbb;padding:7px;text-align:center;font-size:14px}
-    th{background:#eee}
-    .sum{margin-top:14px;font-size:17px;font-weight:700;text-align:center}
-    .sig{margin-top:auto;padding-top:56px;display:flex;flex-direction:row;direction:ltr;justify-content:space-between;align-items:flex-start;break-inside:avoid;page-break-inside:avoid}
-    .sig>div{width:42%;text-align:center;font-size:13px;color:#444;direction:rtl;min-height:96px}
-    .sig b{display:block;font-size:15px;color:#111;margin-top:4px}
-    .sig i{display:block;font-style:normal;font-weight:700;color:#111;font-size:14px}
-  </style></head>
-  <body><div class="page">
-  <div class="head"><img src="${logoSrc}" alt=""><h1>${shopName}</h1></div>
-  <div class="meta">كشف حساب الزبون: <b>${esc(c.name)}</b> ${c.phone ? "<small>(" + esc(c.phone) + ")</small>" : ""}</div>
-  <table><thead><tr><th>التاريخ</th><th>البيان</th><th>مدين (دين)</th><th>دائن (تسديد)</th><th>مجموع الدين</th><th>بواسطة</th></tr></thead><tbody>${rows || '<tr><td colspan="6">لا توجد حركات</td></tr>'}</tbody></table>
-  <div class="sum">مجموع الدين المتبقي: ${debtSummary(c.balance, c.balanceUsd)}</div>${footerHtml}
-  <div class="sig"><div><i>توقيع الزبون</i><b>${esc(c.name)}</b>${today}</div><div><i>توقيع النشاط</i><b>${shopName}</b>${today}</div></div>
-  </div></body></html>`;
+  return {
+    ownerName,
+    rows,
+    safeLogo,
+    defaultLogo,
+    shopName,
+    today,
+    footerHtml,
+    build: (logoSrc) => `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب - ${esc(c.name)}</title>
+    <style>
+      @page{size:A4;margin:14mm}
+      body{font-family:Tahoma,Arial,sans-serif;color:#111;margin:0;background:#fff}
+      .toolbar{position:sticky;top:0;z-index:10;display:flex;gap:8px;justify-content:center;padding:10px;background:#111827;color:#fff}
+      .toolbar button{border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;font-family:inherit}
+      .btn-p{background:#2563eb;color:#fff}
+      .btn-c{background:#374151;color:#fff}
+      .page{min-height:258mm;display:flex;flex-direction:column;padding:12px}
+      .head{text-align:center;margin-bottom:12px}
+      .head img{width:86px;height:86px;border-radius:16px;object-fit:cover}
+      h1{margin:6px 0 2px;font-size:22px}
+      .meta{text-align:center;margin-bottom:6px}
+      table{width:100%;border-collapse:collapse;margin-top:14px}
+      th,td{border:1px solid #bbb;padding:7px;text-align:center;font-size:14px}
+      th{background:#eee}
+      .sum{margin-top:14px;font-size:17px;font-weight:700;text-align:center}
+      .sig{margin-top:auto;padding-top:56px;display:flex;flex-direction:row;direction:ltr;justify-content:space-between;align-items:flex-start;break-inside:avoid;page-break-inside:avoid}
+      .sig>div{width:42%;text-align:center;font-size:13px;color:#444;direction:rtl;min-height:96px}
+      .sig b{display:block;font-size:15px;color:#111;margin-top:4px}
+      .sig i{display:block;font-style:normal;font-weight:700;color:#111;font-size:14px}
+      @media print{.toolbar{display:none!important}.page{padding:0}}
+    </style></head>
+    <body>
+      <div class="toolbar">
+        <button class="btn-p" onclick="window.print()">طباعة / حفظ PDF</button>
+        <button class="btn-c" onclick="window.close()">إغلاق</button>
+      </div>
+      <div class="page">
+        <div class="head"><img src="${esc(logoSrc)}" alt=""><h1>${shopName}</h1></div>
+        <div class="meta">كشف حساب الزبون: <b>${esc(c.name)}</b> ${c.phone ? "<small>(" + esc(c.phone) + ")</small>" : ""}</div>
+        <table><thead><tr><th>التاريخ</th><th>البيان</th><th>مدين (دين)</th><th>دائن (تسديد)</th><th>مجموع الدين</th><th>بواسطة</th></tr></thead><tbody>${rows || '<tr><td colspan="6">لا توجد حركات</td></tr>'}</tbody></table>
+        <div class="sum">مجموع الدين المتبقي: ${debtSummary(c.balance, c.balanceUsd)}</div>${footerHtml}
+        <div class="sig"><div><i>توقيع الزبون</i><b>${esc(c.name)}</b>${today}</div><div><i>توقيع النشاط</i><b>${shopName}</b>${today}</div></div>
+      </div>
+    </body></html>`
+  };
+}
 
-  // الأندرويد: نستخدم إضافة Printer إن توفرت، وإلا نفتح صفحة كشف الحساب مباشرة بالمتصفح الخارجي للطباعة/PDF
-  if (IS_NATIVE) {
-    const Printer = cap("Printer");
-    if (Printer && typeof Printer.printHtml === "function") {
-      suppressLock();
+function openPrintModal(html) {
+  let modal = $("df-print-modal");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "df-print-modal";
+    modal.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.78);display:flex;flex-direction:column;padding:10px;gap:8px";
+    modal.innerHTML = `
+      <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;background:#0f172a;color:#fff;padding:10px 12px;border-radius:12px">
+        <b style="font-size:14px">معاينة كشف الحساب</b>
+        <div style="display:flex;gap:8px">
+          <button id="df-print-now" type="button" style="background:#2563eb;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700">طباعة / PDF</button>
+          <button id="df-print-close" type="button" style="background:#334155;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:700">إغلاق</button>
+        </div>
+      </div>
+      <iframe id="df-print-frame" style="flex:1;width:100%;border:0;border-radius:12px;background:#fff"></iframe>`;
+    document.body.appendChild(modal);
+    $("df-print-close").onclick = () => modal.remove();
+    $("df-print-now").onclick = () => {
+      const fr = $("df-print-frame");
       try {
-        await Printer.printHtml({ name: `كشف حساب - ${c.name}`, html });
-        return;
+        fr.contentWindow?.focus();
+        fr.contentWindow?.print();
+      } catch (_) {
+        window.print();
+      }
+    };
+  }
+  const fr = $("df-print-frame");
+  fr.srcdoc = html;
+}
+
+async function printStatement() {
+  const c = state.customers.find((x) => x.id === state.activeCustId);
+  if (!c) return;
+  if (!hasTier("growth")) return toast("طباعة كشف الحساب متوفرة من باقة «بلاس» فما فوق", "err");
+
+  const meta = buildStatementHtml(c);
+  const logoSrc = meta.safeLogo || (IS_NATIVE ? await toDataUrl(meta.defaultLogo) : meta.defaultLogo);
+  const html = meta.build(logoSrc);
+
+  if (IS_NATIVE) {
+    suppressLock();
+    const Share = cap("Share");
+    const Filesystem = cap("Filesystem");
+
+    // 1) إذا متوفرة Filesystem + Share نحفظ ملف HTML كملف قابل للمشاركة/الفتح
+    if (Filesystem && Share && typeof Filesystem.writeFile === "function" && typeof Share.share === "function") {
+      try {
+        const fileName = `statement_${String(c.id || "cust").replace(/[^\w-]/g, "_")}.html`;
+        const b64 = btoa(unescape(encodeURIComponent(html)));
+        const saved = await Filesystem.writeFile({
+          path: fileName,
+          data: b64,
+          directory: "CACHE"
+        });
+        if (saved?.uri) {
+          await Share.share({
+            title: `كشف حساب - ${c.name}`,
+            url: saved.uri,
+            dialogTitle: "مشاركة أو حفظ كشف الحساب"
+          });
+          return;
+        }
       } catch (err) {
-        console.error("print:", err);
+        console.warn("share statement file:", err);
       }
     }
-    await openExternal(customerStatementUrl(c.id));
+
+    // 2) فتح نافذة معاينة طباعة داخلية مباشرة (بدون تقييم وبدون statement.html)
+    openPrintModal(html);
     return;
   }
+
   const w = window.open("", "_blank");
-  if (!w) return toast("اسمح للنوافذ المنبثقة ثم أعد المحاولة", "err");
+  if (!w) {
+    openPrintModal(html);
+    return;
+  }
   w.document.write(html);
   w.document.close();
   w.focus();
   setTimeout(() => w.print(), 450);
 }
 
-/* ================= الفريق: الموظفون وصلاحياتهم ================= */
+/* ================= الفريق ================= */
 async function createStaffAuthUser(email, pw) {
   const sec = initializeApp(firebaseConfig, "staff-" + Date.now());
   try {
@@ -1963,7 +2022,6 @@ async function handleGoogleSignIn() {
   }
 }
 
-/* ---------- الدخول برقم الهاتف (رمز SMS) ---------- */
 let phoneConfirm = null;
 let recaptcha = null;
 let phoneVerificationId = null;
@@ -2047,7 +2105,6 @@ async function verifyPhoneCode() {
   }
 }
 
-/* ---------- نسيت كلمة المرور: رابط يُرسل لإيميلك أو لبريد الاسترداد المربوط بحسابك ---------- */
 async function handleForgot() {
   const id = ($("l-id")?.value || "").trim();
   if (!id) return toast("اكتب رقم هاتفك أو إيميلك أعلاه ثم اضغط «نسيت كلمة المرور»", "err");
@@ -2059,7 +2116,6 @@ async function handleForgot() {
   }
 }
 
-/* ---------- صفحة تعيين كلمة مرور جديدة (من الرابط المرسل بالإيميل) ---------- */
 let resetToken = "";
 function checkResetLink() {
   const m = location.hash.match(/^#reset-pass\?(.*)$/);
