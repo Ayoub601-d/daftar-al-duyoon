@@ -1692,10 +1692,37 @@ async function onLogoPicked(e) {
   }
 }
 
-/* ================= كشف الحساب للطباعة (بلاس فما فوق) ================= */
+/* ================= فتح الروابط الخارجية (ويب + أندرويد + آيفون) ================= */
+function openExternal(url) {
+  if (!url) return;
+  if (IS_NATIVE) {
+    const Browser = cap("Browser");
+    if (Browser?.open && /^https?:\/\//i.test(url)) {
+      Browser.open({ url }).catch(() => window.open(url, "_system"));
+      return;
+    }
+    window.open(url, "_system");
+    return;
+  }
+  window.open(url, "_blank");
+}
+
+/* ================= كشف الحساب للطباعة (مصلّح للويب والأندرويد والآيفون) ================= */
 function printStatement() {
   const c = state.customers.find((x) => x.id === state.activeCustId);
   if (!c || !hasTier("growth")) return;
+
+  // داخل تطبيق الأندرويد/الآيفون: نفتح رابط كشف الحساب العام في المتصفح حتى ينطبع أو ينحفظ PDF بسهولة
+  if (IS_NATIVE) {
+    const url = customerStatementUrl(c.id);
+    toast("جاري فتح كشف الحساب للطباعة أو الحفظ PDF...");
+    openExternal(url);
+    return;
+  }
+
+  // على الويب: نفس الطباعة المباشرة مع إصلاح ترتيب تعريف ownerName
+  const shopName = esc(state.profile?.shopName || "دفتر الديون");
+  const ownerName = state.profile?.ownerName || state.profile?.shopName || "";
   const run = { IQD: 0, USD: 0 };
   const rows = state.transactions.filter((t) => t.customerId === c.id).slice().reverse().map((t) => {
     const a = Number(t.amount || 0), debt = t.type === "debt";
@@ -1704,11 +1731,10 @@ function printStatement() {
     const d = toDate(t.createdAt) || new Date();
     return `<tr><td>${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}</td><td>${debt ? "دين" : "تسديد"}${t.note ? " - " + esc(t.note) : ""}</td><td>${debt ? money(a, cur) : ""}</td><td>${debt ? "" : money(a, cur)}</td><td>${money(run[cur], cur)}</td><td>${esc(t.byName || ownerName)}</td></tr>`;
   }).join("");
+
   const rawLogo = state.profile?.logoUrl || "";
   const safeLogo = /^(https?:\/\/|data:image\/(png|jpe?g|webp);base64,)/i.test(rawLogo) ? rawLogo : "";
   const logoSrc = esc(safeLogo || new URL("icon-192.png", location.href).href);
-  const shopName = esc(state.profile?.shopName || "دفتر الديون");
-  const ownerName = state.profile?.ownerName || state.profile?.shopName || "";
   const today = new Date().toLocaleDateString("en-GB");
   const footerHtml = state.profile?.receiptFooter ? `<p style="margin-top:18px;color:#555;font-size:13px;text-align:center">${esc(state.profile.receiptFooter)}</p>` : "";
   const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب - ${esc(c.name)}</title>
