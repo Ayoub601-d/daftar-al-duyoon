@@ -130,6 +130,28 @@ function customerStatementUrl(custId) {
   return `${PUBLIC_BASE}statement.html?s=${encodeURIComponent(state.shopId)}&c=${encodeURIComponent(custId)}`;
 }
 
+async function openExternal(url) {
+  if (!url) return toast("الرابط غير متوفر", "err");
+  if (IS_NATIVE) {
+    const Browser = cap("Browser");
+    if (Browser && typeof Browser.open === "function") {
+      try {
+        await Browser.open({ url });
+        return;
+      } catch (_) {}
+    }
+    const a = document.createElement("a");
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return;
+  }
+  window.open(url, "_blank");
+}
+
 /* ================= المبالغ بفواصل ================= */
 const toLatin = (s) => String(s ?? "")
   .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
@@ -252,8 +274,6 @@ function initTheme() {
     if (b) applyTheme(b.dataset.themeSet);
   });
 }
-
-
 
 /* ================= سعر الصرف، الأخبار، التذكير، التقييمات ================= */
 function reminderText(c) {
@@ -414,7 +434,7 @@ function initExtras() {
     const b = e.target.closest("[data-rem]");
     const c = b && state.customers.find((x) => x.id === b.dataset.rem);
     if (!c) return;
-    window.open(`https://wa.me/${normPhone(c.phone)}?text=${encodeURIComponent(reminderText(c))}`, "_blank");
+    openExternal(`https://wa.me/${normPhone(c.phone)}?text=${encodeURIComponent(reminderText(c))}`);
     localStorage.setItem(remKey(), JSON.stringify([...new Set([...remSent(), c.id])]));
     renderReminders();
   });
@@ -947,7 +967,7 @@ function sendPayslip(payId) {
     `الراتب الأساسي: ${fmt(x.base)} د.ع\n` + (x.bonus ? `علاوة: ${fmt(x.bonus)} د.ع\n` : "") + (x.deduction ? `استقطاع: ${fmt(x.deduction)} د.ع\n` : "") +
     `الصافي: ${fmt(x.net)} د.ع` + (x.note ? `\nملاحظة: ${x.note}` : "");
   const ph = m && !String(m.loginId || "").includes("@") ? normPhone(m.loginId) : "";
-  if (ph) window.open(`https://wa.me/${ph}?text=${encodeURIComponent(text)}`, "_blank");
+  if (ph) openExternal(`https://wa.me/${ph}?text=${encodeURIComponent(text)}`);
   else navigator.clipboard?.writeText(text).then(() => toast("تم نسخ نص الإيصال")).catch(() => {});
 }
 
@@ -1274,7 +1294,7 @@ function renderCustomerSheet(id) {
     const msg = encodeURIComponent(reminderText(c));
     waBtn.onclick = () => {
       if (!ph) return toast("لا يوجد رقم هاتف مسجل لهذا الزبون", "err");
-      window.open(`https://wa.me/${ph}?text=${msg}`, "_blank");
+      openExternal(`https://wa.me/${ph}?text=${msg}`);
     };
   }
 
@@ -1428,9 +1448,9 @@ async function addTransaction(type) {
         `\nلمشاهدة كشف الحساب الكامل:\n${link}`
       );
       if (localStorage.getItem("df_wa_auto") === "1") {
-        window.open(`https://wa.me/${ph}?text=${text}`, "_blank");
+        openExternal(`https://wa.me/${ph}?text=${text}`);
       } else if (hitLimit && confirm("وصل الزبون للحد الائتماني. هل تريد إرسال تنبيه له عبر واتساب؟")) {
-        window.open(`https://wa.me/${ph}?text=${text}`, "_blank");
+        openExternal(`https://wa.me/${ph}?text=${text}`);
       }
     }
   } catch (err) {
@@ -1697,6 +1717,7 @@ async function printStatement() {
   const c = state.customers.find((x) => x.id === state.activeCustId);
   if (!c) return;
   if (!hasTier("growth")) return toast("طباعة كشف الحساب متوفرة من باقة «بلاس» فما فوق", "err");
+  const ownerName = state.profile?.ownerName || state.profile?.shopName || "";
   const run = { IQD: 0, USD: 0 };
   const rows = state.transactions.filter((t) => t.customerId === c.id).slice().reverse().map((t) => {
     const a = Number(t.amount || 0), debt = t.type === "debt";
@@ -1710,7 +1731,6 @@ async function printStatement() {
   const defaultLogo = new URL("icon-192.png", location.href).href;
   const logoSrc = esc(safeLogo || (IS_NATIVE ? await toDataUrl(defaultLogo) : defaultLogo));
   const shopName = esc(state.profile?.shopName || "دفتر الديون");
-  const ownerName = state.profile?.ownerName || state.profile?.shopName || "";
   const today = new Date().toLocaleDateString("en-GB");
   const footerHtml = state.profile?.receiptFooter ? `<p style="margin-top:18px;color:#555;font-size:13px;text-align:center">${esc(state.profile.receiptFooter)}</p>` : "";
   const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب - ${esc(c.name)}</title>
@@ -1738,17 +1758,20 @@ async function printStatement() {
   <div class="sum">مجموع الدين المتبقي: ${debtSummary(c.balance, c.balanceUsd)}</div>${footerHtml}
   <div class="sig"><div><i>توقيع الزبون</i><b>${esc(c.name)}</b>${today}</div><div><i>توقيع النشاط</i><b>${shopName}</b>${today}</div></div>
   </div></body></html>`;
-  // الأندرويد: window.print لا يعمل داخل التطبيق، نستخدم نافذة الطباعة الأصلية (طابعة أو حفظ PDF)
+
+  // الأندرويد: نستخدم إضافة Printer إن توفرت، وإلا نفتح صفحة كشف الحساب مباشرة بالمتصفح الخارجي للطباعة/PDF
   if (IS_NATIVE) {
     const Printer = cap("Printer");
-    if (!Printer) return toast("الطباعة تحتاج تحديث التطبيق", "err");
-    suppressLock();
-    try {
-      await Printer.printHtml({ name: `كشف حساب - ${c.name}`, html });
-    } catch (err) {
-      console.error("print:", err);
-      toast("تعذر فتح الطباعة", "err");
+    if (Printer && typeof Printer.printHtml === "function") {
+      suppressLock();
+      try {
+        await Printer.printHtml({ name: `كشف حساب - ${c.name}`, html });
+        return;
+      } catch (err) {
+        console.error("print:", err);
+      }
     }
+    await openExternal(customerStatementUrl(c.id));
     return;
   }
   const w = window.open("", "_blank");
@@ -2063,7 +2086,7 @@ async function submitReset(e) {
 function bindEvents() {
   updateWaAutoUI();
   ["ex-amount", "new-c-limit", "sc-limit", "pr-base", "pr-bonus", "pr-ded"].forEach(bindMoney);
-bindTxAmount();
+  bindTxAmount();
   ["pr-base", "pr-bonus", "pr-ded"].forEach((id) => $(id)?.addEventListener("input", calcPayrollNet));
   $("btn-save-limit")?.addEventListener("click", (e) => withBusy(e.currentTarget, saveCreditLimit));
   $("sc-delete")?.addEventListener("click", (e) => withBusy(e.currentTarget, deleteCustomer));
