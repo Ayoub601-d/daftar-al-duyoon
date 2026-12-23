@@ -696,6 +696,10 @@ function initNativeBridge() {
 
   let lastBack = 0;
   App.addListener("backButton", () => {
+    if ($("df-print-modal")) {
+      $("df-print-modal").remove();
+      return;
+    }
     for (const id of ["sheet-rem", "sheet-ratings", "sheet-theme", "sheet-heir", "sheet-reset", "sheet-payroll", "sheet-phone", "sheet-add-cust", "sheet-cust"]) {
       const el = $(id);
       if (el && !el.classList.contains("hidden")) {
@@ -1722,10 +1726,6 @@ function buildStatementHtml(c) {
     <style>
       @page{size:A4;margin:14mm}
       body{font-family:Tahoma,Arial,sans-serif;color:#111;margin:0;background:#fff}
-      .toolbar{position:sticky;top:0;z-index:10;display:flex;gap:8px;justify-content:center;padding:10px;background:#111827;color:#fff}
-      .toolbar button{border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;font-family:inherit}
-      .btn-p{background:#2563eb;color:#fff}
-      .btn-c{background:#374151;color:#fff}
       .page{min-height:258mm;display:flex;flex-direction:column;padding:12px}
       .head{text-align:center;margin-bottom:12px}
       .head img{width:86px;height:86px;border-radius:16px;object-fit:cover}
@@ -1739,13 +1739,8 @@ function buildStatementHtml(c) {
       .sig>div{width:42%;text-align:center;font-size:13px;color:#444;direction:rtl;min-height:96px}
       .sig b{display:block;font-size:15px;color:#111;margin-top:4px}
       .sig i{display:block;font-style:normal;font-weight:700;color:#111;font-size:14px}
-      @media print{.toolbar{display:none!important}.page{padding:0}}
     </style></head>
     <body>
-      <div class="toolbar">
-        <button class="btn-p" onclick="window.print()">طباعة / حفظ PDF</button>
-        <button class="btn-c" onclick="window.close()">إغلاق</button>
-      </div>
       <div class="page">
         <div class="head"><img src="${esc(logoSrc)}" alt=""><h1>${shopName}</h1></div>
         <div class="meta">كشف حساب الزبون: <b>${esc(c.name)}</b> ${c.phone ? "<small>(" + esc(c.phone) + ")</small>" : ""}</div>
@@ -1757,35 +1752,136 @@ function buildStatementHtml(c) {
   };
 }
 
-function openPrintModal(html) {
-  let modal = $("df-print-modal");
-  if (!modal) {
-    modal = document.createElement("div");
-    modal.id = "df-print-modal";
-    modal.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.78);display:flex;flex-direction:column;padding:10px;gap:8px";
-    modal.innerHTML = `
-      <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;background:#0f172a;color:#fff;padding:10px 12px;border-radius:12px">
-        <b style="font-size:14px">معاينة كشف الحساب</b>
-        <div style="display:flex;gap:8px">
-          <button id="df-print-now" type="button" style="background:#2563eb;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700">طباعة / PDF</button>
-          <button id="df-print-close" type="button" style="background:#334155;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:700">إغلاق</button>
-        </div>
-      </div>
-      <iframe id="df-print-frame" style="flex:1;width:100%;border:0;border-radius:12px;background:#fff"></iframe>`;
-    document.body.appendChild(modal);
-    $("df-print-close").onclick = () => modal.remove();
-    $("df-print-now").onclick = () => {
-      const fr = $("df-print-frame");
-      try {
-        fr.contentWindow?.focus();
-        fr.contentWindow?.print();
-      } catch (_) {
-        window.print();
+async function shareStatementHtml(html, fileBaseName, titleText) {
+  const Share = cap("Share");
+  const Filesystem = cap("Filesystem");
+  const safeName = `${fileBaseName || "statement"}.html`;
+
+  if (IS_NATIVE && Filesystem && Share && typeof Filesystem.writeFile === "function" && typeof Share.share === "function") {
+    try {
+      const bytes = new TextEncoder().encode(html);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
       }
-    };
+      const saved = await Filesystem.writeFile({
+        path: safeName,
+        data: btoa(bin),
+        directory: "CACHE"
+      });
+      if (saved?.uri) {
+        await Share.share({
+          title: titleText || "كشف حساب",
+          url: saved.uri,
+          dialogTitle: "مشاركة أو حفظ كشف الحساب"
+        });
+        return;
+      }
+    } catch (err) {
+      console.warn("shareStatementHtml:", err);
+    }
   }
-  const fr = $("df-print-frame");
-  fr.srcdoc = html;
+
+  if (navigator.share) {
+    try {
+      const file = new File([html], safeName, { type: "text/html;charset=utf-8" });
+      await navigator.share({ title: titleText || "كشف حساب", files: [file] });
+      return;
+    } catch (_) {}
+  }
+
+  try {
+    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = safeName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+    toast("تم تنزيل ملف كشف الحساب");
+  } catch (_) {
+    toast("تعذر حفظ الملف على هذا الجهاز", "err");
+  }
+}
+
+function openPrintModal(html, titleText, fileBaseName) {
+  document.getElementById("df-print-modal")?.remove();
+
+  const bodyMatch = html.match(/<body[^>]*>([\s\S]*)<\/body>/i);
+  const styleMatch = html.match(/<style[^>]*>([\s\S]*)<\/style>/i);
+  const innerBody = bodyMatch ? bodyMatch[1] : html;
+  const innerStyle = styleMatch ? styleMatch[1] : "";
+
+  const modal = document.createElement("div");
+  modal.id = "df-print-modal";
+  modal.style.cssText = "position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.86);display:flex;flex-direction:column;padding:10px;gap:8px";
+
+  const bar = document.createElement("div");
+  bar.style.cssText = "display:flex;gap:8px;justify-content:space-between;align-items:center;background:#0f172a;color:#fff;padding:10px 12px;border-radius:12px;flex-wrap:wrap";
+
+  const title = document.createElement("b");
+  title.style.cssText = "font-size:14px";
+  title.textContent = titleText || "معاينة كشف الحساب";
+
+  const actions = document.createElement("div");
+  actions.style.cssText = "display:flex;gap:8px";
+
+  const btnPrint = document.createElement("button");
+  btnPrint.type = "button";
+  btnPrint.textContent = "طباعة / PDF";
+  btnPrint.style.cssText = "background:#2563eb;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer";
+
+  const btnShare = document.createElement("button");
+  btnShare.type = "button";
+  btnShare.textContent = "مشاركة / حفظ";
+  btnShare.style.cssText = "background:#059669;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer";
+
+  const btnClose = document.createElement("button");
+  btnClose.type = "button";
+  btnClose.textContent = "إغلاق";
+  btnClose.style.cssText = "background:#334155;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer";
+
+  const viewer = document.createElement("div");
+  viewer.style.cssText = "flex:1;overflow:auto;background:#fff;border-radius:12px;padding:8px;-webkit-overflow-scrolling:touch";
+
+  const scopedStyle = innerStyle
+    .replace(/body\s*\{/g, ".df-sheet-body{")
+    .replace(/@page[\s\S]*?\}\s*/g, "");
+
+  viewer.innerHTML = `<style>${scopedStyle}</style><div class="df-sheet-body">${innerBody}</div>`;
+
+  const closeModal = () => {
+    document.getElementById("df-print-modal")?.remove();
+  };
+
+  btnClose.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    closeModal();
+  });
+
+  btnPrint.addEventListener("click", async (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    try {
+      window.print();
+    } catch (_) {
+      await shareStatementHtml(html, fileBaseName, titleText);
+    }
+  });
+
+  btnShare.addEventListener("click", async (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    await shareStatementHtml(html, fileBaseName, titleText);
+  });
+
+  actions.append(btnPrint, btnShare, btnClose);
+  bar.append(title, actions);
+  modal.append(bar, viewer);
+  document.body.appendChild(modal);
 }
 
 async function printStatement() {
@@ -1796,49 +1892,11 @@ async function printStatement() {
   const meta = buildStatementHtml(c);
   const logoSrc = meta.safeLogo || (IS_NATIVE ? await toDataUrl(meta.defaultLogo) : meta.defaultLogo);
   const html = meta.build(logoSrc);
+  const titleText = `كشف حساب - ${c.name}`;
+  const fileBaseName = `statement_${String(c.id || "cust").replace(/[^\w-]/g, "_")}`;
 
-  if (IS_NATIVE) {
-    suppressLock();
-    const Share = cap("Share");
-    const Filesystem = cap("Filesystem");
-
-    // 1) إذا متوفرة Filesystem + Share نحفظ ملف HTML كملف قابل للمشاركة/الفتح
-    if (Filesystem && Share && typeof Filesystem.writeFile === "function" && typeof Share.share === "function") {
-      try {
-        const fileName = `statement_${String(c.id || "cust").replace(/[^\w-]/g, "_")}.html`;
-        const b64 = btoa(unescape(encodeURIComponent(html)));
-        const saved = await Filesystem.writeFile({
-          path: fileName,
-          data: b64,
-          directory: "CACHE"
-        });
-        if (saved?.uri) {
-          await Share.share({
-            title: `كشف حساب - ${c.name}`,
-            url: saved.uri,
-            dialogTitle: "مشاركة أو حفظ كشف الحساب"
-          });
-          return;
-        }
-      } catch (err) {
-        console.warn("share statement file:", err);
-      }
-    }
-
-    // 2) فتح نافذة معاينة طباعة داخلية مباشرة (بدون تقييم وبدون statement.html)
-    openPrintModal(html);
-    return;
-  }
-
-  const w = window.open("", "_blank");
-  if (!w) {
-    openPrintModal(html);
-    return;
-  }
-  w.document.write(html);
-  w.document.close();
-  w.focus();
-  setTimeout(() => w.print(), 450);
+  if (IS_NATIVE) suppressLock();
+  openPrintModal(html, titleText, fileBaseName);
 }
 
 /* ================= الفريق ================= */
