@@ -224,8 +224,13 @@ async function localNotify(title, body) {
 /* ================= الباقات والصلاحيات ================= */
 const TIER_RANK = { starter: 1, growth: 2, pro: 3 };
 const TIER_NAMES = { starter: "الاقتصادية", growth: "بلاس", pro: "الشاملة" };
-const TIER_MAX_STAFF = { starter: 1, growth: 2, pro: 5 };
-const SLOTS = ["s1", "s2", "s3", "s4", "s5"];
+const TIER_MAX_STAFF = { starter: 1, growth: 2, pro: Infinity };
+function nextStaffSlot(existingStaff) {
+  const used = new Set(existingStaff.map((m) => m.id));
+  let i = 1;
+  while (used.has(`s${i}`)) i++;
+  return `s${i}`;
+}
 const ROLE_NAMES = { worker: "عامل", accountant: "محاسب" };
 const DEFAULT_PERMS = {
   worker: { addCustomer: true, addTx: true, expenses: false, delCustomer: false },
@@ -1779,6 +1784,7 @@ async function shareStatementHtml(html, fileBaseName, titleText) {
       }
     } catch (err) {
       console.warn("shareStatementHtml:", err);
+      toast("تعذر فتح المشاركة، جاري المحاولة كملف...", "err");
     }
   }
 
@@ -1816,10 +1822,13 @@ function openPrintModal(html, titleText, fileBaseName) {
 
   const modal = document.createElement("div");
   modal.id = "df-print-modal";
-  modal.style.cssText = "position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.86);display:flex;flex-direction:column;padding:10px;gap:8px";
+  modal.dataset.html = html;
+  modal.dataset.fileBase = fileBaseName || "statement";
+  modal.dataset.titleText = titleText || "كشف حساب";
+  modal.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.88);display:flex;flex-direction:column;padding:10px;gap:8px;pointer-events:auto";
 
   const bar = document.createElement("div");
-  bar.style.cssText = "display:flex;gap:8px;justify-content:space-between;align-items:center;background:#0f172a;color:#fff;padding:10px 12px;border-radius:12px;flex-wrap:wrap";
+  bar.style.cssText = "display:flex;gap:8px;justify-content:space-between;align-items:center;background:#0f172a;color:#fff;padding:10px 12px;border-radius:12px;flex-wrap:wrap;position:relative;z-index:2";
 
   const title = document.createElement("b");
   title.style.cssText = "font-size:14px";
@@ -1830,21 +1839,24 @@ function openPrintModal(html, titleText, fileBaseName) {
 
   const btnPrint = document.createElement("button");
   btnPrint.type = "button";
+  btnPrint.id = "df-modal-print";
   btnPrint.textContent = "طباعة / PDF";
-  btnPrint.style.cssText = "background:#2563eb;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer";
+  btnPrint.style.cssText = "background:#2563eb;color:#fff;border:0;border-radius:8px;padding:10px 14px;font-weight:700;cursor:pointer;touch-action:manipulation";
 
   const btnShare = document.createElement("button");
   btnShare.type = "button";
+  btnShare.id = "df-modal-share";
   btnShare.textContent = "مشاركة / حفظ";
-  btnShare.style.cssText = "background:#059669;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer";
+  btnShare.style.cssText = "background:#059669;color:#fff;border:0;border-radius:8px;padding:10px 12px;font-weight:700;cursor:pointer;touch-action:manipulation";
 
   const btnClose = document.createElement("button");
   btnClose.type = "button";
+  btnClose.id = "df-modal-close";
   btnClose.textContent = "إغلاق";
-  btnClose.style.cssText = "background:#334155;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer";
+  btnClose.style.cssText = "background:#dc2626;color:#fff;border:0;border-radius:8px;padding:10px 12px;font-weight:700;cursor:pointer;touch-action:manipulation";
 
   const viewer = document.createElement("div");
-  viewer.style.cssText = "flex:1;overflow:auto;background:#fff;border-radius:12px;padding:8px;-webkit-overflow-scrolling:touch";
+  viewer.style.cssText = "flex:1;overflow:auto;background:#fff;border-radius:12px;padding:8px;-webkit-overflow-scrolling:touch;position:relative;z-index:1";
 
   const scopedStyle = innerStyle
     .replace(/body\s*\{/g, ".df-sheet-body{")
@@ -1852,36 +1864,43 @@ function openPrintModal(html, titleText, fileBaseName) {
 
   viewer.innerHTML = `<style>${scopedStyle}</style><div class="df-sheet-body">${innerBody}</div>`;
 
-  const closeModal = () => {
-    document.getElementById("df-print-modal")?.remove();
-  };
-
-  btnClose.addEventListener("click", (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    closeModal();
-  });
-
-  btnPrint.addEventListener("click", async (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    try {
-      window.print();
-    } catch (_) {
-      await shareStatementHtml(html, fileBaseName, titleText);
-    }
-  });
-
-  btnShare.addEventListener("click", async (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    await shareStatementHtml(html, fileBaseName, titleText);
-  });
-
   actions.append(btnPrint, btnShare, btnClose);
   bar.append(title, actions);
   modal.append(bar, viewer);
   document.body.appendChild(modal);
+}
+
+if (!window.__dfPrintDelegated) {
+  window.__dfPrintDelegated = true;
+  document.addEventListener("click", async (ev) => {
+    const modal = document.getElementById("df-print-modal");
+    if (!modal) return;
+
+    if (ev.target.closest("#df-modal-close")) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      modal.remove();
+      return;
+    }
+
+    if (ev.target.closest("#df-modal-share")) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      toast("جاري تجهيز الملف...");
+      await shareStatementHtml(modal.dataset.html || "", modal.dataset.fileBase, modal.dataset.titleText);
+      return;
+    }
+
+    if (ev.target.closest("#df-modal-print")) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      try {
+        window.print();
+      } catch (_) {
+        await shareStatementHtml(modal.dataset.html || "", modal.dataset.fileBase, modal.dataset.titleText);
+      }
+    }
+  }, true);
 }
 
 async function printStatement() {
@@ -1918,7 +1937,7 @@ function renderTeam() {
   if (!list) return;
   const max = TIER_MAX_STAFF[state.tier];
   const used = state.staff.length;
-  $("team-quota").textContent = `${used} / ${max}`;
+  $("team-quota").textContent = max === Infinity ? `${used} / غير محدود` : `${used} / ${max}`;
   list.innerHTML = used ? state.staff.sort((a, b) => a.id.localeCompare(b.id)).map((m) => `
     <div class="staff-item"><div><b>${esc(m.name)}</b> <span class="pill" style="margin:0">${esc(ROLE_NAMES[m.role] || m.role)}</span>
       <div class="mute"><small style="direction:ltr;display:inline-block">${esc(m.loginId || "")}</small> ${m.active ? "" : "<small class='debt'>• موقوف</small>"}</div></div>
@@ -1955,7 +1974,7 @@ async function addStaff(e) {
   const pw = $("st-pw")?.value || "";
   const role = $("st-role")?.value;
   const email = authEmail(loginId);
-  const slot = SLOTS.find((x) => !state.staff.some((m) => m.id === x));
+  const slot = nextStaffSlot(state.staff);
 
   if (!name) return toast("أدخل اسم الموظف", "err");
   if (!email) return toast("أدخل رقم هاتف عراقي صحيح (11 رقم مثل 0770xxxxxxx) أو إيميل صحيح", "err");
