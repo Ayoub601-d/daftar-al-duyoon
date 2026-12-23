@@ -46,6 +46,15 @@
   </div>
 
   <div id="panel" class="hidden">
+    <div class="card">
+      <h3>سعر صرف الدولار (دينار لكل 100$)</h3>
+      <label>السعر الرسمي <input id="fx-official" inputmode="numeric" placeholder="152000"></label>
+      <label>السوق — بيع <input id="fx-sell" inputmode="numeric" placeholder="169000"></label>
+      <label>السوق — شراء <input id="fx-buy" inputmode="numeric" placeholder="168650"></label>
+      <label><input type="checkbox" id="fx-notify" checked style="width:auto;min-height:0"> إرسال إشعار للمستخدمين</label>
+      <label><input type="checkbox" id="fx-force" style="width:auto;min-height:0"> أرسل حتى لو التغيير أقل من 500</label>
+      <button id="btn-fx" class="btn ok">حفظ ونشر السعر</button>
+    </div>
     <div class="stats">
       <div class="stat"><b id="st-total">0</b><span>إجمالي الأنشطة</span></div>
       <div class="stat"><b id="st-active" style="color:var(--ok)">0</b><span>اشتراك فعّال</span></div>
@@ -67,7 +76,7 @@
 <script type="module">
   import { onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
   import { collection, getDocs, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-  import { auth, db, $, esc, toDate, apiPost, INHERIT_API } from "./js/firebase-config.js?v=11";
+  import { auth, db, $, esc, toDate, apiPost, INHERIT_API } from "./js/firebase-config.js?v=12";
 
   const ADMIN_EMAILS = ["auoob76@gmail.com"];
   let shops = [];

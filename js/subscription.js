@@ -1,7 +1,7 @@
-import { initLang } from "./i18n.js?v=1";
+import { initLang } from "./i18n.js?v=3";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { auth, db, $, esc, fmt, fmtDf, ADMIN_WA, PAY } from "./firebase-config.js?v=11";
+import { auth, db, $, esc, fmt, fmtDf, ADMIN_WA, PAY } from "./firebase-config.js?v=12";
 
 const CUSTOM_PLANS = [
   {

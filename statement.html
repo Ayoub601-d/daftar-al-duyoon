@@ -7,7 +7,7 @@
   <title>كشف حساب الزبون — دفتر الديون</title>
   <link rel="icon" href="./icon-192.png">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=10">
+  <link rel="stylesheet" href="./styles.css?v=14">
 </head>
 <body>
   <header class="top">
@@ -36,6 +36,17 @@
       <div id="st-tx-list"><div class="empty">جاري تحميل الحركات...</div></div>
     </div>
 
+    <div class="card" id="st-rate" style="text-align:center">
+      <h3>قيّم تعاملك مع النشاط</h3>
+      <small id="st-rate-avg" class="mute"></small>
+      <div id="st-stars" class="star-pick" dir="ltr">
+        <button type="button" data-star="1" aria-label="1">★</button><button type="button" data-star="2" aria-label="2">★</button><button type="button" data-star="3" aria-label="3">★</button><button type="button" data-star="4" aria-label="4">★</button><button type="button" data-star="5" aria-label="5">★</button>
+      </div>
+      <textarea id="st-comment" maxlength="500" rows="3" placeholder="ملاحظتك لصاحب النشاط عن الخدمة أو الموظفين (اختياري)"></textarea>
+      <button type="button" id="st-rate-send" class="btn primary">إرسال التقييم</button>
+      <small id="st-rate-msg" class="mute" style="display:block;margin-top:8px">تقييمك وتعليقك يصلان لصاحب النشاط مع اسمك</small>
+    </div>
+
     <div class="card" style="text-align:center">
       <h3>هل تدير نشاطاً تجارياً؟</h3>
       <p class="mute" style="margin:0 0 6px">«دفتر الديون» يسجّل ديون زبائنك وتسديداتهم، يرسل لهم كشف الحساب بالواتساب، ويعمل حتى بدون إنترنت.</p>
@@ -43,9 +54,9 @@
     </div>
 
     <div id="st-footer-note" class="mute" style="text-align:center;font-size:.82rem;margin-top:8px"></div>
-    <div class="mute" style="text-align:center;font-size:.75rem;margin-top:4px">هذه الصفحة للقراءة فقط — نظام دفتر الديون</div>
+    <div class="mute" style="text-align:center;font-size:.75rem;margin-top:4px">نظام دفتر الديون</div>
   </main>
 
-  <script type="module" src="./js/statement.js?v=12"></script>
+  <script type="module" src="./js/statement.js?v=13"></script>
 </body>
 </html>

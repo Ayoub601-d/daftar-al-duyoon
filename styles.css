@@ -239,3 +239,28 @@ html[dir="ltr"] .set-row .chev{transform:rotate(180deg)}
 .otp-pop:not(.hidden){position:fixed;inset:auto 0 0 0;z-index:300;background:var(--card);border-radius:32px 32px 0 0;padding:26px 20px calc(26px + env(safe-area-inset-bottom,0px));box-shadow:0 0 0 100vmax rgba(0,0,0,.62);animation:sheetUp .38s var(--ease)}
 .otp-pop input{text-align:center;font-size:1.5rem;letter-spacing:10px;min-height:60px}
 .otp-x{position:absolute;top:10px;inset-inline-end:14px;width:36px;height:36px;border-radius:50%;border:0;background:var(--field);color:var(--ink);font-size:1.3rem;cursor:pointer}
+
+/* ===== الصرف، الأخبار، التقييم ===== */
+.fx-card{padding:16px}
+.fx-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.fx-head small{color:var(--mute)}
+.fx-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fx-grid>div{background:var(--field);border-radius:16px;padding:10px 6px;text-align:center;min-width:0}
+.fx-grid small,.fx-grid i{display:block;font-style:normal;font-size:.68rem;color:var(--mute)}
+.fx-grid b{display:block;font-size:1.02rem;color:var(--accent);margin:4px 0;direction:ltr}
+.news-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.news-chips button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 16px;font:inherit;font-size:.85rem;cursor:pointer}
+.news-chips button.on{background:linear-gradient(90deg,var(--brand),var(--accent));color:#fff;border-color:transparent}
+.news-item{display:block;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px;margin-bottom:10px;color:var(--ink);text-decoration:none;animation:itemIn .4s var(--ease) backwards}
+.news-item b{display:block;font-weight:600;line-height:1.7}
+.news-item small{display:block;color:var(--mute);margin-top:6px}
+.rating-item{border-bottom:1px solid var(--line);padding:12px 0}
+.rating-item>div{display:flex;justify-content:space-between;gap:8px}
+.rating-item p{margin:6px 0 0;color:var(--mute)}
+.stars{color:#F5B301;letter-spacing:2px}
+.star-pick{display:flex;justify-content:center;gap:4px;margin:8px 0 12px}
+.star-pick button{background:none;border:0;font-size:2.4rem;color:var(--line);cursor:pointer;padding:0 4px;transition:transform .15s,color .2s}
+.star-pick button.on{color:#F5B301}
+.star-pick button:active{transform:scale(1.25)}
+#st-comment{width:100%;box-sizing:border-box;border-radius:16px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:12px;font:inherit;margin-bottom:10px}
+.tabbar button,.tabbar a{font-size:.68rem;min-width:0}

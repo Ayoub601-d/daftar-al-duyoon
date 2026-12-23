@@ -56,6 +56,9 @@ export const RESET_PASSWORD_API = "https://daftar-webhook.vercel.app/api/reset-p
 
 export const VERIFY_EMAIL_API = "https://daftar-webhook.vercel.app/api/verify-email";
 export const INHERIT_API = "https://daftar-webhook.vercel.app/api/inherit-shop";
+export const FX_API = "https://daftar-webhook.vercel.app/api/fx-notify";
+export const NEWS_API = "https://daftar-webhook.vercel.app/api/news";
+export const RATE_API = "https://daftar-webhook.vercel.app/api/rate";
 export const STATEMENT_API = "https://daftar-webhook.vercel.app/api/statement";
 // رابط تحميل التطبيق من Google Play (ضعه بعد النشر). إذا تُرك فارغاً يفتح زر التحميل نسخة الويب
 export const APP_STORE_URL = "";

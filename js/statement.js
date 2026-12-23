@@ -1,4 +1,4 @@
-import { initLang } from "./i18n.js?v=1";
+import { initLang } from "./i18n.js?v=3";
 import {
   doc,
   getDoc,
@@ -7,7 +7,7 @@ import {
   where,
   getDocs
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { db, $, esc, fmt, toDate, APP_STORE_URL, PUBLIC_BASE, STATEMENT_API } from "./firebase-config.js?v=11";
+import { db, $, esc, fmt, toDate, APP_STORE_URL, PUBLIC_BASE, STATEMENT_API, RATE_API } from "./firebase-config.js?v=12";
 
 if ($("btn-get-app")) $("btn-get-app").href = APP_STORE_URL || PUBLIC_BASE;
 
@@ -131,3 +131,32 @@ async function loadViaApi(list) {
 loadStatement();
 
 initLang();
+
+/* ---------- تقييم النشاط ---------- */
+(() => {
+  const q = new URLSearchParams(location.search);
+  const s = q.get("s"), c = q.get("c");
+  if (!s || !c || !$("st-rate")) return;
+  let picked = 0;
+  const paint = () => document.querySelectorAll("#st-stars button").forEach((b) => b.classList.toggle("on", Number(b.dataset.star) <= picked));
+  $("st-stars").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-star]");
+    if (b) { picked = Number(b.dataset.star); paint(); }
+  });
+  fetch(`${STATEMENT_API}?s=${encodeURIComponent(s)}&c=${encodeURIComponent(c)}&only=rating`)
+    .then((r) => r.json()).then((d) => {
+      if (d.rating?.count) $("st-rate-avg").textContent = `★ ${d.rating.avg.toFixed(1)} (${d.rating.count})`;
+      if (d.mine && !picked) { picked = d.mine.stars; $("st-comment").value = d.mine.comment; paint(); }
+    }).catch(() => {});
+  $("st-rate-send").addEventListener("click", async () => {
+    if (!picked) { $("st-rate-msg").textContent = "اختر عدد النجوم أولاً"; return; }
+    $("st-rate-send").disabled = true;
+    try {
+      const r = await fetch(RATE_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ s, c, stars: picked, comment: $("st-comment").value }) });
+      const d = await r.json();
+      if (!d.ok) throw new Error(d.error);
+      $("st-rate-msg").textContent = "شكراً، وصل تقييمك لصاحب النشاط";
+    } catch (e) { $("st-rate-msg").textContent = e.message || "تعذر الإرسال، حاول لاحقاً"; }
+    $("st-rate-send").disabled = false;
+  });
+})();

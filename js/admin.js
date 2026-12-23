@@ -19,8 +19,10 @@ import {
   $,
   esc,
   fmt,
-  toDate
-} from "./firebase-config.js?v=11";
+  toDate,
+  apiPost,
+  FX_API
+} from "./firebase-config.js?v=12";
 
 let allShops = [];
 
@@ -216,3 +218,28 @@ async function handleAction(id, act) {
 
 $("admin-search")?.addEventListener("input", renderShops);
 $("btn-refresh")?.addEventListener("click", loadShops);
+
+/* ---------- سعر الصرف ---------- */
+(async () => {
+  const btn = $("btn-fx");
+  if (!btn) return;
+  onAuthStateChanged(auth, async (u) => {
+    if (!u) return;
+    try {
+      const d = (await getDoc(doc(db, "appConfig", "fx"))).data();
+      if (d) { $("fx-official").value = d.official; $("fx-sell").value = d.sell; $("fx-buy").value = d.buy; }
+    } catch (_) {}
+  });
+  btn.addEventListener("click", async () => {
+    if (!confirm(`نشر السعر؟ البيع: ${$("fx-sell").value} | الرسمي: ${$("fx-official").value}`)) return;
+    btn.disabled = true;
+    try {
+      const r = await apiPost(FX_API, {
+        official: $("fx-official").value, sell: $("fx-sell").value, buy: $("fx-buy").value,
+        notify: $("fx-notify").checked, force: $("fx-force").checked
+      }, auth.currentUser);
+      toast(`تم النشر. الإشعارات المرسلة: ${r.sent}`);
+    } catch (e) { toast(e.message || "تعذر الحفظ", "err"); }
+    btn.disabled = false;
+  });
+})();

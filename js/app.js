@@ -30,7 +30,9 @@ import {
   addDoc,
   serverTimestamp,
   writeBatch,
-  increment
+  increment,
+  getDocs,
+  limit
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import {
@@ -57,9 +59,10 @@ import {
   SEND_OTP_API,
   SEND_RESET_API,
   RESET_PASSWORD_API,
-  VERIFY_EMAIL_API
-} from "./firebase-config.js?v=11";
-import { initLang } from "./i18n.js?v=1";
+  VERIFY_EMAIL_API,
+  NEWS_API
+} from "./firebase-config.js?v=12";
+import { initLang } from "./i18n.js?v=3";
 /* ================= الحالة العامة ================= */
 let state = {
   user: null,
@@ -251,6 +254,174 @@ function initTheme() {
 }
 
 
+
+/* ================= سعر الصرف، الأخبار، التذكير، التقييمات ================= */
+function reminderText(c) {
+  const link = customerStatementUrl(c.id);
+  return `السلام عليكم ${c.name}،\nتحية طيبة من ${state.profile?.shopName || "النشاط"}.\nمجموع الذمة الحالية المسجلة لدينا هو: ${debtSummary(c.balance, c.balanceUsd)}.\nلمشاهدة كشف الحساب الكامل:\n${link}\nشكراً لتعاملكم معنا.`;
+}
+
+let unsubFx = null;
+const nf = (n) => (n ? Number(n).toLocaleString("en-US") : "—");
+const setFx = (k, v) => document.querySelectorAll(`[data-fx="${k}"]`).forEach((el) => { el.textContent = v; });
+
+function startLive() {
+  unsubFx?.();
+  unsubFx = onSnapshot(doc(db, "appConfig", "fx"), (snap) => {
+    const d = snap.data();
+    if (!d) return;
+    setFx("official", nf(d.official));
+    setFx("sell", nf(d.sell));
+    setFx("buy", nf(d.buy));
+    const t = toDate(d.updatedAt);
+    if (t) {
+      setFx("time", `${t.getHours()}:${String(t.getMinutes()).padStart(2, "0")}`);
+      setFx("date", `${t.getDate()}/${t.getMonth() + 1}/${t.getFullYear()}`);
+    }
+    if (snap.metadata.fromCache) return;
+    const seen = Number(localStorage.getItem("df_fx_rev") || 0);
+    if (seen && d.rev > seen) toast(`تغيّر سعر الدولار: ${nf(d.sell)} لكل 100$`);
+    localStorage.setItem("df_fx_rev", String(d.rev || 0));
+  }, (err) => console.warn("fx:", err));
+  if (state.role === "owner") loadRatings();
+  if (localStorage.getItem("df_notif") === "1") initPush();
+}
+
+/* إشعارات FCM (تعمل فقط عند تثبيت @capacitor/push-notifications) */
+let pushReady = false;
+async function initPush() {
+  const PN = cap("PushNotifications");
+  if (!IS_NATIVE || !PN || pushReady || !state.user) return;
+  pushReady = true;
+  try {
+    await PN.addListener("registration", (t) =>
+      setDoc(doc(db, "deviceTokens", t.value), { uid: state.user.uid, updatedAt: serverTimestamp() })
+        .catch((e) => console.warn("token:", e)));
+    const r = await PN.requestPermissions();
+    if (r?.receive === "granted") await PN.register();
+  } catch (e) { pushReady = false; console.warn("push:", e); }
+}
+
+/* ---------- الأخبار ---------- */
+const newsCache = {};
+let newsCat = "all";
+async function loadNews() {
+  const box = $("news-list");
+  if (!box) return;
+  const cat = newsCat;
+  const hit = newsCache[cat];
+  if (hit && Date.now() - hit.at < 600000) return renderNews(hit.items);
+  box.innerHTML = '<div class="empty">جاري تحميل الأخبار...</div>';
+  try {
+    const r = await fetch(`${NEWS_API}?cat=${encodeURIComponent(cat)}`);
+    const d = await r.json();
+    if (!r.ok || !d.items?.length) throw new Error("empty");
+    newsCache[cat] = { at: Date.now(), items: d.items };
+    if (cat === newsCat) renderNews(d.items);
+  } catch (_) {
+    if (cat === newsCat) box.innerHTML = '<div class="empty">الأخبار غير متاحة حالياً، حاول لاحقاً</div>';
+  }
+}
+function renderNews(items) {
+  $("news-list").innerHTML = items.map((i) => {
+    const d = i.ts ? new Date(i.ts) : null;
+    return `<a class="news-item" href="${esc(i.link)}" target="_blank" rel="noopener" data-no-i18n>
+      <b>${esc(i.title)}</b><small>${esc(i.source || "")}${d ? ` • ${d.getDate()}/${d.getMonth() + 1} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}` : ""}</small></a>`;
+  }).join("");
+}
+
+/* ---------- تذكير المدينين ---------- */
+const REM_LIMIT = { starter: 0, growth: 1, pro: 3 };
+const monthKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
+const debtors = () => state.customers.filter((c) => Number(c.balance || 0) > 0 || Number(c.balanceUsd || 0) > 0.005);
+const remUsed = () => Number(state.profile?.reminderRuns?.[monthKey()] || 0);
+const remKey = () => `df_rem_${state.shopId}_${monthKey()}_${remUsed()}`;
+const remSent = () => { try { return JSON.parse(localStorage.getItem(remKey()) || "[]"); } catch (_) { return []; } };
+
+function renderReminders() {
+  const max = REM_LIMIT[state.tier] || 0, used = remUsed();
+  $("rem-quota").textContent = `المتبقي هذا الشهر: ${Math.max(0, max - used)} من ${max}`;
+  $("btn-rem-start").disabled = used >= max;
+  const box = $("rem-list");
+  if (!used) { box.innerHTML = `<div class="empty">عدد المدينين: ${debtors().length}</div>`; return; }
+  const sent = remSent();
+  box.innerHTML = debtors().map((c) => `
+    <div class="row"><div><span data-no-i18n>${esc(c.name)}</span><small style="display:block">${debtSummary(c.balance, c.balanceUsd)}</small></div>
+    <button type="button" class="btn sm ${sent.includes(c.id) ? "ghost" : "primary"}" data-rem="${esc(c.id)}" ${c.phone ? "" : "disabled"}>${!c.phone ? "بدون رقم" : sent.includes(c.id) ? "تم الإرسال ✓" : "إرسال"}</button></div>`).join("")
+    || '<div class="empty">لا يوجد مدينون</div>';
+}
+async function startReminderRun() {
+  const max = REM_LIMIT[state.tier] || 0;
+  if (remUsed() >= max) return toast("استهلكت جولات التذكير لهذا الشهر", "err");
+  if (!debtors().length) return toast("لا يوجد مدينون");
+  if (!navigator.onLine) return toast("تأكد من اتصال الإنترنت", "err");
+  if (!confirm("بدء جولة تذكير جديدة؟ تُحسب من حصة هذا الشهر")) return;
+  try {
+    await updateDoc(doc(db, "shops", state.shopId), { [`reminderRuns.${monthKey()}`]: increment(1) });
+    const runs = { ...(state.profile.reminderRuns || {}) };
+    if (remUsed() === Number(runs[monthKey()] || 0)) runs[monthKey()] = remUsed() + 1;
+    state.profile = { ...state.profile, reminderRuns: runs };
+    renderReminders();
+  } catch (e) { console.error(e); toast("تعذر تنفيذ العملية", "err"); }
+}
+async function scheduleReminderDay(day) {
+  localStorage.setItem("df_rem_day", String(day));
+  const LN = cap("LocalNotifications");
+  if (!IS_NATIVE || !LN) return;
+  try {
+    await LN.cancel({ notifications: [{ id: 9100 }] });
+    if (!day) return;
+    const r = await LN.requestPermissions();
+    if (r?.display !== "granted") return toast("لازم تسمح بالإشعارات من إعدادات الجهاز", "err");
+    await LN.schedule({ notifications: [{ id: 9100, title: "دفتر الديون", body: "اليوم موعد تذكير المدينين", schedule: { on: { day, hour: 10, minute: 0 }, allowWhileIdle: true } }] });
+    toast("تم ضبط إشعار التذكير");
+  } catch (e) { console.warn("reminder:", e); }
+}
+
+/* ---------- تقييمات الزبائن ---------- */
+const stars = (n) => "★".repeat(n) + "☆".repeat(5 - n);
+async function loadRatings() {
+  try {
+    const snap = await getDocs(query(collection(db, "shops", state.shopId, "ratings"), orderBy("updatedAt", "desc"), limit(100)));
+    const list = snap.docs.map((d) => d.data());
+    if (!list.length) return;
+    const avg = list.reduce((a, r) => a + Number(r.stars || 0), 0) / list.length;
+    $("ratings-summary").textContent = `★ ${avg.toFixed(1)} (${list.length})`;
+    $("ratings-list").innerHTML = list.map((r) => `
+      <div class="rating-item" data-no-i18n><div><b>${esc(r.customerName)}</b><span class="stars">${stars(Math.min(5, Math.max(1, Number(r.stars) || 1)))}</span></div>
+      ${r.comment ? `<p>${esc(r.comment)}</p>` : ""}</div>`).join("");
+  } catch (e) { console.warn("ratings:", e); }
+}
+
+function initExtras() {
+  $("nav-news")?.addEventListener("click", () => showTab("news"));
+  $("news-chips")?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cat]");
+    if (!b) return;
+    newsCat = b.dataset.cat;
+    document.querySelectorAll("#news-chips button").forEach((x) => x.classList.toggle("on", x === b));
+    loadNews();
+  });
+  const day = $("rem-day");
+  if (day) {
+    for (let i = 1; i <= 28; i++) day.add(new Option(String(i), String(i)));
+    day.value = localStorage.getItem("df_rem_day") || "0";
+    day.addEventListener("change", () => scheduleReminderDay(Number(day.value)));
+  }
+  $("btn-open-rem")?.addEventListener("click", () => { renderReminders(); $("sheet-rem").classList.remove("hidden"); });
+  $("btn-rem-start")?.addEventListener("click", startReminderRun);
+  $("rem-list")?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-rem]");
+    const c = b && state.customers.find((x) => x.id === b.dataset.rem);
+    if (!c) return;
+    window.open(`https://wa.me/${normPhone(c.phone)}?text=${encodeURIComponent(reminderText(c))}`, "_blank");
+    localStorage.setItem(remKey(), JSON.stringify([...new Set([...remSent(), c.id])]));
+    renderReminders();
+  });
+  $("btn-open-ratings")?.addEventListener("click", () => { loadRatings(); $("sheet-ratings").classList.remove("hidden"); });
+  $("btn-toggle-notif")?.addEventListener("click", () => setTimeout(() => { if (localStorage.getItem("df_notif") === "1") initPush(); }, 1500));
+}
+
 /* ================= واجهة الإعدادات الجديدة ================= */
 function initSettingsUI() {
   const openSheet = (id) => $(id)?.classList.remove("hidden");
@@ -261,7 +432,7 @@ function initSettingsUI() {
     const c = e.target.closest("[data-close-sheet]");
     if (c) return closeSheet(c.dataset.closeSheet);
     if (e.target.closest("[data-theme-set]")) return setTimeout(() => closeSheet("sheet-theme"), 180);
-    for (const id of ["sheet-theme", "sheet-heir"]) if (e.target === $(id)) closeSheet(id);
+    for (const id of ["sheet-theme", "sheet-heir", "sheet-rem", "sheet-ratings"]) if (e.target === $(id)) closeSheet(id);
   });
   // بحث الإعدادات
   $("set-search")?.addEventListener("input", (e) => {
@@ -509,7 +680,7 @@ function initNativeBridge() {
   let lastBack = 0;
   App.addListener("backButton", () => {
     // 1) إغلاق أي نافذة مفتوحة
-    for (const id of ["sheet-theme", "sheet-heir", "sheet-reset", "sheet-payroll", "sheet-phone", "sheet-add-cust", "sheet-cust"]) {
+    for (const id of ["sheet-rem", "sheet-ratings", "sheet-theme", "sheet-heir", "sheet-reset", "sheet-payroll", "sheet-phone", "sheet-add-cust", "sheet-cust"]) {
       const el = $(id);
       if (el && !el.classList.contains("hidden")) {
         if (id === "sheet-cust") state.activeCustId = null;
@@ -831,13 +1002,14 @@ async function removeHeir() {
 /* ================= التبديل بين الصفحات والتبويبات ================= */
 export function showTab(tabName) {
   state.tab = tabName;
-  ["home", "cust", "exp", "team", "set"].forEach((t) => {
+  ["home", "cust", "news", "exp", "team", "set"].forEach((t) => {
     const sec = $(`sec-${t}`);
     const nav = $(`nav-${t}`);
     if (sec) sec.classList.toggle("hidden", t !== tabName);
     if (nav) nav.classList.toggle("on", t === tabName);
   });
   window.scrollTo({ top: 0, behavior: "smooth" });
+  if (tabName === "news") loadNews();
 }
 
 /* ================= مراقبة حالة الاتصال ================= */
@@ -1099,9 +1271,7 @@ function renderCustomerSheet(id) {
   if (waBtn) {
     const ph = normPhone(c.phone || "");
     const link = customerStatementUrl(c.id);
-    const msg = encodeURIComponent(
-      `السلام عليكم ${c.name}،\nتحية طيبة من ${state.profile?.shopName || "النشاط"}.\nمجموع الذمة الحالية المسجلة لدينا هو: ${debtSummary(c.balance, c.balanceUsd)}.\nلمشاهدة كشف الحساب الكامل:\n${link}\nشكراً لتعاملكم معنا.`
-    );
+    const msg = encodeURIComponent(reminderText(c));
     waBtn.onclick = () => {
       if (!ph) return toast("لا يوجد رقم هاتف مسجل لهذا الزبون", "err");
       window.open(`https://wa.me/${ph}?text=${msg}`, "_blank");
@@ -2018,6 +2188,7 @@ onAuthStateChanged(auth, async (user) => {
   updateHeaderInfo();
   showTab("home");
   subscribeShopData(shopId);
+  startLive();
   showDfId();
   ensureDfId();
   syncNotifications();
@@ -2026,6 +2197,7 @@ onAuthStateChanged(auth, async (user) => {
 initTheme();
 initLang();
 initSettingsUI();
+initExtras();
 initNetworkBanner();
 initInstallPrompt();
 initBiometricEvents();
