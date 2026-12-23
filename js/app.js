@@ -2100,6 +2100,23 @@ bindTxAmount();
     const code = ($("my-ref-code")?.textContent || "").trim();
     const url = `${PUBLIC_BASE}?ref=${code}`;
     const text = `سجّل في تطبيق دفتر الديون لإدارة ديون نشاطك، واستخدم رمز الإحالة (${code}) حتى تحصل أنت وأنا على 15 يوم مجاناً!\n${url}`;
+
+    const Share = cap("Share");
+    if (IS_NATIVE && Share) {
+      try {
+        await Share.share({
+          title: "دفتر الديون",
+          text: text,
+          url: url,
+          dialogTitle: "مشاركة تطبيق دفتر الديون"
+        });
+        return;
+      } catch (err) {
+        if (/cancel|dismiss/i.test(String(err?.message || err))) return;
+        console.warn("native share:", err);
+      }
+    }
+
     if (navigator.share) {
       await navigator.share({ title: "دفتر الديون", text, url }).catch(() => {});
     } else {
